@@ -6,47 +6,61 @@
 import React, { useMemo, useState } from "react";
 import { useApp } from "../app";
 import { External, Icon } from "../kit";
+import { unnamed } from "../employer";
 import { FoundEmpty, FoundRow, type Found, Initial, pipFound, Score, scoreKind, type ScoreKind, shownScore, Sky, useFreshScores, useRankOne } from "./jobs";
+import { CompaniesSerious } from "./companies-serious";
 import { INDUSTRIES, PORTALS, type Portal } from "../../portals";
 
-type Company = { key: string; name: string; jobs: Found[]; best: { score: number; kind: ScoreKind } | null; places: string[]; portal?: Portal };
+// top: the job its best score is from. unnamed: the one entry for the jobs whose posting doesn't name its employer.
+export type Company = { key: string; name: string; jobs: Found[]; best: { score: number; kind: ScoreKind } | null; top: Found | null; places: string[]; portal?: Portal; unnamed?: boolean };
 
 // A company's name as compared: lower case, letters and digits only, without a country or a company form after it, so
 // "NVIDIA Israel" is "NVIDIA" and "monday.com" is "mondaycom" either way.
 const plain = (name: string) => name.toLowerCase().replace(/\b(israel|ltd|inc|il|group)\b/g, "").replace(/[^\p{L}\p{N}]/gu, "");
 // The employers Pip reads (portals.ts), by name in either language, for a company's industry and its own jobs page.
 const EMPLOYERS = new Map(PORTALS.filter((p) => p.kind === "employer").flatMap((p) => [[plain(p.en), p], [plain(p.he), p]] as [string, Portal][]));
+// The unnamed entry's key, which no name gives (plain keeps only letters and digits).
+const UNNAMED_KEY = "?";
 
 // The jobs found by company: each company's jobs as found (the best scored first), its best score (the AI's or the
 // automatic one, and whose), the places its jobs are in, and its entry in the portals; the companies with the most jobs
-// first, then the best fit, then by name.
-function byCompany(found: Found[]): Company[] {
+// first, then the best fit, then by name. together: the jobs whose employer isn't named (unnamed, ui/employer.ts) as one
+// entry at the end (the serious design's, Sean 2026-11-28: "לא ידוע"), where otherwise they are left off or go by
+// what the board wrote in the name's place.
+function byCompany(found: Found[], together = false): Company[] {
   const groups = new Map<string, Found[]>();
   for (const job of found) {
-    const key = plain(job.company || "");
+    const key = together && unnamed(job.company) ? UNNAMED_KEY : plain(job.company || "");
     if (key) groups.set(key, [...(groups.get(key) ?? []), job]);
   }
   return [...groups.entries()].map(([key, jobs]) => {
     const top = jobs.filter((j) => !j.veto).reduce<Found | null>((best, j) => ((shownScore(j) ?? -1) > (best ? shownScore(best) ?? -1 : -1) ? j : best), null);
     const places = [...new Set(jobs.map((j) => String(j.location ?? "").split(",")[0].trim()).filter(Boolean))];
     const best = top && shownScore(top) !== null ? { score: shownScore(top)!, kind: scoreKind(top) } : null;
-    return { key, name: jobs[0].company, jobs, best, places, portal: EMPLOYERS.get(key) };
-  }).sort((a, b) => b.jobs.length - a.jobs.length || (b.best?.score ?? -1) - (a.best?.score ?? -1) || a.name.localeCompare(b.name));
+    const none = key === UNNAMED_KEY;
+    return { key, name: none ? "" : jobs[0].company, jobs, best, top, places, portal: none ? undefined : EMPLOYERS.get(key), unnamed: none };
+  }).sort((a, b) => Number(a.unnamed) - Number(b.unnamed) || b.jobs.length - a.jobs.length || (b.best?.score ?? -1) - (a.best?.score ?? -1) || a.name.localeCompare(b.name));
 }
 
 export function Companies() {
-  const { s, t } = useApp();
+  const { s, t, look } = useApp();
+  const serious = look === "serious";
   const found = useMemo(() => pipFound(s.jobs) as Found[], [s.jobs]);
-  const companies = useMemo(() => byCompany(found), [found]);
+  const companies = useMemo(() => byCompany(found, serious), [found, serious]);
   const [query, setQuery] = useState("");
   // The company open, the page's own (not an address), as the tabs of "המשרות שלי" are.
   const [open, setOpen] = useState("");
   const company = companies.find((c) => c.key === open);
   const searching = s.sessions.some((x) => x.title === "/job-scraper" && x.status === "running");
   const q = plain(query);
-  const shown = q ? companies.filter((c) => plain(c.name).includes(q)) : companies;
+  // The unnamed entry is found by the word it shows.
+  const shown = q ? companies.filter((c) => plain(c.unnamed ? t("serious.saved.unnamed") : c.name).includes(q)) : companies;
   const jobs = companies.reduce((n, c) => n + c.jobs.length, 0);
   const title = !companies.length ? t("nav.companies") : companies.length === 1 ? t("companies.titleOne") : t("companies.title", { n: companies.length });
+  // The serious design has its own page (views/companies-serious.tsx), on the same companies, search and state.
+  if (serious) {
+    return <CompaniesSerious companies={companies} shown={shown} found={found} query={query} onQuery={setQuery} open={open} onOpen={setOpen} searching={searching} />;
+  }
   return (
     <div className="page jobs-page saved-page companies-page">
       <div className="saved-top">

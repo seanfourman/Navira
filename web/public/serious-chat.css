@@ -1,0 +1,710 @@
+/* The serious design's chat page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
+   serious.css; its rules are this page's own. His pick is option o3, "תאי צבע": the choices of a question are the home
+   page's flat colour cells with white line drawings; your message is a block of ink; a document made in the
+   conversation is a small page with open and download; the box to write in is a square panel. The list of
+   conversations is option o4's box ("תמליל ממוספר"), in a drawer at the window's left edge that opens as the pointer
+   comes near (Sean 2026-11-27). The conversation stays in the dead middle (serious.css, "the conversation page"); the
+   few parts the page adds are views/chat-serious.tsx, switched in by views/chat.tsx. From the popups and parts boards
+   (Sean 2026-11-28): the ⋯ menus as a sheet of rows, the level of thinking as a ruler, the conversation's own notes as
+   a ledger with its kinds in the margin, and voice typing in quiet ink; asking before a delete is ui/ask.tsx. */
+
+:root[data-look="serious"] .chat { --sch-soft: #d9d6cf; --sch-blue: #1f8ac4; --sch-yellow: #fab23a; --sch-green: #007354; }
+@keyframes sch-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.7); opacity: 0.55; } }
+@keyframes sch-spin { to { rotate: 360deg; } }
+@keyframes sch-fade { from { opacity: 0; } }
+@keyframes sch-pop { from { opacity: 0; scale: 0.85; } }
+
+/* ---------- how a conversation stands: waiting in yellow (as the home page's cell of what waits), at work in the AI's
+   colours, stopped in red ---------- */
+:root[data-look="serious"] .thread-mark.wave::before { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+.sch-st { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.sch-st.wait { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+.sch-st.stop { background: var(--bad); }
+/* At work: a band of the AI's colours, faded at its tail, turning round a thin ring. */
+.sch-st.run {
+  width: 12px; height: 12px;
+  background: conic-gradient(from 0deg, rgb(31 138 196 / 0%), var(--sky-3) 35%, var(--sky-6) 62%, var(--sky-4) 82%, var(--sky-1));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 1.8px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 1.8px));
+  animation: sch-spin 1.1s linear infinite;
+}
+
+/* The choices' line drawings (chat-serious.tsx ChoiceDrawing). */
+.sch-draw { flex: none; width: 48px; height: 48px; overflow: visible; pointer-events: none; }
+.sch-draw path { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+
+/* ---------- the list of conversations (Sean 2026-11-27, option o4's box, "תמליל ממוספר") ---------- */
+/* In a wide window it stands at the window's very left edge, whatever the language, from under the header's rule to the
+   window's foot, always open (Sean 2026-11-27, the drawer that widened out of a rail in the margin dropped: "תעשה את זה
+   רגיל פשוט שזה מתחבר ללמעלה"), on the page's own paper with no shadow. The header's rule reaches on over it to the
+   window's edge (chat-serious.tsx useSideList), so the list's hairline and the rule are one frame. The conversation
+   keeps out of the list's room at both sides, so it stays in the dead middle and the list never covers it. A narrow
+   window keeps its list that slides over the page from its button (styles.css). */
+:root[data-look="serious"] .chat > .threads { gap: 0; padding: 0; background: var(--paper); }
+@media (min-width: 1101px) {
+  :root[data-look="serious"] .chat { --sch-side: clamp(260px, 21vw, 300px); --s-side: calc(var(--sch-side) + 28px); overflow: clip; }
+  /* It unrolls down from the header's rule as the page comes, its hairline drawing down from the rule with it. */
+  :root[data-look="serious"] .chat > .threads.sch-side {
+    z-index: 6; inset: 0 auto 0 0; width: var(--sch-side); border: 0; border-right: 1px solid var(--line); background: var(--bg); box-shadow: none;
+    animation: sch-unroll 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards;
+  }
+  @keyframes sch-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  /* The copy of it that rolls back up into the rule as the page goes (chat-serious.tsx rollUp), over the next page. */
+  :root[data-look="serious"] .chat.sch-ghost { z-index: 6; display: block; background: none; pointer-events: none; }
+  :root[data-look="serious"] .chat.sch-ghost * { animation: none !important; }
+  /* The header's rule draws on leftward from where it starts to the window's edge as the page comes, and back into its
+     start, a beat after the list has begun rolling up, as it goes (data-sch-side, "out" while it goes; set on the
+     conversations page only). */
+  :root[data-look="serious"][data-sch-side] .s-top-row { position: relative; }
+  :root[data-look="serious"][data-sch-side] .s-top-row::after {
+    content: ""; position: absolute; right: 100%; bottom: -1px; width: max(var(--s-gutter), (100vw - var(--s-max)) / 2); height: 1px; background: var(--line);
+    transform-origin: 100% 50%; animation: sch-reach 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  :root[data-look="serious"][data-sch-side="out"] .s-top-row::after { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) 0.12s both; }
+  @keyframes sch-reach { from { scale: 0 1; } }
+  @keyframes sch-draw-back { to { scale: 0 1; } }
+  /* The left edge is the list's, so the conversation's slim scrollbar keeps to the right one. */
+  :root[data-look="serious"] .chat .log-frame > .thin-bar { inset-inline: auto; right: 3px; }
+}
+
+/* The head: the list's name large and thin, and round buttons in a fine ring that fill with ink under the pointer: the
+   search and a new conversation; in a narrow window, the button that closes the list too. */
+.sch-head { flex: none; padding: 20px 18px 16px; }
+.sch-head-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+:root[data-look="serious"] .sch-head-title { flex: 1; min-width: 0; margin: 0; color: var(--ink); font: 300 28px/1 var(--s-head); }
+.sch-round {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none;
+  color: var(--ink); text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
+}
+.sch-round:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.sch-round:active { scale: 0.94; }
+.sch-round:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sch-round .icon { width: 17px; height: 17px; }
+.sch-hide { display: none; }
+@media (max-width: 1100px) { .sch-hide { display: inline-grid; } }
+/* The search opens out of its round button across the head's row (chat.tsx openSearch): a pill in a fine rule. */
+:root[data-look="serious"] .sch-head .threads-search { height: 40px; padding-inline: 14px 4px; border-radius: 50px; background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s ease; }
+:root[data-look="serious"] .sch-head .threads-search:focus-within { box-shadow: inset 0 0 0 1px var(--ink); }
+:root[data-look="serious"] .sch-head .threads-search :is(input, input:hover, input:focus) { color: var(--ink); font: 400 14.5px/1 var(--s-sans); }
+:root[data-look="serious"] .sch-head .threads-search input::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="serious"] .sch-head .threads-search-x { width: 32px; height: 32px; transition: background-color 0.2s ease, color 0.2s ease; }
+
+/* The daily run, the files and the tools as three tiles between thin rules, each its icon, its name and a small line in
+   the mono letters; a tile turns to ink under the pointer, its icon lifting, and the daily run's stays ink while its
+   conversations are shown. */
+.sch-tiles { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.sch-tile {
+  display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; padding: 14px 4px 12px; border: 0; border-inline-start: 1px solid var(--line);
+  border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.sch-tile:first-child { border-inline-start: 0; }
+.sch-tile:is(:hover, .on) { background: var(--ink); color: var(--bg); }
+.sch-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.sch-tile .icon { width: 22px; height: 22px; transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sch-tile:hover .icon { translate: 0 -3px; }
+.sch-tile span { max-width: 100%; overflow: hidden; font: 400 12.5px/1.2 var(--s-sans); text-overflow: ellipsis; white-space: nowrap; }
+.sch-tile small { min-height: 11px; color: var(--ink-3); font: 400 11px/1 var(--s-mono); transition: color 0.2s ease; }
+.sch-tile:is(:hover, .on) small { color: rgb(251 247 240 / 65%); }
+:root[data-look="serious"] .sch-tile .thread-mark.ring { width: 12px; height: 12px; }
+
+/* The groups, headed in the headings' letters, the pinned and the projects with their icons, the projects' with a new
+   one as a green link at the heading's end, its plus turning a quarter under the pointer. */
+:root[data-look="serious"] .threads-list { padding: 0 18px 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+:root[data-look="serious"] .threads-scroll > .thin-bar { inset-inline-end: 4px; }
+:root[data-look="serious"] .thread-group { gap: 0; padding-top: 0; }
+:root[data-look="serious"] .thread-group > h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); }
+:root[data-look="serious"] .thread-group > h2 > .icon { flex: none; width: 15px; height: 15px; color: var(--ink-2); }
+:root[data-look="serious"] .thread-group-count { margin-inline-start: auto; color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+.sch-newp { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding: 2px 0; border: 0; background: none; color: var(--primary); font: 400 13px/1 var(--s-sans); cursor: pointer; transition: gap 0.25s ease, color 0.2s ease; }
+.sch-newp .icon { width: 14px; height: 14px; transition: rotate 0.3s ease; }
+.sch-newp:hover { gap: 6px; color: var(--primary-edge); }
+.sch-newp:hover .icon { rotate: 90deg; }
+.sch-newp:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* The way back from the archive or the daily run's conversations, as a heading. */
+:root[data-look="serious"] .threads-back button { gap: 6px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); transition: color 0.2s ease; }
+:root[data-look="serious"] .threads-back button:hover { color: var(--primary); }
+:root[data-look="serious"] .threads-back .icon { width: 15px; height: 15px; transition: translate 0.25s ease; }
+:root[data-look="serious"][dir="rtl"] .threads-back button:hover .icon { translate: 3px 0; }
+:root[data-look="serious"][dir="ltr"] .threads-back button:hover .icon { translate: -3px 0; }
+
+/* A row: its title as wide as its words, from the page's side (an English one in its own direction there), with a
+   green line drawing in under it from its start under the pointer and staying under the open conversation's, whose
+   words turn green; at its end a mark only while it needs a look, which gives way to its pin and its ⋯ under the
+   pointer. No ground under a row: the line is its mark. */
+:root[data-look="serious"] .threads .thread {
+  min-height: 32px; gap: 10px; padding-inline: 0; border-radius: 0; background: none; color: var(--ink); font: 400 14.5px/1.2 var(--s-sans);
+}
+:root[data-look="serious"] .threads .thread.current { font-weight: 400; }
+:root[data-look="serious"][dir="rtl"] .thread.thread-row { flex-direction: row; }
+:root[data-look="serious"] .threads :is(.thread-row, .project-row) .thread-title {
+  flex: 0 1 auto; min-width: 0; margin-inline-end: auto; padding-bottom: 3px; text-align: start; -webkit-mask: none; mask: none;
+  background: linear-gradient(var(--s-bright), var(--s-bright)) no-repeat 100% 100% / 0 1.5px;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), color 0.2s ease;
+}
+:root[data-look="serious"][dir="ltr"] .threads :is(.thread-row, .project-row) .thread-title { background-position: 0 100%; }
+:root[data-look="serious"] .threads :is(.thread-row, .project-row):is(:hover, :has(:focus-visible)) .thread-title,
+:root[data-look="serious"] .threads .project-row .thread-link[aria-expanded="true"] .thread-title { background-size: 100% 1.5px; }
+:root[data-look="serious"] .threads .thread-row.current .thread-title { background-size: 100% 1.5px; color: var(--primary); }
+:root[data-look="serious"] .threads .project-row .thread-link > .icon { display: none; }
+:root[data-look="serious"] .threads :is(.project-count, .sch-count) { flex: none; min-width: 0; margin-inline-start: auto; padding: 0; border-radius: 0; background: none; color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); }
+/* A project's count at the row's very end, its ⋯ coming in over it under the pointer. */
+:root[data-look="serious"] .threads .project-row > .thread-more { position: absolute; top: 50%; inset-inline-end: 0; margin: -14px 0 0; }
+:root[data-look="serious"] .threads .project-count { transition: opacity 0.15s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+:root[data-look="serious"] .threads .project-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .project-count { opacity: 0; scale: 0.8; }
+/* The pin in the row's flow, before its end, so a long title never runs under it; its end holds its mark, and the ⋯
+   in the same place. */
+:root[data-look="serious"] .threads .thread-row .thread-pin { position: static; flex: none; width: 26px; height: 26px; margin: 0; }
+:root[data-look="serious"] .threads .thread-end { justify-items: end; margin: 0; }
+/* The open one keeps its pin and its ⋯ in sight. */
+:root[data-look="serious"] .thread-row.current .thread-pin { opacity: 1; scale: 1; pointer-events: auto; }
+:root[data-look="serious"] .thread-row.current .thread-more { opacity: 1; }
+:root[data-look="serious"] .thread-row.current .thread-end > :is(.thread-mark, .thread-dot) { opacity: 0; scale: 0.6; }
+:root[data-look="serious"] .threads :is(.thread-pin, .thread-more) { border-radius: 50%; color: var(--ink-2); transition: opacity 0.15s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="serious"] .threads :is(.thread-pin, .thread-more):hover, :root[data-look="serious"] .threads .thread-more[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+/* A row comes in softly, as the list changes (a drawer opened, a search, a name changed). */
+:root[data-look="serious"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty):not(.leaving) { animation: sch-fade 0.28s ease both; }
+:root[data-look="serious"] .threads .thread-title mark { border-radius: 0; background: color-mix(in srgb, var(--s-bright) 28%, transparent); }
+:root[data-look="serious"] .threads .thread.editing input {
+  height: 32px; min-height: 32px; padding-inline: 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none; font: 400 14.5px/1 var(--s-sans);
+}
+/* A project's conversations set in along a faint line. */
+:root[data-look="serious"] .project-threads { gap: 0; margin-inline-start: 2px; padding-inline-start: 12px; border-inline-start-color: var(--sch-soft); }
+:root[data-look="serious"] .threads .fold > div { min-width: 0; }
+:root[data-look="serious"] .project-empty, :root[data-look="serious"] .threads-none { padding-inline: 0; color: var(--ink-3); font: 400 13px/1.4 var(--s-sans); }
+/* The archive at the foot, over a thin rule, its count apart at the row's end; its name drawn under as a row's. */
+:root[data-look="serious"] .threads-archive {
+  flex: none; gap: 10px; min-height: 0; margin: 0 18px; padding: 14px 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none;
+  color: var(--ink); font: 400 14.5px/1 var(--s-sans);
+}
+:root[data-look="serious"] .threads-archive:hover { background: none; color: var(--ink); }
+:root[data-look="serious"] .threads-archive .icon { width: 18px; height: 18px; color: var(--ink-2); }
+:root[data-look="serious"] .threads-archive > span:not(.sch-count) {
+  padding-bottom: 3px; background: linear-gradient(var(--s-bright), var(--s-bright)) no-repeat 100% 100% / 0 1.5px; transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[data-look="serious"][dir="ltr"] .threads-archive > span:not(.sch-count) { background-position: 0 100%; }
+:root[data-look="serious"] .threads-archive:is(:hover, :focus-visible) > span:not(.sch-count) { background-size: 100% 1.5px; }
+
+/* ---------- the title: what kind of conversation it is, what it is about, and its marks in small pills ---------- */
+:root[data-look="serious"] .convo > .chat-top { flex-direction: column; gap: 12px; padding: 26px 24px 14px; }
+/* Under the title, what the conversation is about and how it stands, as one quiet line of small capitals: thin rules
+   between them, the state first with its mark (the flower turning while at work, a dot while waiting or stopped). */
+.sch-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 0; max-width: 100%; animation: s-rise 0.5s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sch-chip { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--ink-2); font: 400 12px/1.4 var(--s-mono); letter-spacing: 0.06em; white-space: nowrap; }
+.sch-chip + .sch-chip { border-inline-start: 1px solid var(--line); }
+.sch-chip .sch-st { width: 7px; height: 7px; }
+.sch-chip .sch-st.run { width: 14px; height: 14px; }
+.sch-chip.name { text-transform: uppercase; }
+
+/* ---------- the conversation ---------- */
+:root[data-look="serious"] .log-column { gap: 18px; padding-top: 20px; }
+/* What scrolls fades out under the title and over the box to write in, the first and last of it clear of the fades. */
+:root[data-look="serious"] .convo .log { -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); }
+:root[data-look="serious"] .msg-text { font-size: 16.5px; line-height: 1.7; }
+:root[data-look="serious"] .convo .md :is(pre, code) { border-radius: 0; }
+/* Your message: a block of ink at the column's end, what was attached as rows at its top, each a file's name in the mono
+   letters and its size at the row's end, over a faint rule; a picture in a frame of the ink. */
+:root[data-look="serious"] .msg-user { align-self: flex-end; align-items: stretch; gap: 0; max-width: min(64%, 520px); background: var(--ink); color: var(--bg); animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="serious"] .msg-files { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 0; max-width: none; }
+:root[data-look="serious"] .msg-files > * { border-bottom: 1px solid rgb(251 247 240 / 18%); }
+:root[data-look="serious"] .msg-user > .msg-files:last-child > :last-child { border-bottom: 0; }
+:root[data-look="serious"] .msg-file { gap: 10px; max-width: none; padding: 11px 18px; border: 0; border-bottom: 1px solid rgb(251 247 240 / 18%); border-radius: 0; background: none; color: inherit; transition: background-color 0.2s ease; }
+:root[data-look="serious"] .msg-file:hover { border-color: rgb(251 247 240 / 18%); background: rgb(251 247 240 / 7%); }
+:root[data-look="serious"] .msg-file .attached-mark { width: auto; height: auto; border-radius: 0; background: none; color: inherit; }
+:root[data-look="serious"] .msg-file .attached-mark .icon { width: 16px; height: 16px; }
+:root[data-look="serious"] .msg-file .attached-name { flex: 1; flex-direction: row; align-items: baseline; gap: 18px; }
+:root[data-look="serious"] .msg-file .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
+:root[data-look="serious"] .msg-file .attached-name small { flex: none; margin-inline-start: auto; color: rgb(251 247 240 / 60%); font: 400 12px/1.3 var(--s-mono); }
+:root[data-look="serious"] .msg-image { padding: 8px; border: 0; border-radius: 0; }
+:root[data-look="serious"] .msg-image img { max-width: 100%; max-height: 260px; }
+:root[data-look="serious"] .msg-bubble { max-width: none; padding: 11px 18px 13px; border-radius: 0; background: none; color: inherit; font: 400 16px/1.55 var(--s-sans); }
+
+/* The steps: the kinds as a stack of flat colour rounds with white icons, how many and how long, and its arrow, which
+   turns over as it opens and nudges down under the pointer; no rule under it. */
+:root[data-look="serious"] .steps { margin-bottom: -4px; padding-bottom: 6px; color: var(--ink-2); font-size: 14px; }
+:root[data-look="serious"] .steps::after { display: none; }
+:root[data-look="serious"] .steps-head { gap: 12px; }
+:root[data-look="serious"] .steps-title strong { color: var(--ink); font-weight: 500; }
+:root[data-look="serious"] .steps-title > span:not(.steps-now) { color: var(--ink-2); }
+:root[data-look="serious"] .steps-head > .icon-down { rotate: 0deg; transition: rotate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.25s ease, color 0.2s ease; }
+:root[data-look="serious"] .steps-head[aria-expanded="true"] > .icon-down { rotate: 180deg; }
+:root[data-look="serious"] .steps-head:hover > .icon-down { translate: 0 2px; }
+:root[data-look="serious"] .steps-stack .step-icon { width: 24px; height: 24px; background: var(--ink-3); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+:root[data-look="serious"] .steps-stack .step-icon .icon { width: 13px; height: 13px; }
+:root[data-look="serious"] .steps-stack .step-icon.web { background: var(--sch-blue); }
+:root[data-look="serious"] .steps-stack .step-icon.write { background: var(--sch-green); }
+:root[data-look="serious"] .steps-stack .step-icon.judge { background: var(--sch-yellow); color: var(--ink); }
+:root[data-look="serious"] .steps-stack .step-icon.keep { background: var(--ink); }
+:root[data-look="serious"] .done-line { color: var(--ink-3); font: 400 12px/1.4 var(--s-mono); }
+:root[data-look="serious"] .settled { animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+/* A document the conversation made: a small page, drawn, in a square of the paper with a fine rule, what it is in the
+   mono letters over its name and the job it is for, and open and download as pills at the far end. Under the pointer
+   the rule darkens and the page tips up off the paper. */
+:root[data-look="serious"] .doc-card {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 18px; width: 100%; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 0; background: var(--paper); box-shadow: none; transition: border-color 0.2s ease;
+}
+:root[data-look="serious"] .doc-card:not(.ghost):hover { border-color: var(--ink); }
+:root[data-look="serious"] .doc-tile { width: 48px; height: auto; overflow: visible; border-radius: 0; background: none; }
+:root[data-look="serious"] .doc-page {
+  width: 44px; height: 56px; margin: 0; padding: 7px 6px; gap: 3px; overflow: hidden; border: 1px solid var(--sch-soft); border-radius: 0; background: #fff;
+  box-shadow: 0 6px 14px -8px rgb(27 25 23 / 35%); rotate: 0deg; transition: rotate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.35s ease;
+}
+:root[data-look="serious"] .doc-card:not(.ghost):hover .doc-page { rotate: -5deg; translate: 0 -3px; }
+:root[data-look="serious"] .doc-page > i { height: 2px; border-radius: 2px; background: var(--sch-soft); }
+:root[data-look="serious"] .doc-page .dp-title { width: 62%; height: 4px; margin-bottom: 2px; background: var(--ink-3); }
+:root[data-look="serious"] .doc-page .dp-name { color: var(--ink); font-size: 5.5px; }
+:root[data-look="serious"] .doc-page .dp-sub { width: 40%; background: var(--ink-3); opacity: 0.6; }
+:root[data-look="serious"] .doc-page .dp-sec { width: 32%; background: var(--sch-green); }
+:root[data-look="serious"] .doc-page .dp-date { background: var(--ink-3); }
+:root[data-look="serious"] .doc-page .dp-chart { gap: 3px; height: 14px; }
+:root[data-look="serious"] .doc-page .dp-chart i { width: 5px; border-radius: 0; }
+:root[data-look="serious"] .doc-page .dp-chart i:nth-child(1) { height: 60%; background: var(--sch-blue); }
+:root[data-look="serious"] .doc-page .dp-chart i:nth-child(2) { height: 100%; background: var(--sch-green); }
+:root[data-look="serious"] .doc-page .dp-chart i:nth-child(3) { height: 40%; background: var(--sch-yellow); }
+:root[data-look="serious"] .doc-page .dp-chart i:nth-child(4) { height: 80%; background: var(--line); }
+:root[data-look="serious"] .doc-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 18px; }
+:root[data-look="serious"] .doc-text > :not(.doc-acts) { grid-column: 1; }
+:root[data-look="serious"] .doc-kind { margin-bottom: 6px; color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
+:root[data-look="serious"] .doc-card:is(.letter, .report, .doc) .doc-kind { color: var(--ink-2); }
+:root[data-look="serious"] .doc-name { font: 400 16px/1.3 var(--s-sans); }
+:root[data-look="serious"] .doc-about { margin-top: 5px; color: var(--ink-2); font: 400 12.5px/1.3 var(--s-mono); text-transform: uppercase; }
+:root[data-look="serious"] .doc-acts { grid-column: 2; grid-row: 1 / span 3; flex-wrap: nowrap; gap: 6px; margin: 0; }
+:root[data-look="serious"] .chat-file-act {
+  min-height: 32px; gap: 8px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 50px; background: none; color: var(--ink); font: 400 13px/1 var(--s-sans);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .chat-file-act:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
+/* ---------- a question: its words large and thin after a yellow dot, its options as colour cells in thin rules ---------- */
+:root[data-look="serious"] .ask-card { gap: 22px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="serious"] .ask-question { gap: 6px; min-width: 0; }
+:root[data-look="serious"] .ask-question legend { gap: 12px; margin-bottom: 2px; color: var(--ink); font: 300 24px/1.3 var(--s-head); }
+:root[data-look="serious"] .ask-wait { width: 8px; height: 8px; margin: 0; background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+/* As many columns as it has options, up to four, an upright rule at each side and a level one over and under each. */
+:root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); row-gap: 30px; margin-top: 6px; padding-block: 14px; }
+:root[data-look="serious"] .sch-cells > * { display: flex; padding-inline: 12px; }
+:root[data-look="serious"] .sch-cells > *::before { top: -15px; inset-inline: 12px; }
+:root[data-look="serious"] .sch-cells > *::after { display: block; bottom: -15px; inset-inline: 12px; }
+/* A cell: its number and its ring at the top, its drawing, and its words at its foot. */
+:root[data-look="serious"] .ask-option.s-cell {
+  flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 6px; min-height: 150px; padding: 14px 16px 16px;
+  border: 0; border-radius: 0; cursor: pointer;
+}
+.ask-option.s-blue { --sch-tone: #1f8ac4; } .ask-option.s-black { --sch-tone: #1b1917; } .ask-option.s-green { --sch-tone: #007354; }
+:root[data-look="serious"] .ask-option.s-cell .s-label { color: inherit; font-size: 13px; }
+:root[data-look="serious"] .ask-option.s-cell > span:last-child { min-width: 0; }
+:root[data-look="serious"] .ask-option.s-cell strong { display: block; font: 300 19px/1.3 var(--s-head); }
+:root[data-look="serious"] .ask-option.s-cell small { display: block; margin-top: 6px; color: inherit; font: 400 13px/1.45 var(--s-sans); opacity: 0.85; }
+:root[data-look="serious"] .ask-option.s-cell .sch-draw { align-self: flex-start; width: 44px; height: 44px; transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.3, 1), rotate 0.4s ease; }
+:root[data-look="serious"] .ask-option.s-cell:hover .sch-draw { translate: 0 -4px; rotate: -6deg; }
+/* The real radio or check box stays for the keyboard and screen readers, unseen; its focus rings the whole cell. */
+:root[data-look="serious"] .ask-option.s-cell input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+:root[data-look="serious"] .ask-option.s-cell:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* The ring, round for one choice and a rounded square for several: a soft halo under the pointer, and picked it fills
+   white with a tick in the cell's colour (ink on the yellow one), the tick springing in and shrinking away. */
+.sch-ring { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease; }
+.sch-ring.multi { border-radius: 6px; }
+.sch-ring .icon { width: 14px; height: 14px; opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
+:root[data-look="serious"] .ask-option.s-cell:hover .sch-ring { box-shadow: 0 0 0 4px rgb(255 255 255 / 28%); }
+:root[data-look="serious"] .ask-option.s-cell.light:hover .sch-ring { box-shadow: 0 0 0 4px rgb(27 25 23 / 14%); }
+:root[data-look="serious"] .ask-option.s-cell:has(input:checked) .sch-ring { border-color: #fff; background: #fff; color: var(--sch-tone); }
+:root[data-look="serious"] .ask-option.s-cell.light:has(input:checked) .sch-ring { border-color: var(--ink); background: var(--ink); color: var(--sch-yellow); }
+:root[data-look="serious"] .ask-option.s-cell:has(input:checked) .sch-ring .icon { opacity: 1; scale: 1; }
+/* The answer of your own as a thin line under the cells; the last one's has the answer's pill at its end. */
+.sch-answer { display: flex; align-items: flex-end; gap: 20px; margin-top: 4px; }
+:root[data-look="serious"] .sch-answer input[type="text"], :root[data-look="serious"] .sch-answer input[type="text"]:is(:hover, :focus) {
+  flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none;
+  box-shadow: none; color: var(--ink); font: 400 16px/1.3 var(--s-sans); outline: none; transition: border-color 0.2s ease;
+}
+:root[data-look="serious"] .sch-answer input[type="text"]:focus { border-bottom-color: var(--ink); }
+:root[data-look="serious"] .sch-answer input[type="text"]::placeholder { color: var(--ink-3); opacity: 1; }
+/* The card's pills, the request's too: thin rings, the main one in ink, turning green under the pointer. */
+:root[data-look="serious"] .ask-btn {
+  min-height: 36px; gap: 8px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 50px; background: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
+}
+:root[data-look="serious"] .ask-btn:hover:not(:disabled) { border-color: var(--ink); }
+:root[data-look="serious"] .ask-btn:active:not(:disabled) { scale: 0.97; }
+:root[data-look="serious"] .ask-btn.yes { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .ask-btn.yes:hover:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
+:root[data-look="serious"] .ask-btn.no { color: var(--bad); }
+:root[data-look="serious"] .ask-btn.no:hover:not(:disabled) { border-color: var(--bad); }
+:root[data-look="serious"] .sch-answer .ask-btn { flex: none; min-height: 44px; padding-inline: 20px; font-size: 15px; }
+/* A request to allow a step: the same yellow dot, its question in the page's words, what it would do on the paper. */
+:root[data-look="serious"] .ask-title { font: 400 16px/1.45 var(--s-sans); }
+:root[data-look="serious"] .ask-line { gap: 12px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="serious"] .ask-line .pre { border: 1px solid var(--sch-soft); border-radius: 0; background: var(--paper); }
+:root[data-look="serious"] .ask-show { color: var(--ink-2); font: 400 13px/1 var(--s-sans); }
+/* Answered, a card fades and folds away before the line that says so takes its place (chat-serious.tsx Settle). */
+.sch-settle { min-width: 0; }
+.sch-settle.out { interpolate-size: allow-keywords; overflow: hidden; pointer-events: none; animation: sch-settle-out 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes sch-settle-out {
+  0% { opacity: 1; height: auto; }
+  45% { opacity: 0; translate: 0 -6px; height: auto; }
+  100% { opacity: 0; translate: 0 -6px; height: 0; margin-bottom: -18px; }
+}
+
+/* Questions to prepare as cards: square, on the paper, their backs the deep green with white words. */
+:root[data-look="serious"] .q-card, :root[data-look="serious"] .q-face { border-radius: 0; }
+:root[data-look="serious"] .q-face { border-color: var(--line); background: var(--paper); }
+:root[data-look="serious"] .q-card:hover .q-face { border-color: var(--ink); }
+:root[data-look="serious"] .q-face.back { border-color: var(--sch-green); background: var(--sch-green); color: #fff; }
+:root[data-look="serious"] .q-face.back :is(.q-label, .q-turn) { color: rgb(255 255 255 / 80%); }
+:root[data-look="serious"] .q-num { background: var(--ink); color: var(--bg); font: 400 12px/1 var(--s-mono); }
+:root[data-look="serious"] .q-question { font: 300 18px/1.4 var(--s-head); }
+
+/* ---------- the box to write in: a square panel in a fine ink rule, the words over a row of its tools ---------- */
+:root[data-look="serious"] .composer { padding-bottom: 24px; }
+:root[data-look="serious"] .composer-box, :root[data-look="serious"] .composer-box.tall {
+  grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "files files" "text text" "attach tools"; row-gap: 0; column-gap: 6px;
+  min-height: 0; padding: 4px 10px 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none;
+  transition: box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease, outline-color 0.3s ease, outline-offset 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-look="serious"] .composer-box:is(:hover, :focus-within) { border-color: var(--ink); box-shadow: 0 0 0 4px rgb(27 25 23 / 7%); }
+:root[data-look="serious"] .composer-box.temp, :root[data-look="serious"] .composer-box.temp:focus-within { border-color: transparent; }
+:root[data-look="serious"] .composer-box.over { border-style: dashed; background: var(--soft); }
+:root[data-look="serious"] .composer textarea, :root[data-look="serious"] .composer textarea:is(:hover, :focus) { padding: 10px 10px 6px; color: var(--ink); font: 400 17px/24px var(--s-sans); }
+:root[data-look="serious"] .composer textarea::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="serious"] .composer-tools, :root[data-look="serious"] .composer-box.tall .composer-tools { align-self: center; justify-content: flex-end; gap: 6px; min-height: 44px; margin: 0; }
+/* The model and the access just after the +, the voice and the go at the far end. */
+:root[data-look="serious"] .composer-tools > .select.circle { margin-inline-end: auto; }
+:root[data-look="serious"] :is(.composer-attach, .composer .select.circle) {
+  width: 40px; height: 40px; min-height: 40px; border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+:root[data-look="serious"] :is(.composer-attach, .composer .select.circle):is(:hover, .open) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .composer-attach { align-self: center; }
+:root[data-look="serious"] .composer-attach .icon, :root[data-look="serious"] .composer .select.circle > .icon { width: 18px; height: 18px; }
+:root[data-look="serious"] .model-menu-btn {
+  height: 34px; gap: 6px; padding: 0 12px 0 14px; border: 1px solid var(--line); color: var(--ink); font: 400 13.5px/1 var(--s-sans);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .model-menu-btn:hover { border-color: var(--ink); background: none; color: var(--ink); }
+:root[data-look="serious"] .model-menu-btn.open, :root[data-look="serious"] .model-menu-btn.open:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+/* The go: green, its arrow lifting under the pointer, the ground turning to ink; the stop stays ink. */
+:root[data-look="serious"] .composer-box .seek-go:not(.stop) { background: var(--sch-green); color: #fff; transition: translate 0.45s cubic-bezier(0.5, 0, 0.75, 0.2), rotate 0.45s cubic-bezier(0.5, 0, 0.75, 0.2), background-color 0.2s ease; }
+:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop) { transition: translate 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), rotate 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), background-color 0.2s ease; }
+:root[data-look="serious"] .composer-box .seek-go:not(.stop):not(:disabled):hover { background: var(--ink); }
+:root[data-look="serious"] .composer-box .seek-go .icon { transition: translate 0.25s ease; }
+:root[data-look="serious"] .composer-box .seek-go:not(:disabled):hover .icon { translate: 0 -2px; }
+/* What is attached: square cards in a fine rule, popping in. */
+:root[data-look="serious"] .composer-files { padding: 8px 0 4px; }
+:root[data-look="serious"] .attached { border-color: var(--line); border-radius: 0; background: var(--bg); animation: sch-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+:root[data-look="serious"] .attached.leaving { pointer-events: none; animation: sch-pop-out 0.2s ease-in forwards; }
+@keyframes sch-pop-out { to { opacity: 0; scale: 0.85; } }
+:root[data-look="serious"] .attached.image img { border-radius: 0; }
+:root[data-look="serious"] .attached-mark { border-radius: 0; background: var(--soft); color: var(--ink-2); }
+:root[data-look="serious"] .attached.failed .attached-mark { color: var(--bad); }
+:root[data-look="serious"] .composer .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
+/* The model's panel: a square sheet of the paper, its rows turning to ink, leaving as it came (ModelMenu, closing). */
+:root[data-look="serious"] .model-panel {
+  border-color: var(--line); border-radius: 0; background: var(--paper); box-shadow: 0 24px 48px -28px rgb(27 25 23 / 40%), 0 2px 8px rgb(27 25 23 / 5%);
+  animation: sch-panel-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+:root[data-look="serious"] .model-panel.closing { pointer-events: none; animation: sch-panel-out 0.16s ease-in both; }
+@keyframes sch-panel-in { from { opacity: 0; translate: 0 -6px; } }
+@keyframes sch-panel-out { to { opacity: 0; translate: 0 -6px; } }
+:root[data-look="serious"] .model-panel-title { color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
+:root[data-look="serious"] .model-option { border-radius: 0; font: 400 14px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="serious"] .model-option:hover { background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .model-option:hover .icon { color: inherit; }
+:root[data-look="serious"] .model-option.on .icon:last-child { color: var(--primary); }
+:root[data-look="serious"] .model-option.on:hover .icon:last-child { color: var(--s-bright); }
+
+/* ---------- a new conversation: the greeting large and thin, the box, and the starts as rows between faint rules ---------- */
+:root[data-look="serious"] .chat-new h1 { font: 300 40px/1.2 var(--s-head); }
+:root[data-look="serious"] .chat-new-body { gap: 24px; }
+:root[data-look="serious"] :is(.chat-temp, .chat-lists) { width: 40px; height: 40px; border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease; }
+:root[data-look="serious"] :is(.chat-temp, .chat-lists):hover, :root[data-look="serious"] .chat-temp.on, :root[data-look="serious"] .chat-temp.on:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .chat-starts { gap: 0; border-top: 1px solid var(--sch-soft); }
+:root[data-look="serious"] .chat-start {
+  min-height: 48px; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--sch-soft); border-radius: 0; color: var(--ink); font: 400 15px/1.2 var(--s-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .chat-start :is(.icon, .chat-start-note) { transition: color 0.2s ease; }
+:root[data-look="serious"] .chat-start-name { font-weight: 400; }
+:root[data-look="serious"] .chat-start:not(:disabled):hover { background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .chat-start:not(:disabled):hover :is(.icon, .chat-start-note) { color: rgb(251 247 240 / 72%); }
+
+/* ---------- a conversation's ⋯ and a project's (Sean 2026-11-28, the chat menus board, option o1 "דף של שורות") ---------- */
+/* A level's rows together (chat.tsx MenuRows); in the cute design they stand in the menu as before. */
+.tm-level { display: contents; }
+/* The row whose menu is open keeps its green line under its title, as under the pointer. */
+:root[data-look="serious"] .threads :is(.thread-row, .project-row):has(> .thread-end > .thread-more[aria-expanded="true"], > .thread-more[aria-expanded="true"]) .thread-title { background-size: 100% 1.5px; }
+/* The menu: a square sheet of the paper in an ink rule with a soft shadow, by its ⋯, dropping a little into place as it
+   opens and lifting away quicker as it goes. */
+:root[data-look="serious"] .more-menu.tm {
+  --tm-deeper: 16px; --tm-back: -16px;
+  width: 268px; min-width: 0; max-width: calc(100vw - 16px); padding: 6px 0; border: 1px solid var(--ink); border-radius: 0; background: var(--paper);
+  box-shadow: 0 24px 48px -30px rgb(27 25 23 / 40%); scale: 1; translate: 0 -6px;
+  transition: opacity 0.14s ease-in, translate 0.14s ease-in, overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+}
+:root[data-look="serious"][dir="rtl"] .more-menu.tm { --tm-deeper: -16px; --tm-back: 16px; }
+:root[data-look="serious"] .more-menu.tm:popover-open {
+  opacity: 1; scale: 1; translate: 0 0;
+  transition: opacity 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+}
+@starting-style { :root[data-look="serious"] .more-menu.tm:popover-open { opacity: 0; scale: 1; translate: 0 -6px; } }
+/* Each level comes in from the side in the place of the last, at the menu's width: a deeper one from the side its row's
+   arrow points to, the way back from the other. */
+:root[data-look="serious"] .tm-level { display: flex; flex-direction: column; min-width: 0; }
+:root[data-look="serious"] .tm-level.deeper { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-deeper); }
+:root[data-look="serious"] .tm-level.back { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-back); }
+@keyframes tm-in { from { opacity: 0; translate: var(--tm-from) 0; } }
+/* A row: its icon and its words, turning to ink under the pointer or the keys, its arrow stepping on; the delete in red,
+   filling red under the pointer and while it asks (AskButton's aria-expanded). */
+:root[data-look="serious"] .tm-level > button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; border-radius: 0; background: none;
+  color: var(--ink); font: 400 14.5px/1.2 var(--s-sans); text-align: start; animation: none; outline: none; transition: background-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .tm-level > button .icon { flex: none; width: 17px; height: 17px; color: var(--ink-2); transition: color 0.2s ease, translate 0.25s ease; }
+:root[data-look="serious"] .tm-level > button > .icon-onward { margin-inline-start: auto; }
+:root[data-look="serious"] .tm-level > button:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .tm-level > button:is(:hover, :focus-visible) .icon { color: inherit; }
+:root[data-look="serious"][dir="rtl"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: -3px 0; }
+:root[data-look="serious"][dir="ltr"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: 3px 0; }
+:root[data-look="serious"] .tm-level > button.danger, :root[data-look="serious"] .tm-level > button.danger .icon { color: var(--bad); }
+:root[data-look="serious"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--bad); color: #fff; }
+:root[data-look="serious"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) .icon { color: #fff; }
+/* The way back: small and quiet in the mono letters, its arrow stepping back under the pointer. */
+:root[data-look="serious"] .tm-level > button.tm-back { min-height: 34px; color: var(--ink-2); font: 400 12.5px/1 var(--s-mono); letter-spacing: 0.04em; }
+:root[data-look="serious"] .tm-level > button.tm-back:is(:hover, :focus-visible) { color: var(--bg); }
+:root[data-look="serious"][dir="rtl"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: 3px 0; }
+:root[data-look="serious"][dir="ltr"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: -3px 0; }
+/* The project it is in, ticked in green and a little heavier; a new project in green. */
+:root[data-look="serious"] .tm-level > button[aria-checked="true"] .icon { color: var(--primary); }
+:root[data-look="serious"] .tm-level > button[aria-checked="true"] { font-weight: 500; }
+:root[data-look="serious"] .tm-level > button[aria-checked="true"]:is(:hover, :focus-visible) .icon { color: var(--s-bright); }
+:root[data-look="serious"] .tm-level > button.tm-add, :root[data-look="serious"] .tm-level > button.tm-add .icon { color: var(--primary); }
+:root[data-look="serious"] .tm-level > button.tm-add:is(:hover, :focus-visible), :root[data-look="serious"] .tm-level > button.tm-add:is(:hover, :focus-visible) .icon { color: var(--bg); }
+:root[data-look="serious"] .tm-level > hr { width: auto; margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+/* A new project's name: a line to write on, and the green round tick that makes it. */
+:root[data-look="serious"] .tm-level > .menu-form { gap: 8px; padding: 6px 16px 10px; }
+:root[data-look="serious"] .tm-level > .menu-form input, :root[data-look="serious"] .tm-level > .menu-form input:focus {
+  height: 36px; min-height: 36px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none;
+  color: var(--ink); font: 400 15px/1 var(--s-sans); outline: none;
+}
+:root[data-look="serious"] .tm-level > .menu-form input::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="serious"] .tm-level > .menu-form .menu-ok {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: #fff;
+  animation: none; transition: background-color 0.2s ease, opacity 0.2s ease, scale 0.15s ease;
+}
+:root[data-look="serious"] .tm-level > .menu-form .menu-ok:not(:disabled):hover { background: var(--primary-edge); color: #fff; }
+:root[data-look="serious"] .tm-level > .menu-form .menu-ok:not(:disabled):active { scale: 0.92; }
+:root[data-look="serious"] .tm-level > .menu-form .menu-ok:disabled { opacity: 0.35; }
+:root[data-look="serious"] .tm-level > .menu-form .menu-ok .icon { width: 15px; height: 15px; stroke-width: 2; }
+
+/* ---------- how hard Claude thinks: a thin ruler of four stations (Sean 2026-11-28, the effort board, option o1) ---------- */
+/* The panel as wide as the board's, so the four names stand apart under their stations. */
+:root[data-look="serious"] .model-panel:has(.effort-ruler) { width: 330px; }
+:root[data-look="serious"] .effort-head { min-height: 30px; }
+:root[data-look="serious"] .effort-note { color: var(--ink-3); font: 400 12px/1 var(--s-sans); }
+:root[data-look="serious"] .effort-back { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); font: 500 12.5px/1 var(--s-sans); }
+:root[data-look="serious"] .effort-back:hover { text-decoration: none; color: var(--primary-edge); }
+.effort-back-icon { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.35s ease; }
+.effort-back:hover .effort-back-icon { rotate: -40deg; }
+/* The ruler: a hairline of ink, filling green to the level in a thicker line; small ticks between the stations; each
+   station a taller tick with its name under it in the mono letters, the level's in ink, the user's own with a dotted
+   line under it; over a station it grows and a dashed green line runs to it; the mark stands on the level, its head a
+   small triangle, green under the pointer. Dragged, the fill and the mark follow at once. */
+.effort-ruler { position: relative; height: 58px; margin: 8px 6px 0; cursor: pointer; touch-action: none; user-select: none; outline: none; }
+.effort-ruler:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.effort-ruler i { position: absolute; display: block; pointer-events: none; }
+.effort-ruler .er-base { top: 24px; inset-inline: 0; height: 1px; background: var(--ink); }
+.effort-ruler .er-fill { top: 23px; inset-inline-start: 0; height: 3px; background: var(--primary); transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
+.effort-ruler .er-ghost {
+  top: 23px; inset-inline-start: 0; height: 3px; transition: width 0.2s ease;
+  background: repeating-linear-gradient(to left, color-mix(in srgb, var(--primary) 45%, transparent) 0 4px, transparent 4px 7px);
+}
+.effort-ruler .er-minor { top: 19px; width: 1px; height: 5px; background: var(--line); }
+.effort-ruler .er-major { top: 14px; width: 1px; height: 10px; margin-inline-start: -0.5px; background: var(--ink); transition: height 0.25s ease, top 0.25s ease; }
+.effort-ruler .er-major.near { top: 10px; height: 14px; }
+.effort-ruler .er-lab { position: absolute; top: 34px; translate: -50% 0; color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); white-space: nowrap; pointer-events: none; transition: color 0.2s ease; }
+[dir="rtl"] .effort-ruler .er-lab { translate: 50% 0; }
+.effort-ruler .er-lab.end { translate: -60% 0; }
+[dir="rtl"] .effort-ruler .er-lab.end { translate: 60% 0; }
+.effort-ruler .er-lab.on { color: var(--ink); font-weight: 500; }
+.effort-ruler .er-lab.near { color: var(--ink-2); }
+.effort-ruler .er-lab.home { text-decoration: underline dotted var(--ink-3); text-underline-offset: 4px; }
+.effort-ruler .er-mark {
+  top: 4px; width: 2px; height: 26px; margin-inline-start: -1px; background: var(--ink);
+  transition: inset-inline-start 0.32s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.2s ease;
+}
+.effort-ruler .er-mark::before { content: ""; position: absolute; top: -6px; left: -5px; border: 6px solid transparent; border-top: 7px solid var(--ink); border-bottom: 0; transition: border-color 0.2s ease; }
+.effort-ruler:hover .er-mark { background: var(--primary); }
+.effort-ruler:hover .er-mark::before { border-top-color: var(--primary); }
+.effort-ruler.dragging :is(.er-fill, .er-mark) { transition: none; }
+
+/* ---------- something at work, small (Sean 2026-11-28: the sign-in board's flower in every mark of a conversation at work) ---------- */
+/* Navira's flower as it loads everywhere (FlowerLoader, chat-serious.tsx Turning), at a mark's size: in the list by a
+   conversation at work and on the daily run's tile, under the title, by a step, in the ledger's margin and on a file
+   going up. Small, its leaves rest at a little over a third rather than a fifth, so the one lighting reads against the
+   rest. */
+.sch-fl { flex: none; gap: 0; line-height: 0; vertical-align: middle; }
+.sch-fl .fl-leaf { opacity: 0.38; animation-name: sch-fl-leaf; }
+@keyframes sch-fl-leaf { 0%, 100% { opacity: 0.38; scale: 0.88; } 30% { opacity: 1; scale: 1.1; } 60% { opacity: 0.6; scale: 0.96; } }
+:root[data-look="serious"] .thread-mark.sch-fl-mark { width: auto; height: auto; }
+
+/* ---------- the conversation's own notes, a ledger (Sean 2026-11-28, the chat states board, option o2 "יומן עם שוליים") ---------- */
+/* An entry (chat-serious.tsx Ledger): its kind in the margin in small capitals after a square of its colour, its words
+   beside it, a thin rule over it; it rises in as it comes. */
+.sch-ln {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: baseline; gap: 18px; padding-top: 12px; border-top: 1px solid var(--line);
+  animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.sch-ln > .sch-ln-k { display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; color: var(--ink-2); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
+.sch-ln-k::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--sch-yellow, #fab23a); }
+.sch-ln.swap .sch-ln-k::before { background: var(--sch-blue, #1f8ac4); }
+.sch-ln.bad .sch-ln-k { color: var(--bad); }
+.sch-ln.bad .sch-ln-k::before { background: var(--bad); }
+.sch-ln.done .sch-ln-k::before { background: var(--ink-3); }
+.sch-ln.ok .sch-ln-k::before { background: var(--primary); }
+.sch-ln.run .sch-ln-k { color: var(--ink); }
+.sch-ln.run .sch-ln-k::before { display: none; }
+.sch-ln-w { min-width: 0; color: var(--ink); font: 400 15px/1.55 var(--s-sans); overflow-wrap: anywhere; }
+.sch-ln.bad .sch-ln-w { color: var(--bad); }
+.sch-ln.done .sch-ln-w { color: var(--ink-3); font: 400 13px/1.5 var(--s-mono); }
+.sch-ln-w > p { margin: 0; }
+.sch-ln-t { color: var(--ink-2); font: 400 13px/1 var(--s-mono); }
+.sch-ln-sub { display: block; margin: 4px 0 0; color: var(--ink-3); font: 400 13px/1.4 var(--s-sans); }
+.sch-ln-sub.bad { color: var(--bad); }
+:root[data-look="serious"] .sch-ln-w > .sch-ln-pill { margin-top: 12px; }
+:root[data-look="serious"] .sch-ln-w > .sch-ln-pill:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.sch-ln-pill .icon { width: 16px; height: 16px; }
+/* At work, one word large in the headings' letters, the old one blurring away as the next sharpens in (WorkWord). */
+.sch-big { display: block; font: 300 19px/1.3 var(--s-head); }
+.sch-word { color: var(--ink); }
+/* The steps at work as an entry: the whole line opens the steps, its arrow at the end. */
+/* Its margin keeps the step's place on one line, a little wider when there are many steps. */
+:root[data-look="serious"] .steps-head.sch-steps-ln {
+  display: grid; grid-template-columns: minmax(112px, max-content) minmax(0, 1fr) auto; width: 100%; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none;
+  font: inherit; text-align: start; cursor: pointer;
+}
+:root[data-look="serious"] .steps-head.sch-steps-ln > .icon-down { align-self: start; margin-top: 2px; }
+:root[data-look="serious"] .sch-steps-ln .steps-now { font: 400 15px/1.55 var(--s-sans); }
+/* One cell for each step under the step at work: the done in ink, a failed one red, the one at work filling green. */
+.sch-seg { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.sch-seg i { position: relative; height: 4px; overflow: hidden; background: var(--sch-soft, #d9d6cf); transition: background-color 0.3s ease; }
+.sch-seg i.ok { background: var(--ink); }
+.sch-seg i.no { background: var(--bad); }
+.sch-seg i.now::after { content: ""; position: absolute; inset: 0; background: var(--primary); transform-origin: right; animation: sch-cell-fill 2.4s ease-in-out infinite; }
+[dir="ltr"] .sch-seg i.now::after { transform-origin: left; }
+@keyframes sch-cell-fill { 0% { scale: 0 1; } 70%, 100% { scale: 1 1; } }
+/* The steps that failed, said in red at the shut line's end. */
+.sch-fails { flex: none; color: var(--bad); font: 400 11.5px/1 var(--s-mono); letter-spacing: 0.04em; }
+/* The steps opened: numbered rows between faint rules, how each went at its end; a row with something to show turns to
+   ink under the pointer, and what came back opens under it, a failed step's ruled in red at its side. */
+:root[data-look="serious"] .steps-body { max-width: none; }
+:root[data-look="serious"] .steps ol { margin-top: 8px; padding: 0; border-top: 1px solid var(--sch-soft); }
+:root[data-look="serious"] .steps .tool { border-bottom: 1px solid var(--sch-soft); }
+:root[data-look="serious"] .tool-row {
+  display: grid; grid-template-columns: 30px 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 36px; padding: 4px 0;
+  border-radius: 0; color: var(--ink-2); font: 400 14px/1.35 var(--s-sans);
+}
+:root[data-look="serious"] button.tool-row { transition: background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="serious"] button.tool-row:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] button.tool-row:is(:hover, :focus-visible) :is(.tool-no, .tool-end, .step-icon) { color: rgb(251 247 240 / 70%); }
+.tool-no { color: var(--ink-3); font: 400 12px/1 var(--s-mono); transition: color 0.2s ease; }
+:root[data-look="serious"] .tool-row .step-icon { width: 18px; height: 18px; background: none; color: var(--ink-3); }
+:root[data-look="serious"] .tool-row .step-icon .icon { width: 15px; height: 15px; }
+:root[data-look="serious"] .tool.failed .tool-row:not(:hover, :focus-visible) { color: var(--ink); }
+.tool-end { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); letter-spacing: 0.04em; transition: color 0.2s ease; }
+.tool-end .icon { width: 14px; height: 14px; }
+.tool-end.failed { color: var(--bad); }
+/* A step a helper ran inside another stands in a little under it, with no branches drawn. */
+:root[data-look="serious"] .tool.child > .tool-in > .tool-row { padding-inline-start: 22px; grid-template-columns: 30px 18px minmax(0, 1fr) auto; }
+:root[data-look="serious"] :is(.tool.parent::after, .tool.child::before, .tool.child::after) { display: none; }
+:root[data-look="serious"] .tool :is(.pre, .step-note) { margin: 8px 0 10px; margin-inline-start: 42px; }
+:root[data-look="serious"] .tool .pre { padding: 10px 14px; border: 0; border-inline-start: 2px solid var(--sch-soft); border-radius: 0; background: none; color: var(--ink-2); font: 400 12.5px/1.55 var(--s-mono); }
+:root[data-look="serious"] .tool.failed .pre { border-inline-start-color: var(--bad); }
+/* Under the box: the same entries, smaller (Composer); full access's keeps its place while hidden. */
+:root[data-look="serious"] .composer > .sch-under { margin: 12px 0 0; }
+:root[data-look="serious"] .composer > .sch-under .sch-ln-w { color: var(--ink-2); font: 400 13.5px/1.55 var(--s-sans); }
+:root[data-look="serious"] .composer > .sch-under.bad .sch-ln-w { color: var(--bad); }
+:root[data-look="serious"] .composer > .sch-ln.composer-warn { display: grid; justify-content: stretch; align-items: baseline; text-align: start; animation: none; }
+:root[data-look="serious"] .composer > .sch-ln.composer-warn .sch-ln-k::before { background: var(--sch-yellow, #fab23a); }
+/* A conversation that isn't there: an entry at the column's top, large and thin, and the way to a new one. */
+.sch-missing { width: min(744px, 100% - 48px); margin: 0 auto; padding-top: 96px; }
+.sch-missing .sch-ln { padding-top: 18px; }
+.sch-missing h2 { margin: 0; color: var(--ink); font: 300 40px/1.15 var(--s-head); }
+.sch-missing p { margin: 10px 0 0; color: var(--ink-2); font: 400 15px/1.6 var(--s-sans); }
+.sch-missing .s-next { gap: 10px; margin-top: 22px; font-size: 18px; text-decoration: none; }
+.sch-missing .s-next svg { width: 22px; height: 12px; }
+
+/* ---------- voice typing (Sean 2026-11-28, the voice board, option o1 "דיו שקט") ---------- */
+/* Its button: round in a fine ring like the box's others, turning to ink under the pointer; listening, a little larger
+   and green, its four white bars moving with the voice; the language it listens in a round button beside it, popping in. */
+:root[data-look="serious"] .voice-go {
+  width: 40px; height: 40px; border: 1px solid var(--line); background: none; color: var(--ink); isolation: auto;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, width 0.25s ease, height 0.25s ease, scale 0.15s ease;
+}
+:root[data-look="serious"] .voice-go .icon { width: 19px; height: 19px; filter: none; }
+:root[data-look="serious"] .voice-go:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="serious"] .voice-go.on { width: 44px; height: 44px; border-color: var(--primary); background: var(--primary); color: #fff; }
+:root[data-look="serious"] .voice-go.on:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
+:root[data-look="serious"] .voice-go:focus-visible { outline-color: var(--ink); }
+:root[data-look="serious"] .voice-bars { filter: none; }
+:root[data-look="serious"] .voice-bars i { background: currentColor; }
+:root[data-look="serious"] .voice-lang {
+  width: 40px; height: 40px; border: 1px solid var(--line); color: var(--ink); font: 400 13px/1 var(--s-mono);
+  animation: sch-voice-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .voice-lang:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+@keyframes sch-voice-pop { from { opacity: 0; scale: 0.6; } }
+/* While it listens, in the glow's place: the box's rule green, and the pale green ring round it that voice.tsx swells
+   with the voice (VoiceGlow, as the box's shadow), its own transition off so it follows the voice at once. */
+:root[data-look="serious"] .composer-box[data-listening], :root[data-look="serious"] .composer-box.tall[data-listening] {
+  transition: border-color 0.25s ease, background-color 0.2s ease, outline-color 0.3s ease;
+}
+:root[data-look="serious"] .composer-box[data-listening="on"], :root[data-look="serious"] .composer-box[data-listening="on"]:is(:hover, :focus-within) { border-color: var(--primary); }
+
+/* ---------- a temporary conversation (Sean 2026-11-28, the voice board, option o1) ---------- */
+/* Switched on, two dashed rings in the ink wash out from its button over the page, the second finer and a beat behind,
+   as the board's do; switched off, they gather back into it (styles.css). The box's dashed rule is the cute design's,
+   closing in onto it. */
+:root[data-look="serious"] .chat-temp-wave circle { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 7 8; }
+:root[data-look="serious"] .chat-temp-wave circle + circle { stroke-width: 1; }
+:root[data-look="serious"] .chat-temp-wave.out circle { animation: temp-wave-grow 1.2s cubic-bezier(0.22, 0.8, 0.3, 1) both, sch-wave-fade 1.2s linear both; }
+:root[data-look="serious"] .chat-temp-wave.out circle + circle { animation-delay: 0.14s; animation-name: temp-wave-grow, sch-wave-fine-fade; }
+@keyframes sch-wave-fade { from { opacity: 0.5; } to { opacity: 0; } }
+@keyframes sch-wave-fine-fade { from { opacity: 0.38; } to { opacity: 0; } }
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1100px) {
+  :root[data-look="serious"] .chat > .threads { box-shadow: 0 0 40px rgb(27 25 23 / 18%); }
+}
+@media (max-width: 860px) {
+  :root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  /* The ledger's margin narrower on a phone, so its words keep room. */
+  .sch-ln { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+  :root[data-look="serious"] .steps-head.sch-steps-ln { grid-template-columns: minmax(92px, max-content) minmax(0, 1fr) auto; }
+  :root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look="serious"] .sch-cells > :not(:last-child)::after { display: none; }
+  :root[data-look="serious"] .ask-option.s-cell { min-height: 0; gap: 14px; }
+  :root[data-look="serious"] .msg-user { max-width: 86%; }
+  :root[data-look="serious"] .doc-text { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look="serious"] .doc-acts { grid-column: 1; grid-row: auto; margin-top: 10px; }
+  :root[data-look="serious"] .sch-answer { flex-wrap: wrap; }
+  :root[data-look="serious"] .chat-new h1 { font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="serious"] .thread-mark.wave::before { animation: none !important; }
+  :root[data-look="serious"] :is(.sch-st, .sch-chips, .sch-chip, .msg-user, .settled, .ask-card, .ask-line, .ask-wait, .attached, .model-panel, .model-panel.closing, .sch-settle.out),
+  :root[data-look="serious"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty) { animation: none !important; }
+  :root[data-look="serious"] :is(.sch-draw, .sch-ring, .sch-ring .icon, .doc-page, .steps-head > .icon-down, .sch-tile .icon, .sch-newp .icon) { transition: none; }
+  :root[data-look="serious"] .ask-option.s-cell:hover .sch-draw, :root[data-look="serious"] .doc-card:not(.ghost):hover .doc-page, :root[data-look="serious"] .sch-tile:hover .icon { translate: none; rotate: none; }
+  /* The list and the header's rule over it are simply there, and simply gone. */
+  :root[data-look="serious"] .chat > .threads.sch-side, :root[data-look="serious"][data-sch-side] .s-top-row::after { animation: none; }
+  /* The menus fade with no drop, their levels change in place; the ledger's entries are simply there; the ruler, the
+     voice's button and its language change at once. */
+  :root[data-look="serious"] .more-menu.tm, :root[data-look="serious"] .more-menu.tm:popover-open { translate: none; }
+  :root[data-look="serious"] :is(.tm-level, .sch-ln, .voice-lang) { animation: none !important; }
+  .sch-seg i.now::after { animation: none; scale: 0.5 1; }
+  :is(.effort-ruler .er-fill, .effort-ruler .er-ghost, .effort-ruler .er-major, .effort-ruler .er-mark, .effort-back-icon, .tm-level > button .icon) { transition: none !important; }
+  :root[data-look="serious"] .voice-go { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+  /* The small flower stands still, every leaf lit, as FlowerLoader does. */
+  .sch-fl .fl-leaf { opacity: 1; }
+}

@@ -6,6 +6,8 @@
 // stops it, and so do sending, any other change to the box, and half a minute with nothing said. The listening is the
 // browser's own speech recognition, which Chrome and Edge have and Brave and Firefox don't: there, and for anything
 // else that stops it, Pip says why from his peek (say), as he says everything else.
+// In the serious design (Sean 2026-11-28, the voice board, option o1 "דיו שקט") the button is a plain round one that
+// fills green while it listens, and in the glow's place the box's rule turns green with a pale green ring round it.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app";
 import type { Mood } from "./pip";
@@ -290,9 +292,11 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
 
 // The round button by the box: the AI's colours with a white microphone, which turns into four round-ended bars that
 // move with the voice while it listens; before it then, the language it listens in. Each says what it does in the
-// page's own floating label (.act-label).
+// page's own floating label (.act-label). In the serious design (Sean 2026-11-28, the voice board, option o1 "דיו
+// שקט") it is a round button in a fine ring like the box's others, filling green while it listens, its bars white, and
+// the language a round button of its own beside it (serious-chat.css).
 export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const other: SpokenLang = v.lang === "he" ? "en" : "he";
   const langLabel = t("voice.lang", { lang: t(`voice.langNames.${v.lang}`) });
   const label = t(v.on ? "voice.stop" : "voice.start");
@@ -304,7 +308,7 @@ export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
         </button>
       )}
       <button ref={v.button} type="button" className={`voice-go ${v.on ? "on" : ""}`} aria-pressed={v.on} aria-label={label} onClick={v.toggle}>
-        <AiSky orb />
+        {look !== "serious" && <AiSky orb />}
         {v.on ? <span className="voice-bars" aria-hidden="true"><i /><i /><i /><i /></span> : <Icon name="mic" />}
         <ActLabel>{label}</ActLabel>
       </button>
@@ -354,15 +358,60 @@ function grainTile() {
 // than the box and never beside or under it. It fades in as listening starts and out as it stops (about a third of a
 // second, never in the way), follows the box as it grows, and draws nothing in between. A canvas over the
 // conversation's whole area, under everything in it (.voice-glow).
+// In the serious design there is no glow (Sean 2026-11-28, the voice board, option o1 "דיו שקט"): the box's rule turns
+// green while it listens, and a pale green ring round the box swells with the voice and breathes slowly while nothing
+// is said, fading in as listening starts and out as it stops. The ring is the box's own shadow, set frame by frame;
+// the rule's green is data-listening on the box (serious-chat.css), which React, keeping the box's classes, never
+// touches.
 export function VoiceGlow({ v, shape, box }: { v: VoiceTyping; shape: "halo" | "rise"; box: React.RefObject<HTMLElement> }) {
-  const { dark } = useApp();
+  const { dark, look } = useApp();
+  const ring = look === "serious";
   const canvas = useRef<HTMLCanvasElement>(null);
   const g = useRef({ on: v.on, dark, running: false, frame: 0 }).current;
   g.on = v.on;
   g.dark = dark;
   const level = v.level;
+  const r = useRef({ on: v.on, running: false, frame: 0 }).current;
+  r.on = v.on;
   useEffect(() => {
-    if (!v.on || g.running) return;
+    const el = box.current;
+    if (!ring || !v.on || r.running || !el) return;
+    r.running = true;
+    const still = stillMotion();
+    let fade = 0;
+    let last = performance.now();
+    el.setAttribute("data-listening", "on");
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      fade = still ? (r.on ? 1 : 0) : ease(fade, r.on ? 1 : 0, dt, 0.12);
+      // Stopped: the rule turns back at once, and the ring fades after it.
+      if (!r.on) el.setAttribute("data-listening", "fading");
+      if (!r.on && fade < 0.01) {
+        el.removeAttribute("data-listening");
+        el.style.removeProperty("box-shadow");
+        r.running = false;
+        return;
+      }
+      // 4 pixels wide while nothing is said, breathing a pixel and a half wider and back every 1.6 seconds, and up to
+      // 5 more as the voice is loud; a little deeper green the louder it is.
+      const lv = still ? 0.3 : level();
+      const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin((now / 1000) * ((2 * Math.PI) / 1.6));
+      const spread = 4 + 1.5 * breath + 5 * lv;
+      const alpha = (0.1 + 0.05 * lv) * fade;
+      el.style.boxShadow = `0 0 0 ${spread.toFixed(2)}px rgb(0 115 84 / ${(alpha * 100).toFixed(1)}%)`;
+      r.frame = requestAnimationFrame(draw);
+    };
+    r.frame = requestAnimationFrame(draw);
+  }, [v.on, ring]);
+  useEffect(() => () => {
+    cancelAnimationFrame(r.frame);
+    r.running = false;
+    box.current?.removeAttribute("data-listening");
+    box.current?.style.removeProperty("box-shadow");
+  }, []);
+  useEffect(() => {
+    if (ring || !v.on || g.running) return;
     const c = canvas.current;
     const ctx = c?.getContext("2d");
     if (!c || !ctx) return;
@@ -453,7 +502,7 @@ export function VoiceGlow({ v, shape, box }: { v: VoiceTyping; shape: "halo" | "
       g.frame = requestAnimationFrame(draw);
     };
     g.frame = requestAnimationFrame(draw);
-  }, [v.on]);
+  }, [v.on, ring]);
   useEffect(() => () => { cancelAnimationFrame(g.frame); g.running = false; }, []);
-  return <canvas ref={canvas} className="voice-glow" aria-hidden="true" />;
+  return ring ? null : <canvas ref={canvas} className="voice-glow" aria-hidden="true" />;
 }

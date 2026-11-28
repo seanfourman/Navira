@@ -6,7 +6,7 @@ import {
   Bell, Sparkles, Square, SquarePen, Sun, Trash2, TriangleAlert, Upload, User, UserPlus, X, Zap,
   type LucideIcon,
 } from "lucide-react";
-import { translate, type Lang } from "./i18n";
+import { translate, translateFor, type Lang } from "./i18n";
 
 export type ApiError = Error & { code?: string; params?: Record<string, string | number>; status?: number };
 
@@ -38,9 +38,11 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
 
 // Words a server error in the reader's language. An unknown code shows as it came.
 export function errorText(err: ApiError, lang: Lang) {
-  const known = err.code && translate(lang, `errors.${err.code}`, err.params);
+  // In the serious design, its own words (translateFor, i18n.ts), as t() gives everywhere else.
+  const serious = document.documentElement.dataset.look === "serious";
+  const known = err.code && translateFor(serious ? "serious" : "cute", lang, `errors.${err.code}`, err.params);
   if (known && known !== `errors.${err.code}`) return known;
-  return err.status && !err.code ? translate(lang, "errors.generic", { status: err.status }) : err.message;
+  return err.status && !err.code ? translateFor(serious ? "serious" : "cute", lang, "errors.generic", { status: err.status }) : err.message;
 }
 
 export const safeUrl = (u: unknown) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
@@ -478,6 +480,90 @@ export function useGoSlot(on: boolean, row: React.RefObject<HTMLElement>, slide:
   return open;
 }
 
+// The marks along a scrolled area for its bar's ruler (FloatBar, ThinBar; Sean's pick of 2026-11-28, "סרגל עם
+// סימנים"): where each element the selector finds starts in the area's content, in pixels from its top, and its name,
+// its data-scroll-mark or its first words; with the content's height they were read against. Read again a moment after
+// the content changes (its size, or what is in it), and kept as they were while the same, so scrolling never reads them.
+export type ScrollMarks = { tops: { top: number; label: string }[]; height: number };
+const NO_MARKS: ScrollMarks = { tops: [], height: 0 };
+const MARK_WAIT = 120;
+const MARK_WORDS = 34;
+// A mark counts as where one is once it has passed this far down the part shown.
+const MARK_PROBE = 0.25;
+// A tick closer than this to the last one named on the ruler goes unnamed, so a long conversation's don't pile up.
+export const MARK_ROOM = 18;
+
+const markName = (el: HTMLElement) => {
+  if (el.dataset.scrollMark) return el.dataset.scrollMark;
+  const words = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  return words.length > MARK_WORDS ? `${words.slice(0, MARK_WORDS).replace(/\s+\S*$/, "")}…` : words;
+};
+
+export function useScrollMarks(scroller: React.RefObject<HTMLElement | null>, selector?: string): ScrollMarks {
+  const [marks, setMarks] = useState<ScrollMarks>(NO_MARKS);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !selector) { setMarks(NO_MARKS); return; }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      timer = undefined;
+      const base = el.getBoundingClientRect().top - el.scrollTop;
+      const tops = Array.from(el.querySelectorAll<HTMLElement>(selector))
+        .filter((m) => m.getClientRects().length > 0)
+        .map((m) => ({ top: Math.round(m.getBoundingClientRect().top - base), label: markName(m) }))
+        .sort((a, b) => a.top - b.top);
+      const height = el.scrollHeight;
+      setMarks((was) => (
+        Math.abs(was.height - height) < 2 && was.tops.length === tops.length && was.tops.every((m, i) => Math.abs(m.top - tops[i].top) < 2 && m.label === tops[i].label)
+          ? was : { tops, height }
+      ));
+    };
+    const later = () => { if (!timer) timer = setTimeout(read, MARK_WAIT); };
+    const sizes = new ResizeObserver(later);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(el);
+      for (const child of Array.from(el.children)) sizes.observe(child);
+    };
+    const changes = new MutationObserver((records) => {
+      if (records.some((r) => r.target === el)) watch();
+      later();
+    });
+    changes.observe(el, { childList: true, subtree: true });
+    watch();
+    read();
+    return () => { clearTimeout(timer); sizes.disconnect(); changes.disconnect(); };
+  }, [scroller, selector]);
+  return marks;
+}
+
+// Which mark one is at, scrolled to scrollTop: the last that has passed MARK_PROBE of the way down; -1 above them all.
+export function markAt(marks: ScrollMarks, scrollTop: number, clientHeight: number) {
+  const probe = scrollTop + clientHeight * MARK_PROBE;
+  let at = -1;
+  for (let i = 0; i < marks.tops.length && marks.tops[i].top <= probe; i++) at = i;
+  return at;
+}
+
+// "2 of 3", under the mark's name in the held bar's label, in the page's language (as errorText reads it).
+export const markOf = (i: number, n: number) => translate(document.documentElement.lang === "en" ? "en" : "he", "serious.parts.markOf", { i, n });
+
+// The ruler's ticks: each mark at its place down a track `track` pixels long, named where it isn't too close to the
+// last one named.
+export function RulerTicks({ marks, track, className }: { marks: ScrollMarks; track: number; className: string }) {
+  let named = -Infinity;
+  return (
+    <>
+      {marks.tops.map((m, i) => {
+        const at = m.top / Math.max(1, marks.height);
+        const name = at * track - named >= MARK_ROOM;
+        if (name) named = at * track;
+        return <i key={i} className={className} style={{ top: `${(at * 100).toFixed(3)}%` }}>{name && <b dir="auto">{m.label}</b>}</i>;
+      })}
+    </>
+  );
+}
+
 // How far the slim bar keeps from the top and bottom of its area.
 const BAR_GAP = 10;
 
@@ -485,21 +571,30 @@ const BAR_GAP = 10;
 // round bar with nothing behind it and no arrows, showing while the area scrolls or the pointer is in it and
 // fading a moment after, and draggable. It stands in the area's frame, so only its length and place are worked
 // out here, from how far down the area is.
-export function ThinBar({ target }: { target: React.RefObject<HTMLElement> }) {
-  const [bar, setBar] = useState<{ top: number; height: number } | null>(null);
+// In Navira it is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the area with a tick at each
+// mark (marks, a selector for the elements in the area that start its parts, as a conversation's own messages), named
+// under the pointer, and while the bar is held an ink label by it with the mark one is at (useScrollMarks). The ruler
+// stands where the bar does, however its frame places it, and the words go toward the area's middle. ruler false
+// leaves only the bar, for a small list.
+export function ThinBar({ target, marks: markSelector, ruler = true }: { target: React.RefObject<HTMLElement>; marks?: string; ruler?: boolean }) {
+  const [bar, setBar] = useState<{ top: number; height: number; room: number; scrollTop: number; clientHeight: number; width: number } | null>(null);
   const [awake, setAwake] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [out, setOut] = useState<"left" | "right">("left");
   const drag = useRef<{ y: number; scroll: number } | null>(null);
   const sleep = useRef<ReturnType<typeof setTimeout>>();
+  const knob = useRef<HTMLDivElement>(null);
+  const lane = useRef<HTMLDivElement>(null);
+  const marks = useScrollMarks(target, markSelector);
   useEffect(() => {
     const el = target.current;
     if (!el) return;
     const measure = () => {
-      const { scrollTop, scrollHeight, clientHeight } = el;
+      const { scrollTop, scrollHeight, clientHeight, clientWidth } = el;
       if (scrollHeight <= clientHeight + 1) return setBar(null);
       const room = clientHeight - 2 * BAR_GAP;
       const height = Math.max(32, (room * clientHeight) / scrollHeight);
-      setBar({ top: BAR_GAP + (scrollTop / (scrollHeight - clientHeight)) * (room - height), height });
+      setBar({ top: BAR_GAP + (scrollTop / (scrollHeight - clientHeight)) * (room - height), height, room, scrollTop, clientHeight, width: clientWidth });
     };
     const wake = () => {
       setAwake(true);
@@ -517,6 +612,15 @@ export function ThinBar({ target }: { target: React.RefObject<HTMLElement> }) {
     wake();
     return () => { sizes.disconnect(); el.removeEventListener("scroll", scrolled); el.removeEventListener("pointermove", wake); clearTimeout(sleep.current); };
   }, [target]);
+  // The ruler laid where the bar stands, and which way the words go: away from the frame's nearer side.
+  const shown = Boolean(bar);
+  useLayoutEffect(() => {
+    const thumb = knob.current;
+    if (!thumb) return;
+    if (lane.current) Object.assign(lane.current.style, { left: `${thumb.offsetLeft}px`, width: `${thumb.offsetWidth}px` });
+    const frame = thumb.offsetParent as HTMLElement | null;
+    if (frame) setOut(thumb.offsetLeft + thumb.offsetWidth / 2 > frame.clientWidth / 2 ? "left" : "right");
+  }, [shown, bar?.width, bar?.room, ruler]);
   if (!bar) return null;
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     drag.current = { y: e.clientY, scroll: target.current!.scrollTop };
@@ -529,10 +633,27 @@ export function ThinBar({ target }: { target: React.RefObject<HTMLElement> }) {
     el.scrollTop = drag.current.scroll + ((e.clientY - drag.current.y) / (el.clientHeight - 2 * BAR_GAP - bar.height)) * (el.scrollHeight - el.clientHeight);
   };
   const up = () => { drag.current = null; setDragging(false); };
+  // Pressed on the ruler above or below the bar: a page up or down, as on the page's own bar.
+  const page = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = target.current;
+    if (!el || e.button !== 0) return;
+    const below = e.clientY > (knob.current?.getBoundingClientRect().top ?? 0);
+    el.scrollBy({ top: (below ? 1 : -1) * el.clientHeight * 0.9, behavior: "smooth" });
+  };
+  const at = markAt(marks, bar.scrollTop, bar.clientHeight);
   return (
-    <div
-      className={`thin-bar ${awake || dragging ? "awake" : ""} ${dragging ? "dragging" : ""}`} aria-hidden="true" style={{ top: bar.top, height: bar.height }}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-    />
+    <>
+      {ruler && (
+        <div ref={lane} className={`thin-ruler out-${out}`} aria-hidden="true" style={{ top: BAR_GAP, height: bar.room }} onPointerDown={page}>
+          <RulerTicks marks={marks} track={bar.room} className="thin-tick" />
+        </div>
+      )}
+      <div
+        ref={knob} className={`thin-bar out-${out} ${awake || dragging ? "awake" : ""} ${dragging ? "dragging" : ""}`} aria-hidden="true" style={{ top: bar.top, height: bar.height }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      >
+        {at >= 0 && <span className="thin-say"><bdi>{marks.tops[at].label}</bdi><small>{markOf(at + 1, marks.tops.length)}</small></span>}
+      </div>
+    </>
   );
 }

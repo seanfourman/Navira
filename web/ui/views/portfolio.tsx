@@ -3,24 +3,83 @@ import { useApp } from "../app";
 import { ActLabel, AiSky, api, Icon, safeUrl, useGoSlot } from "../kit";
 import { MAKERS, useFirstAi } from "./chat";
 import { AiAction, Empty, Sky, tint } from "./jobs";
+import { PortfolioSerious } from "./portfolio-serious";
 import type { PortfolioProject, PortfolioState } from "../../portfolio";
 
 // The portfolio page: the projects worth showing that /portfolio picked and wrote up (.claude/skills/portfolio), read
-// from user/portfolio/portfolio.json (portfolio.ts), in the saved jobs page's look.
+// from user/portfolio/portfolio.json (portfolio.ts), in the saved jobs page's look. The serious design has its own
+// (views/portfolio-serious.tsx), with the same logic, exported from here.
 
 // A conversation's title as the server makes it from what was asked (createSession in agent.ts).
-const titled = (prompt: string) => prompt.replace(/\s+/g, " ").trim().slice(0, 70);
+export const titled = (prompt: string) => prompt.replace(/\s+/g, " ").trim().slice(0, 70);
 // The whole portfolio's work, the skill's own conversation: building it, adding a project, rebuilding its site.
-const BUILDING = /^\/portfolio(?! video\b)(\s|$)/;
-const media = (rel: string) => `/api/portfolio/media?path=${encodeURIComponent(rel)}`;
+export const BUILDING = /^\/portfolio(?! video\b)(\s|$)/;
+// What each button asks the AI for: building or updating the portfolio, its website, adding a project (a folder on
+// this computer or a GitHub link), a new README for a project (/readme, on its folder or its repository), and a
+// launch video for one.
+export const ASK = {
+  build: "/portfolio",
+  site: "/portfolio site",
+  add: (target: string) => `/portfolio add ${target.trim()}`,
+  readme: (target: string) => `/readme ${target}`,
+  video: (slug: string) => `/portfolio video ${slug}`,
+};
+export const media = (rel: string) => `/api/portfolio/media?path=${encodeURIComponent(rel)}`;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Opening the site is for this computer's own browser (server.ts), not the phone's.
-const onComputer = () => ["127.0.0.1", "localhost"].includes(location.hostname);
+export const onComputer = () => ["127.0.0.1", "localhost"].includes(location.hostname);
+export const openSite = () => api("portfolio/site", {});
 // The site's own words (a chip's, a button's name) run the site's way, inside a card that may run the other way.
-const uiDir = (lang: string) => (lang === "he" ? "rtl" : "ltr");
+export const uiDir = (lang: string) => (lang === "he" ? "rtl" : "ltr");
+// How a project's README stands, as its chip's colour.
+export const README_TONE = { strong: "good", generated: "good", thin: "warn", missing: "bad", "": "" } as const;
+// A project's still picture: its reel, or its cover with less motion asked for (or no reel).
+export const pictureOf = (m: PortfolioProject["media"]) => (!still() && m.reel) || m.cover || m.reel;
+export const initialOf = (name: string) => [...name].find((ch) => /[\p{L}\p{N}]/u.test(ch))?.toUpperCase() ?? "?";
+
+// A project's links: its code and its live site, its video where it has no video of its own to play, and what a new
+// README is written from, its folder on this computer or its repository.
+export function projectLinks(project: PortfolioProject) {
+  const repo = safeUrl(project.links.repo);
+  const live = safeUrl(project.links.live);
+  const watch = project.media.video ? "" : safeUrl(project.links.video);
+  return { repo, live, watch, target: project.source.path || repo };
+}
+
+// The conversation at work on what a button asked for, running or waiting for an answer, if there is one.
+export function useWorking(prompt: string) {
+  const { s } = useApp();
+  return s.sessions.find((x) => x.title === titled(prompt) && (x.status === "running" || x.status === "waiting"));
+}
+
+// A project's video, playing without sound while half of it is in sight, and stopped by its button; with less motion
+// asked for, it waits for its button.
+export function useReel(video: string) {
+  const player = useRef<HTMLVideoElement>(null);
+  const stopped = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const el = player.current;
+    if (!el || still()) return;
+    const seen = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !stopped.current) el.play().catch(() => {});
+      else if (!e.isIntersecting) el.pause();
+    }, { threshold: 0.5 });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [video]);
+  const toggle = () => {
+    const el = player.current;
+    if (!el) return;
+    stopped.current = !el.paused;
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+  };
+  return { player, playing, toggle, onPlay: () => setPlaying(true), onPause: () => setPlaying(false) };
+}
 
 // What the page shows, read again every few seconds while the AI works on it, so it fills as it is written.
-function usePortfolio(working: boolean) {
+export function usePortfolio(working: boolean) {
   const [state, setState] = useState<PortfolioState | null>(null);
   const [error, setError] = useState("");
   const { err } = useApp();
@@ -39,50 +98,30 @@ function usePortfolio(working: boolean) {
 // motion asked for, a video waits for its button and a reel gives way to the cover.
 function Reel({ project }: { project: PortfolioProject }) {
   const { t } = useApp();
-  const { video, poster, cover, reel } = project.media;
-  const player = useRef<HTMLVideoElement>(null);
-  const stopped = useRef(false);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    const el = player.current;
-    if (!el || still()) return;
-    const seen = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !stopped.current) el.play().catch(() => {});
-      else if (!e.isIntersecting) el.pause();
-    }, { threshold: 0.5 });
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [video]);
+  const { video, poster, cover } = project.media;
+  const { player, playing, toggle, onPlay, onPause } = useReel(video);
   if (video) {
-    const toggle = () => {
-      const el = player.current;
-      if (!el) return;
-      stopped.current = !el.paused;
-      if (el.paused) el.play().catch(() => {});
-      else el.pause();
-    };
     return (
       <div className="pf-media">
         <video ref={player} src={media(video)} poster={poster || cover ? media(poster || cover) : undefined} muted loop playsInline preload="metadata"
-          aria-label={project.name} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+          aria-label={project.name} onPlay={onPlay} onPause={onPause} />
         <button type="button" className="pf-play" aria-label={playing ? t("portfolio.pause") : t("portfolio.play")} onClick={toggle}>
           <Icon name={playing ? "pause" : "play"} />
         </button>
       </div>
     );
   }
-  const picture = (!still() && reel) || cover || reel;
+  const picture = pictureOf(project.media);
   if (picture) return <div className="pf-media"><img src={media(picture)} alt="" loading="lazy" decoding="async" /></div>;
-  const initial = [...project.name].find((ch) => /[\p{L}\p{N}]/u.test(ch))?.toUpperCase() ?? "?";
-  return <div className="pf-media none" aria-hidden="true" style={{ "--tint": tint(project.name) } as React.CSSProperties}><span>{initial}</span></div>;
+  return <div className="pf-media none" aria-hidden="true" style={{ "--tint": tint(project.name) } as React.CSSProperties}><span>{initialOf(project.name)}</span></div>;
 }
 
 // A round button that sets the AI to work on one project, as applying is on a job's row: a white circle with the AI's
 // colours as a soft light along the inside of its rim. While that work runs, the ranking's thin ring turns round it
 // and it opens that work's conversation instead.
 function AiButton({ icon, label, prompt, name }: { icon: string; label: string; prompt: string; name: string }) {
-  const { s, t, start, lang } = useApp();
-  const working = s.sessions.find((x) => x.title === titled(prompt) && (x.status === "running" || x.status === "waiting"));
+  const { t, start, lang } = useApp();
+  const working = useWorking(prompt);
   const inside = <><span className="apply-rim" aria-hidden="true" />{working && <span className="rank-ring" aria-hidden="true" />}<Icon name={icon} /><ActLabel dir={uiDir(lang)}>{working ? t("pip.toChat") : label}</ActLabel></>;
   return working
     ? <a className="result-act ai-act busy" href={`/chat/${working.id}`} aria-label={`${t("pip.toChat")}: ${label}, ${name}`}>{inside}</a>
@@ -93,11 +132,8 @@ function AiButton({ icon, label, prompt, name }: { icon: string; label: string; 
 // repository), and a launch video (/portfolio video).
 function Actions({ project }: { project: PortfolioProject }) {
   const { t, lang } = useApp();
-  const repo = safeUrl(project.links.repo);
-  const live = safeUrl(project.links.live);
-  const watch = safeUrl(project.links.video);
-  const target = project.source.path || repo;
-  const link = (href: string, icon: string, label: string) => (
+  const { repo, live, watch, target } = projectLinks(project);
+  const link =(href: string, icon: string, label: string) => (
     <a className="result-act" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${project.name}`}>
       <Icon name={icon} /><ActLabel dir={uiDir(lang)}>{label}</ActLabel>
     </a>
@@ -106,9 +142,9 @@ function Actions({ project }: { project: PortfolioProject }) {
     <div className="result-actions">
       {repo && link(repo, "repo", t("portfolio.repo"))}
       {live && link(live, "open", t("portfolio.live"))}
-      {watch && !project.media.video && link(watch, "play", t("portfolio.watchVideo"))}
-      {target && <AiButton icon="readme" label={t("portfolio.readme")} prompt={`/readme ${target}`} name={project.name} />}
-      <AiButton icon="video" label={t("portfolio.video")} prompt={`/portfolio video ${project.slug}`} name={project.name} />
+      {watch && link(watch, "play", t("portfolio.watchVideo"))}
+      {target && <AiButton icon="readme" label={t("portfolio.readme")} prompt={ASK.readme(target)} name={project.name} />}
+      <AiButton icon="video" label={t("portfolio.video")} prompt={ASK.video(project.slug)} name={project.name} />
     </div>
   );
 }
@@ -119,7 +155,7 @@ function Facts({ project, brief = false }: { project: PortfolioProject; brief?: 
   const { t, lang } = useApp();
   const { from, to } = project.timeline;
   const when = from && to && from !== to ? `${from} – ${to}` : from || to;
-  const tone = { strong: "good", generated: "good", thin: "warn", missing: "bad", "": "" }[project.readme.status];
+  const tone = README_TONE[project.readme.status];
   return (
     <div className="result-chips">
       {project.stack.slice(0, brief ? 3 : 14).map((s) => <span key={s} className="result-chip" dir="ltr">{s}</span>)}
@@ -132,7 +168,7 @@ function Facts({ project, brief = false }: { project: PortfolioProject; brief?: 
 
 // The way a project's card runs: its words' own, the portfolio's language (English unless the user asked otherwise),
 // so an English card reads left to right on a Hebrew page, its chips and buttons with it.
-const cardDir = (p: PortfolioProject) => (/\p{Script=Hebrew}|\p{Script=Arabic}/u.test(p.tagline || p.summary || p.name) ? "rtl" : "ltr");
+export const cardDir = (p: PortfolioProject) => (/\p{Script=Hebrew}|\p{Script=Arabic}/u.test(p.tagline || p.summary || p.name) ? "rtl" : "ltr");
 
 // A Featured project, large: its reel across the list's width, then its name, tagline and story on one side and
 // what stands out in it on the other, its chips and its buttons under them.
@@ -185,7 +221,7 @@ function AddBox({ onClose }: { onClose: () => void }) {
   const slotOpen = useGoSlot(typing, row, ".seek-icon");
   return (
     <form className={`seek-box pf-add ${typing ? "typing" : ""} ${slotOpen ? "slot-open" : ""}`}
-      onSubmit={(e) => { e.preventDefault(); if (typing) start(`/portfolio add ${target.trim()}`); }}
+      onSubmit={(e) => { e.preventDefault(); if (typing) start(ASK.add(target)); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="seek-field">
         <input type="text" value={target} placeholder={t("portfolio.addHint")} aria-label={t("portfolio.add")} dir={target ? "auto" : undefined} autoFocus
@@ -211,7 +247,7 @@ function NoPortfolio({ onAdd }: { onAdd: () => void }) {
       <small className="saved-empty-note">{t("jobs.aiQuota", { ai })}</small>
       <p className="pf-or">{t("portfolio.or")} <button type="button" className="pf-text-btn" onClick={onAdd}>{t("portfolio.addOne")}</button></p>
     </>}>
-      <button type="button" className="ai-pill" onClick={() => start("/portfolio")}>
+      <button type="button" className="ai-pill" onClick={() => start(ASK.build)}>
         <span className="ai-glow" aria-hidden="true" />
         <AiSky />
         <Icon name="ai" />
@@ -243,7 +279,13 @@ function Building({ session, scanned }: { session: { id: string; status: string 
 // there is a portfolio, its owner's line and two glass buttons, adding a project (the box takes their place) and its
 // website, opened on this computer or built; not while Pip is at work on it, which happens in its conversation. Under them the AI's pill: the conversation at work on it, or updating it;
 // then the Featured projects large, the rest two to a row, and those left out, folded, with why.
+// The serious design has its own (views/portfolio-serious.tsx).
 export function Portfolio() {
+  const { look } = useApp();
+  return look === "serious" ? <PortfolioSerious /> : <PortfolioCute />;
+}
+
+function PortfolioCute() {
   const { s, t, start, err } = useApp();
   const ai = MAKERS[useFirstAi()].name;
   const session = s.sessions.find((x) => BUILDING.test(x.title) && (x.status === "running" || x.status === "waiting"));
@@ -255,12 +297,12 @@ export function Portfolio() {
   const rest = portfolio?.projects.filter((p) => p.tier !== "featured") ?? [];
   const skipped = portfolio?.skipped ?? [];
   const owner = portfolio ? [portfolio.owner.name, portfolio.owner.headline].filter(Boolean).join(", ") : "";
-  const openSite = () => { setSiteError(""); api("portfolio/site", {}).catch((e) => setSiteError(err(e))); };
+  const showSite = () => { setSiteError(""); openSite().catch((e) => setSiteError(err(e))); };
   const pill = session
     ? portfolio && <AiAction busy title={t(session.status === "waiting" ? "portfolio.waiting" : "portfolio.building")}
         note={t(session.status === "waiting" ? "portfolio.waitingNote" : "portfolio.buildingNote")}
         chat={{ id: session.id, label: t("pip.toChat") }} />
-    : portfolio && <AiAction title={t("portfolio.update")} note={`${t("portfolio.updateNote")} ${t("jobs.aiQuota", { ai })}`} onClick={() => start("/portfolio")} />;
+    : portfolio && <AiAction title={t("portfolio.update")} note={`${t("portfolio.updateNote")} ${t("jobs.aiQuota", { ai })}`} onClick={() => start(ASK.build)} />;
   return (
     <div className="page jobs-page saved-page portfolio-page">
       <div className="saved-top">
@@ -273,8 +315,8 @@ export function Portfolio() {
             <div className="saved-tabs">
               <button type="button" className="seek-pill saved-tab" onClick={() => setAdding(true)}><Icon name="plus" />{t("portfolio.add")}</button>
               {portfolio.site && onComputer()
-                ? <button type="button" className="seek-pill saved-tab" onClick={openSite}><Icon name="site" />{t("portfolio.siteOpen")}</button>
-                : !portfolio.site && <button type="button" className="seek-pill saved-tab" onClick={() => start("/portfolio site")}><Icon name="site" />{t("portfolio.siteBuild")}</button>}
+                ? <button type="button" className="seek-pill saved-tab" onClick={showSite}><Icon name="site" />{t("portfolio.siteOpen")}</button>
+                : !portfolio.site && <button type="button" className="seek-pill saved-tab" onClick={() => start(ASK.site)}><Icon name="site" />{t("portfolio.siteBuild")}</button>}
             </div>
           )}
         {siteError && <small className="error-line" role="alert">{siteError}</small>}

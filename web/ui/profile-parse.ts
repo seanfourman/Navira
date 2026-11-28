@@ -58,7 +58,7 @@ function subparts(lines: string[]) {
 const plain = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\s+/g, " ").trim();
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 // A date as a role writes it (Aug 2025, 2023, Present), as a count of months, or null.
-function monthOf(s: string, end: boolean, now = new Date()) {
+export function monthOf(s: string, end: boolean, now = new Date()) {
   const t = s.trim().toLowerCase();
   if (/^(present|now|current|today|היום|כיום|עכשיו)/.test(t)) return now.getFullYear() * 12 + now.getMonth();
   const m = /^([a-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(t);

@@ -1,0 +1,270 @@
+/* Navira: the sign-in and sign-up screen, the switch-account window and the offline screen (Sean 2026-11-28, the entry board: sign-in option א, offline option ה). */
+
+/* ---------- the sign-in (login.tsx, Login in Navira): a page on paper ---------- */
+/* Over everything, scrolling by itself where the window is short. It fades in fast; after a real wait (the page
+   opening, first) its words also rise in one after another. Once in, it fades away (leaving). */
+.sen {
+  position: fixed; inset: 0; z-index: 60; overflow-x: hidden; overflow-y: auto; padding-bottom: 72px;
+  background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--s-sans); text-align: start;
+  animation: sen-fade 0.22s ease; transition: opacity 0.28s ease;
+}
+.sen.leaving { opacity: 0; pointer-events: none; }
+@keyframes sen-fade { from { opacity: 0; } }
+/* The top line, as the site's header: the name at the start, at the end where the page is reached from, with a dot
+   that breathes (green on the computer, blue on the site). */
+.sen-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 96px;
+  margin-inline: max(var(--s-gutter), calc((100% - var(--s-max)) / 2)); border-bottom: 1px solid var(--line);
+}
+.sen-logo { color: var(--ink); }
+.sen-logo .s-logo-mark { transition: rotate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.sen-logo:hover .s-logo-mark { rotate: 45deg; }
+.sen-word { font: 400 0.8em/1 "Libre Baskerville", Georgia, serif; letter-spacing: -0.01em; }
+.sen-bar-end { display: inline-flex; align-items: center; gap: 22px; min-width: 0; }
+.sen-lang { display: inline-flex; gap: 6px; }
+.sen-stat { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-2); font: 400 13px/1.3 var(--s-mono); }
+.sen-stat::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: sen-breathe 2.4s ease-in-out infinite; }
+.sen-stat.site::before { background: var(--sky-3); }
+@keyframes sen-breathe { 50% { scale: 0.7; opacity: 0.55; } }
+
+/* The page: the words very large and thin on the side the page reads from, the fields on the other. */
+/* (main, which serious.css lays out as a column for the site's frame.) */
+:root[data-look="serious"] main.sen-main {
+  display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 120px; align-items: start;
+  padding: 92px max(var(--s-gutter), calc((100% - var(--s-max)) / 2)) 0;
+}
+:root[data-look="serious"] main.sen-main.pc { grid-template-columns: minmax(0, 1fr) 520px; gap: 96px; padding-top: 80px; }
+.sen-say .s-label { margin: 0; }
+.sen-h1 { margin: 22px 0 0; color: var(--ink); font: 300 84px/1.08 var(--s-head); letter-spacing: -0.01em; text-wrap: balance; }
+.sen-h1.md { font-size: 64px; }
+.sen-text { max-width: 560px; margin: 22px 0 0; color: var(--ink-2); font: 400 18px/1.6 var(--s-sans); }
+.sen-form { display: grid; align-content: start; gap: 30px; padding-top: 34px; }
+.sen-acts { display: flex; align-items: center; gap: 18px; margin-top: 6px; }
+.sen-alt { padding-top: 22px; border-top: 1px solid var(--line); }
+.pc .sen-acts { margin-top: 36px; }
+.pc .sen-alt { max-width: 560px; margin-top: 34px; }
+/* Turning to another screen: the words fade out, and the next screen's rise in (login.tsx turn). */
+.sen-main.flip-out { opacity: 0; translate: 0 -6px; transition: opacity 0.18s ease, translate 0.18s ease; }
+.sen-main.flip-in { animation: sen-in 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes sen-in { from { opacity: 0; translate: 0 10px; } }
+/* After a real wait: the top line, then the small line, the heading and its words, then the fields. */
+.sen.first .sen-bar { animation: sen-fade 0.5s ease backwards; }
+.sen.first .sen-say > * { animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.sen.first .sen-say > :nth-child(1) { animation-delay: 0.05s; }
+.sen.first .sen-say > :nth-child(2) { animation-delay: 0.12s; }
+.sen.first .sen-say > :nth-child(3) { animation-delay: 0.2s; }
+.sen.first .sen-say > :nth-child(n + 4) { animation-delay: 0.28s; }
+.sen.first :is(.sen-form, .sen-mon) { animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.3s backwards; }
+
+/* A field: its name small in mono, and the field a fine line that an ink line draws over from the side the page reads
+   from, under the pointer and while it is typed in. */
+.sen-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sen-lab { color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
+.sen-input {
+  display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(var(--ink), var(--ink)) right bottom / 0 1px no-repeat;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[dir="ltr"] .sen-input { background-position: left bottom; }
+.sen-field:hover .sen-input, .sen-input:focus-within { background-size: 100% 1px; }
+.sen-input input, .sen-input input:hover, .sen-input input:focus {
+  flex: 1; width: 100%; min-width: 0; min-height: 0; padding: 0 2px; border: 0; border-radius: 0; outline: none;
+  background: none; box-shadow: none; color: var(--ink); font: 400 19px/1.3 var(--s-sans);
+}
+:root[dir="rtl"] .sen-input input { text-align: right; }
+.sen-input input[type="password"] { letter-spacing: 0.16em; font-size: 20px; }
+.sen-input input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--bg) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }
+.sen-input input:disabled { color: var(--ink-3); }
+/* What the field still needs, under it while the account is made: a small grey line, its dot yellow for what is
+   still to do, red for what is wrong, green once it is good. It comes in anew for each new kind of thing it says. */
+.sen-hint { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-2); font: 400 13px/1.35 var(--s-mono); animation: sen-hint-in 0.35s ease backwards; }
+.sen-hint::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sky-4); }
+.sen-hint.ok::before { background: var(--s-bright); }
+.sen-hint.bad::before { background: var(--bad); }
+@keyframes sen-hint-in { from { opacity: 0; translate: 0 -4px; } }
+/* What went wrong, in red with a circled mark; said again, it nudges. */
+.sen-err { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--bad); font: 400 15px/1.5 var(--s-sans); animation: sen-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.sen-err .sen-ic { width: 20px; height: 20px; margin-top: 1px; }
+.sen-err.again { animation: sen-nudge 0.42s ease; }
+@keyframes sen-nudge { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 1; translate: -6px 0; } 55% { translate: 5px 0; } 80% { translate: -2px 0; } }
+/* Waiting, with the flower that loads beside the words. */
+.sen-wait { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--ink-2); font: 400 15px/1.5 var(--s-sans); animation: sen-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+
+/* The pills and links on these screens: the green one filled, the rest outlined; nothing boxed. */
+:is(.sen, .sen-dlg) .s-pill { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, scale 0.15s ease; }
+:is(.sen, .sen-dlg) .s-pill.on { border-color: var(--primary); background: var(--primary); color: #fff; }
+:is(.sen, .sen-dlg) .s-pill.on:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
+:is(.sen, .sen-dlg) .s-pill.lg { min-height: 52px; padding-inline: 32px; font-size: 18px; }
+:is(.sen, .sen-dlg) .s-pill.sm { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+:is(.sen, .sen-dlg) .s-pill.copied { border-color: var(--primary); color: var(--primary); }
+:is(.sen, .sen-dlg) .s-pill:active:not(:disabled) { scale: 0.97; }
+:is(.sen, .sen-dlg) .s-pill:disabled { opacity: 0.5; cursor: default; }
+:is(.sen, .sen-dlg) .s-pill.on:disabled:hover { border-color: var(--primary); background: var(--primary); }
+:is(.sen, .sen-dlg) .s-pill:not(.on):disabled:hover { border-color: var(--line); }
+.sen-ic { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sen-soon { margin-inline-start: 4px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 50px; font: 400 11px/1.2 var(--s-mono); }
+.sen-swap { display: inline-flex; align-items: center; gap: 8px; animation: sen-fade 0.25s ease; }
+.sen-next { gap: 10px; font-size: 18px; white-space: normal; text-align: start; }
+.sen-next svg { flex: none; width: 22px; height: 12px; }
+.sen-next:disabled { opacity: 0.5; cursor: default; }
+.sen-back { display: inline-flex; align-items: center; gap: 10px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: 400 16px/1 var(--s-sans); cursor: pointer; transition: opacity 0.2s ease; }
+.sen-back .sen-ic { width: 20px; height: 20px; transition: translate 0.25s ease; }
+:root[dir="ltr"] .sen-back .sen-ic { scale: -1 1; }
+.sen-back:hover:not(:disabled) .sen-ic { translate: 5px 0; }
+:root[dir="ltr"] .sen-back:hover:not(:disabled) .sen-ic { translate: -5px 0; }
+.sen-back:disabled { opacity: 0.5; cursor: default; }
+
+/* A Mac's install, under the words: the copy pill on its line, and the command for copying by hand. */
+.sen-mac { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 36px; color: var(--ink-2); font: 400 14px/1.4 var(--s-sans); }
+.sen-by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex-basis: 100%; animation: sen-in 0.3s ease backwards; }
+.sen-cmd { display: inline-block; max-width: 100%; direction: ltr; padding: 8px 12px; background: var(--soft); color: var(--ink); font: 400 13px/1.3 var(--s-mono); overflow-wrap: anywhere; user-select: all; }
+
+/* The drawn computer: its screen a desktop with Navira's shortcut, a pointer that comes and clicks it twice (two
+   rings), and Navira's window shrinking into it and opening out of it again, over seven seconds, again and again. */
+.sen-mon { display: block; width: 100%; max-width: 520px; direction: ltr; overflow: visible; color: var(--ink); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sen-mon .m-glass { fill: color-mix(in srgb, currentColor 5%, transparent); stroke-width: 1.2; }
+.sen-mon .m-other { opacity: 0.45; stroke-width: 1.4; }
+.sen-mon .m-sel { stroke: none; fill: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: sen-sel 7s ease infinite; }
+.sen-mon .m-tile { fill: var(--primary); stroke: none; }
+.sen-mon .m-fl { fill: #fff; stroke: none; }
+.sen-mon .m-fl2 { fill: currentColor; stroke: none; }
+.sen-mon :is(.m-label, .m-word) { stroke: none; fill: currentColor; font: 400 11px "Libre Baskerville", Georgia, serif; text-anchor: middle; }
+.sen-mon .m-word { font-size: 13px; text-anchor: start; }
+.sen-mon .m-ring { stroke-width: 1.4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: sen-ring 7s ease-out infinite; }
+.sen-mon .m-ring.r2 { animation-name: sen-ring2; }
+.sen-mon .m-win { color: var(--ink); transform-box: fill-box; transform-origin: 0% 0%; animation: sen-win 7s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
+.sen-mon .m-winbox { fill: var(--bg); stroke-width: 1.4; }
+.sen-mon .m-txt { stroke-width: 1.4; opacity: 0.5; }
+.sen-mon :is(.m-c1, .m-c2, .m-c3, .m-c4) { stroke: none; }
+.sen-mon .m-c1 { fill: var(--ink); } .sen-mon .m-c2 { fill: var(--sky-4); } .sen-mon .m-c3 { fill: var(--sky-3); } .sen-mon .m-c4 { fill: var(--primary); }
+.sen-mon .m-ptr { fill: var(--bg); stroke-width: 1.4; opacity: 0; animation: sen-ptr 7s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+@keyframes sen-ptr { 0% { transform: translate(250px, 176px); opacity: 0; } 6% { opacity: 1; } 28%, 56% { transform: translate(64px, 62px); opacity: 1; } 68%, 100% { transform: translate(96px, 150px); opacity: 0; } }
+@keyframes sen-sel { 0%, 33% { opacity: 0; } 36%, 100% { opacity: 1; } }
+@keyframes sen-ring { 0%, 33% { opacity: 0; transform: scale(0.5); } 34% { opacity: 1; transform: scale(0.5); } 41%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sen-ring2 { 0%, 39% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(0.5); } 47%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sen-win { 0%, 4% { opacity: 1; transform: scale(1); } 9%, 46% { opacity: 0; transform: scale(0.2); } 57%, 100% { opacity: 1; transform: scale(1); } }
+
+@media (max-width: 1180px) {
+  :root[data-look="serious"] main.sen-main { grid-template-columns: minmax(0, 1fr) 400px; gap: 64px; }
+  :root[data-look="serious"] main.sen-main.pc { grid-template-columns: minmax(0, 1fr) 420px; gap: 56px; }
+  .sen-h1 { font-size: 64px; } .sen-h1.md { font-size: 52px; }
+}
+@media (max-width: 900px) {
+  :root[data-look="serious"] main.sen-main, :root[data-look="serious"] main.sen-main.pc { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 48px; }
+  .sen-form { padding-top: 0; }
+  .sen-h1 { font-size: 52px; } .sen-h1.md { font-size: 44px; }
+  .sen-mon { max-width: 420px; }
+}
+@media (max-width: 600px) {
+  .sen-bar { height: 72px; }
+  .sen-logo { font-size: 30px; } .sen-logo .s-logo-tag { margin-top: 8px; }
+  .sen-stat { font-size: 12px; text-align: end; }
+  .sen-h1 { font-size: 42px; } .sen-h1.md { font-size: 36px; }
+  .sen-text { font-size: 16px; }
+}
+
+/* ---------- the switch-account window (accounts.tsx, AccountDialog in Navira) ---------- */
+/* A flat sheet of paper with a fine ink border and square corners, no shadow, over the page under paper at two
+   thirds; it rises in and fades away. */
+:root[data-look="serious"] .account-dialog.sen-dlg {
+  width: min(410px, calc(100vw - 32px)); padding: 26px 30px; border: 1px solid var(--ink); border-radius: 0;
+  background: var(--paper); color: var(--ink); box-shadow: none; text-align: start;
+}
+:root[data-look="serious"] .account-dialog.sen-dlg[open] { animation: sen-dlg-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
+:root[data-look="serious"] .account-dialog.sen-dlg::backdrop { background: rgb(251 247 240 / 66%); animation: sen-fade 0.24s ease; }
+:root[data-look="serious"] .account-dialog.sen-dlg.closing { pointer-events: none; animation: sen-dlg-out 0.2s ease-in forwards; }
+:root[data-look="serious"] .account-dialog.sen-dlg.closing::backdrop { animation: sen-fade-out 0.2s ease-in forwards; }
+@keyframes sen-dlg-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes sen-dlg-out { to { opacity: 0; translate: 0 6px; } }
+@keyframes sen-fade-out { to { opacity: 0; } }
+.sen-dlg-form { display: grid; gap: 16px; }
+.sen-dlg-k { color: var(--ink-2); font: 400 11px/1 var(--s-mono); letter-spacing: 0.08em; }
+:root[data-look="serious"] .account-dialog.sen-dlg h2 { margin: -6px 0 0; color: var(--ink); font: 300 28px/1.15 var(--s-head); }
+.sen-dlg-note { margin: 0; color: var(--ink-2); font: 400 14px/1.55 var(--s-sans); }
+.sen-dlg .sen-input input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--paper) inset; }
+.sen-dlg .sen-wait { font-size: 14px; }
+.sen-dlg-acts { display: flex; gap: 10px; }
+
+/* ---------- the offline screen (app.tsx, Offline in Navira): one line on ink ---------- */
+/* Over everything, dark, in Navira's own colours (styles.css gives .offline the old forest green). It fades in;
+   grown out of the loading screen (from-boot), only once that has had its moment. */
+:root[data-look="serious"] .offline.sof {
+  --primary: #007354; --primary-ink: #ffffff; --primary-edge: #005a42; --accent: #007354; --good: #007354;
+  --sof-line: rgb(150 147 142);
+  position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; justify-content: flex-start; align-content: normal; align-items: stretch; justify-items: normal; gap: 0;
+  overflow-x: hidden; overflow-y: auto; background: var(--ink); color: var(--bg); text-align: start; animation: sen-fade 0.45s ease;
+}
+:root[data-look="serious"] .offline.sof.waiting { opacity: 0; animation: none; }
+:root[data-look="serious"] .offline.sof > :not(.sof-giant) { position: relative; z-index: 1; }
+.sof-top { display: flex; padding: 34px var(--s-gutter) 0; }
+:root[data-look="serious"] .sof .s-logo { color: var(--bg); }
+:root[data-look="serious"] .sof .s-logo-tag { color: rgb(251 247 240 / 60%); }
+/* The name very large and very faint, at the foot of the screen behind everything. */
+.sof-giant { position: absolute; z-index: 0; left: var(--s-gutter); bottom: 0; width: min(1240px, calc(100% - 2 * var(--s-gutter))); height: auto; fill: rgb(251 247 240 / 4%); pointer-events: none; }
+.sof-words { max-width: calc(760px + 2 * var(--s-gutter)); padding: clamp(40px, 8vh, 72px) var(--s-gutter) 0; }
+:root[data-look="serious"] .sof h1 { margin: 0; color: var(--bg); font: 300 clamp(44px, 5.3vw, 76px)/1.05 var(--s-head); letter-spacing: -0.01em; animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.1s backwards; }
+.sof-text { display: grid; gap: 4px; margin-top: 22px; animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.22s backwards; }
+:root[data-look="serious"] .sof-text p { margin: 0; color: rgb(251 247 240 / 70%); font: 400 18px/1.6 var(--s-sans); }
+/* The line across the screen, broken in the middle: each half draws itself in from its edge, and then its end, a dot,
+   reaches toward the other's and draws back, the line following it, again and again. */
+.sof-line { height: 30px; margin: clamp(56px, 10vh, 110px) var(--s-gutter) 0; }
+.sof-half { position: absolute; top: 50%; width: calc(50% - 72px); height: 1.5px; margin-top: -0.75px; background: var(--sof-line); }
+.sof-half.left { left: 0; animation: sof-draw-left 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) 0.35s backwards; }
+.sof-half.right { right: 0; animation: sof-draw-right 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) 0.35s backwards; }
+@keyframes sof-draw-left { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -80px -12px 0); } }
+@keyframes sof-draw-right { from { clip-path: inset(-12px 0 -12px 100%); } to { clip-path: inset(-12px 0 -12px -80px); } }
+.sof-half b, .sof-end { position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--bg); }
+.sof-half.left b { right: -5px; animation: sof-reach-left 3.6s ease-in-out 1.25s infinite; }
+.sof-half.right b { left: -5px; animation: sof-reach-right 3.6s ease-in-out 1.25s infinite; }
+/* The bit of line a reaching end draws after it, the same colour as the line, so where it lies on it nothing shows. */
+.sof-half b::before { content: ""; position: absolute; top: 4.25px; width: 64px; height: 1.5px; background: var(--sof-line); }
+.sof-half.left b::before { right: 10px; }
+.sof-half.right b::before { left: 10px; }
+@keyframes sof-reach-left { 50% { translate: 56px 0; } }
+@keyframes sof-reach-right { 50% { translate: -56px 0; } }
+/* While it updates: the line whole, a dot at each end, and a green pulse running along it the way the page reads. */
+.sof-line.whole { animation: sen-fade 0.6s ease 0.35s backwards; }
+.sof-track { position: absolute; inset: 0; overflow: hidden; }
+.sof-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--sof-line); }
+.sof-run { position: absolute; inset: 0; animation: sof-run 2.6s linear infinite; }
+.sof-run::before { content: ""; position: absolute; left: 0; top: 50%; width: 120px; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--s-bright); }
+:root[dir="ltr"] .sof-run { animation-direction: reverse; }
+@keyframes sof-run { from { translate: 100% 0; } to { translate: -120px 0; } }
+.sof-end.start { left: -5px; }
+.sof-end.end { right: -5px; }
+/* What it waits for, at the line's far end, its dot yellow while waiting and green while it updates. */
+:root[data-look="serious"] .sof-wait {
+  align-self: flex-end; display: inline-flex; align-items: center; gap: 10px; margin: 20px var(--s-gutter) 48px;
+  color: rgb(251 247 240 / 80%); font: 400 14px/1.2 var(--s-mono); letter-spacing: 0.04em; animation: sen-fade 0.5s ease 0.7s backwards;
+}
+.sof-wait::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sky-4); animation: sen-breathe 2.1s ease-in-out infinite; }
+.sof-wait.up::before { background: var(--s-bright); }
+/* On the site from a computer: the download on a green band along the foot, like the site's footer, coming up from
+   below once the words are in. */
+.sof-get {
+  margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px;
+  padding: 26px var(--s-gutter); background: var(--primary); color: #fff; animation: sof-band 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.6s backwards;
+}
+@keyframes sof-band { from { translate: 0 100%; } }
+.sof-q { font: 300 26px/1.2 var(--s-head); animation: sen-fade 0.3s ease; }
+.sof-side { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+:root[data-look="serious"] .sof .s-pill { border-color: rgb(255 255 255 / 70%); color: #fff; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+:root[data-look="serious"] .sof .s-pill:hover, :root[data-look="serious"] .sof .s-pill.copied { border-color: #fff; background: #fff; color: var(--primary); }
+:root[data-look="serious"] .sof .s-pill:active { scale: 0.97; }
+.sof .s-pill svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sof-swap { display: inline-flex; align-items: center; gap: 8px; animation: sen-fade 0.25s ease; }
+.sof-cmd { display: inline-block; max-width: 100%; direction: ltr; padding: 8px 12px; background: rgb(0 0 0 / 18%); color: #fff; font: 400 13px/1.3 var(--s-mono); overflow-wrap: anywhere; user-select: all; animation: sen-in 0.3s ease backwards; }
+@media (max-width: 600px) {
+  .sof-top { padding-top: 24px; }
+  :root[data-look="serious"] .sof .s-logo { font-size: 30px; }
+  .sof-half { width: calc(50% - 40px); }
+  .sof-q { font-size: 22px; }
+}
+
+/* With less motion asked for, everything here is simply there: the line's ends still, the drawn computer showing its
+   window, and the flower standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .sen, .sen *, .sen *::before, .sen-dlg, .sen-dlg *, .sen-dlg::backdrop, :root[data-look="serious"] .offline.sof, .sof *, .sof *::before { animation: none !important; transition: none !important; }
+  .sen-mon .m-win { opacity: 1; }
+  .sof-run { display: none; }
+}

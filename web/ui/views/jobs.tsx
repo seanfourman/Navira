@@ -6,6 +6,9 @@ import { useMore } from "../more";
 import { Pip, PipLying, PipMark, PipMiner } from "../pip";
 import { roleLabel, type Role } from "../../roles";
 import { jobId } from "../jobid";
+import { shortTitle } from "../job-title";
+import { placeShown } from "../places";
+import { FlowerLoader } from "../flower-loader";
 import { lite, SKY_H, SKY_TOP, SKY_W, useLiteSky } from "../lite-sky";
 import { LOOT, treasure, type Loot, type Treasure } from "../loot";
 import { MAKERS, useFirstAi } from "./chat";
@@ -13,6 +16,7 @@ import { openJob, sendOpen } from "./job";
 import { LootArt, LootBackdrop } from "./loot";
 import { ROOMS, type Room } from "../vault";
 import { areaName, AreasEditor, marketLabel, MarketsEditor } from "./settings";
+import { SavedSerious } from "./saved-serious";
 
 // score is the AI's, when the user asked for one; auto the automatic one (match.ts), by the job's posting, or by its title
 // alone while its posting isn't read (autoBasis).
@@ -28,10 +32,10 @@ export const scoreKind = (j: Pick<Job, "score" | "autoBasis">): ScoreKind => (ty
 
 // How many jobs a list of them shows at first, and how many more each time its end comes near the bottom of the
 // screen (ui/more.tsx): each row has its own live AI button.
-const JOBS_STEP = 20;
+export const JOBS_STEP = 20;
 // A row's place for its rise in one after another (--i): the first rows' own, and 0 for those that come as the list is
 // scrolled down, which come at once rather than after the rows before them, mostly out of sight.
-const rising = (i: number) => (i < JOBS_STEP ? i : 0);
+export const rising =(i: number) => (i < JOBS_STEP ? i : 0);
 
 // Kept between visits to the screen, so leaving and coming back does not lose the results.
 // round counts the searches, so each one's results rise in afresh; chosen is whether the user's saved choices of
@@ -106,8 +110,8 @@ function JobRow({ job, index, lead, chips, faded = false, rank }: {
                 e.preventDefault();
                 openJob(basics);
               }}
-              onAuxClick={() => sendOpen(basics)}>{job.title}</a>
-          ) : job.title}
+              onAuxClick={() => sendOpen(basics)}>{shortTitle(job.title, job)}</a>
+          ) : shortTitle(job.title, job)}
         </h3>
         <p className="result-meta"><Spaced parts={[job.company, job.location].filter(Boolean)} /></p>
         <div className="result-chips">{chips}</div>
@@ -543,8 +547,10 @@ function Choice({ label, value, options, onPick }: { label: string; value: strin
   );
 }
 
-// How long the where window takes to fade away; matches dialog-out in styles.css.
+// How long the where window takes to fade away; matches dialog-out in styles.css. In Navira it is a sheet that slides
+// back out to its side instead, a little longer (wsh-out in serious-parts.css).
 const CLOSE_MS = 160;
+const SHEET_OUT_MS = 260;
 // How long a menu at the search box's end takes to fade away; matches panel-out in styles.css.
 const MENU_OUT_MS = 130;
 // How long the sparkles' colours take to go back into them, off the box they took over; matches smart-shrink in
@@ -557,8 +563,14 @@ const SMART_TIP = "smart-tip";
 // if the window closes first), with a quiet note by the title of how it went. A native modal dialog, so Escape,
 // the × and a click outside close it and the rest of the page waits behind. However it closes, it fades and
 // shrinks away first, its dimmed backdrop with it (closing), and only then goes.
+// In Navira (Sean's pick of 2026-11-28, "טבלת דירוג מהצד"): a tall sheet that slides in from the page's side over the
+// paper laid on the page, its title large under a small line, whether all is saved by it (SaveNote, the whole time) and
+// a round ×; the markets as round tags, and the areas' ratings as a table, a coloured head over each rating's column
+// and one round mark chosen in each area's row (AreasEditor's table); at its foot, that each change saves at once, and
+// the way back to the jobs. The same changes and saves as the window, and it slides back out as it closes.
 function WhereDialog({ onClose }: { onClose: () => void }) {
-  const { s, t, lang, refresh } = useApp();
+  const { s, t, lang, look, refresh } = useApp();
+  const serious = look === "serious";
   const [draft, setDraft] = useState(() => structuredClone(s.settings));
   const [closing, setClosing] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
@@ -573,7 +585,7 @@ function WhereDialog({ onClose }: { onClose: () => void }) {
     if (closing) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
     setClosing(true);
-    closeTimer.current = setTimeout(onClose, CLOSE_MS);
+    closeTimer.current = setTimeout(onClose, serious ? SHEET_OUT_MS : CLOSE_MS);
   };
   const update = (fn: (d: any) => void) => { const next = structuredClone(draft); fn(next); setDraft(next); };
   // Each change saves itself a moment later, the rest of the settings as they are.
@@ -581,6 +593,39 @@ function WhereDialog({ onClose }: { onClose: () => void }) {
     await api("settings", { ...s.settings, ...where, language: lang });
     await refresh();
   });
+  if (serious) return (
+    <dialog ref={box} className={`wsh ${closing ? "closing" : ""}`} aria-labelledby={title}
+      onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>
+      <div className="wsh-sheet">
+        <header className="wsh-head">
+          <div className="wsh-top">
+            <span className="wsh-kicker">{t("serious.parts.where.kicker")}</span>
+            <SaveNote state={saving} all />
+            <button type="button" className="wsh-close" aria-label={t("common.close")} onClick={close}><Icon name="close" /></button>
+          </div>
+          <h2 id={title}>{t("jobs.whereTitle")}</h2>
+        </header>
+        <div className="wsh-scroll">
+          <div ref={body} className="wsh-body">
+            <section className="wsh-sec wsh-markets">
+              <MarketsEditor draft={draft} update={update} title={<h3 className="wsh-kicker">{t("jobs.whereMarkets")}</h3>} />
+            </section>
+            <section className="wsh-sec wsh-areas">
+              <h3 className="wsh-kicker">{t("settings.areas")}</h3>
+              <AreasEditor table draft={draft} update={update} />
+            </section>
+          </div>
+          <ThinBar target={body} />
+        </div>
+        <footer className="wsh-foot">
+          <span className="wsh-foot-note">{t("serious.parts.where.note")}</span>
+          <button type="button" className="s-next wsh-back" onClick={close}>
+            {t("serious.parts.where.back")}<svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H32 M24 2 L32 9 L24 16" /></svg>
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
   return (
     <dialog ref={box} className={`where-dialog ${closing ? "closing" : ""}`} aria-labelledby={title}
       onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>
@@ -1026,9 +1071,336 @@ function Quick() {
   );
 }
 
+// The jobs page in the serious design (Sean 2026-11-27, option B of the boards in user/mockups/navira-redesign: "כותרת
+// גדולה, הכל גלוי"). It opens as the home page does: the date, the question as a very large thin heading, a line of
+// grey under it, and at the other side the smart search as the home page's next step, a green word and an arrow,
+// which asks there (Confirm and Cancel) before it starts, as it takes from the AI's quota. The search is one thin
+// line with large words and a green Search pill at its end; the user's roles are pills under it, each searching for
+// itself; and the search's settings, hidden behind a button in the cute design, are a row of cells always in sight:
+// where (opening the where window), the market, how recent, the work type, the area filter, each choice dropping
+// open under its cell as a block of ink. The results are the home page's rows, turning to ink under the pointer,
+// each with the company's initial, its place, how long ago, its area's rating and its round buttons; under them, the
+// way it ended, as the home page's "the way so far": all of them, how many, and how many the area filter hid, with
+// a link to show those too. Everything is the same search as the cute design's (the search object above), so its
+// results are kept between visits either way.
+type Drop = "" | "market" | "days" | "mode" | "areas";
+// How long a cell's choices take to roll back up, and each extra role to fold away and the wait between them; they
+// match sj-drop-out and sj-pop-out in serious.css.
+const DROP_OUT_MS = 220;
+const ROLE_OUT_MS = 300;
+const ROLE_OUT_STEP = 70;
+function QuickSerious() {
+  const { s, t, lang, err, run: inBackground, refresh } = useApp();
+  const [, paint] = useState(0);
+  const repaint = () => paint((n) => n + 1);
+  const { markets = [], roles = [], workMode = "any", areas: myAreas = [] } = s.settings;
+  search.q ??= "";
+  const [q, setQ] = useState(search.q ?? "");
+  const [drop, setDrop] = useState<Drop>("");
+  const [whereOpen, setWhereOpen] = useState(false);
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A cell's choices that close roll back up first (shut) rather than vanishing (Sean 2026-11-27).
+  const [shut, setShut] = useState<Drop>("");
+  const [lastDrop, setLastDrop] = useState<Drop>("");
+  if (lastDrop !== drop) {
+    setLastDrop(drop);
+    setShut(lastDrop && !still() ? lastDrop : "");
+  }
+  useEffect(() => {
+    if (!shut) return;
+    const timer = setTimeout(() => setShut(""), DROP_OUT_MS);
+    return () => clearTimeout(timer);
+  }, [shut]);
+  // The roles past the first few: they pop in one after another as they open, and fold away in the other order as
+  // they close, before they go (closing); the button for them glides to where it ends up rather than jumping there.
+  const [rolesOpen, setRolesOpen] = useState<"" | "open" | "closing">("");
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const rolesRow = useRef<HTMLDivElement>(null);
+  const toggleAt = useRef<DOMRect | null>(null);
+  const rolesTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(rolesTimer.current), []);
+  useLayoutEffect(() => {
+    const before = toggleAt.current, el = toggleRef.current;
+    toggleAt.current = null;
+    if (!before || !el || still()) return;
+    const now = el.getBoundingClientRect();
+    const dx = before.left - now.left, dy = before.top - now.top;
+    if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 460, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+  }, [rolesOpen]);
+  const strip = useRef<HTMLDivElement>(null);
+  const input = useId();
+  // The smart search: asked about where its link is, then started in the background, in a conversation of its own.
+  const ai = MAKERS[useFirstAi()].name;
+  const [asking, setAsking] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
+  const smart = () => {
+    setStarting(true);
+    setStartError("");
+    inBackground("/job-scraper").then(() => setAsking(false)).catch((e) => setStartError(err(e))).finally(() => setStarting(false));
+  };
+  // A cell's choices close on a click outside the row of cells, or on Escape.
+  useEffect(() => {
+    if (!drop) return;
+    const away = (e: PointerEvent) => { if (!strip.current?.contains(e.target as Node)) setDrop(""); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setDrop(""); };
+    addEventListener("pointerdown", away);
+    addEventListener("keydown", escape);
+    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", escape); };
+  }, [drop]);
+
+  const noMarket = !markets.length;
+  // The choices are the user's, kept in the saved settings, as in the cute design's menu.
+  const saved = s.settings.quickSearch;
+  if (!search.chosen && saved) Object.assign(search, { days: saved.days, market: saved.market, mode: saved.mode, areas: saved.areas, chosen: true });
+  search.mode ||= workMode;
+  if (search.market !== "all" && !markets.some((m: any) => m.code === search.market)) search.market = "all";
+  const excluded = myAreas.filter((a: any) => a.tier === "far").map((a: any) => areaName(a.name, lang));
+  const where = markets.map((m: any) => (m.city ? `${m.city}, ${marketLabel(m, lang, t)}` : marketLabel(m, lang, t)));
+
+  const run = async (query = q) => {
+    const words = query.trim();
+    if (!words || noMarket) return;
+    setDrop("");
+    search.q = words;
+    setQ(words);
+    search.busy = true;
+    search.round++;
+    repaint();
+    try {
+      const data = await api(`search?q=${encodeURIComponent(words)}&days=${search.days}&market=${search.market}&mode=${search.mode}`);
+      search.results = data.results;
+      search.failed = data.failed;
+    } catch (e) {
+      search.results = [];
+      search.failed = [err(e)];
+    }
+    search.busy = false;
+    repaint();
+  };
+  const set = (key: "days" | "market" | "mode" | "areas") => (value: string) => {
+    search[key] = value;
+    setDrop("");
+    repaint();
+    const quickSearch = { days: search.days, market: search.market, mode: search.mode, areas: search.areas };
+    api("settings", { ...s.settings, quickSearch, language: lang }).then(() => refresh()).catch(() => {});
+  };
+  const results = search.results ?? [];
+  const shown = results.filter((j) => {
+    if (search.areas === "all") return true;
+    if (search.areas === "listed" && myAreas.length) return ["near", "ok", "edge"].includes(j.tier);
+    return j.tier !== "far";
+  });
+  const hidden = results.length - shown.length;
+  const at = useMore(shown.length, JOBS_STEP, `${search.round}|${search.areas}`);
+  const today = new Date().toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+  // The settings' cells: what each is called, its choices, and the one picked.
+  const cells: { key: Exclude<Drop, "">; label: string; options: [string, string][] }[] = noMarket ? [] : [
+    ...(markets.length > 1 ? [{ key: "market" as const, label: t("serious.jobs.market"), options: [["all", t("jobs.allMarkets")], ...markets.map((m: any): [string, string] => [m.code, marketLabel(m, lang, t)])] as [string, string][] }] : []),
+    { key: "days", label: t("jobs.posted"), options: ["1", "7", "14", "30"].map((v): [string, string] => [v, t(`jobs.days.d${v}`)]) },
+    { key: "mode", label: t("jobs.mode"), options: ["any", "remote", "hybrid", "onsite"].map((v): [string, string] => [v, t(`modes.${v}`)]) },
+    ...(myAreas.length ? [{ key: "areas" as const, label: t("jobs.areaFilter"), options: ["relevant", "listed", "all"].map((v): [string, string] => [v, t(`jobs.areas.${v}`)]) }] : []),
+  ];
+  const FEW = 4;
+  const extra = roles.slice(FEW) as Role[];
+  const toggleRoles = () => {
+    clearTimeout(rolesTimer.current);
+    if (rolesOpen === "open") {
+      if (still()) { setRolesOpen(""); return; }
+      // Each folds its own width away as it goes (sj-fold, from the width it has now), so the button moves back with
+      // every one that goes, rather than waiting for the last (Sean 2026-11-27).
+      for (const pill of rolesRow.current?.querySelectorAll<HTMLElement>(".sj-role-extra") ?? []) pill.style.setProperty("--w", `${pill.offsetWidth}px`);
+      setRolesOpen("closing");
+      rolesTimer.current = setTimeout(() => {
+        toggleAt.current = toggleRef.current?.getBoundingClientRect() ?? null;
+        setRolesOpen("");
+      }, ROLE_OUT_MS + ROLE_OUT_STEP * Math.max(0, extra.length - 1));
+    } else {
+      toggleAt.current = toggleRef.current?.getBoundingClientRect() ?? null;
+      setRolesOpen("open");
+    }
+  };
+  const roleButton = (role: Role, cls = "", style?: React.CSSProperties) => (
+    <button key={role.query} type="button" className={`s-pill ${cls} ${search.q === role.query && search.results !== null ? "on" : ""}`} style={style} dir="auto" onClick={() => run(role.query)}>
+      {roleLabel(role, lang)}
+    </button>
+  );
+  const arrow = <svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H32 M24 2 L32 9 L24 16" /></svg>;
+
+  return (
+    <div className="sj">
+      {whereOpen && <WhereDialog onClose={() => setWhereOpen(false)} />}
+      <section className="sj-hero">
+        <div className="sj-hero-main">
+          <p className="s-label">{today}</p>
+          <h1>{t("jobs.prompt")}</h1>
+          <p className="s-hero-text">{t("serious.jobs.text")}</p>
+        </div>
+        {/* The smart search, as the home page's next step; pressed, it asks right there. */}
+        <div className="sj-smart" aria-live="polite">
+          <p className="s-next-label">{t("jobs.ai", { ai })}</p>
+          {asking ? (
+            <div key="ask" className="sj-ask">
+              <p className="sj-ask-q">{t("jobs.aiAsk")}</p>
+              <div className="sj-ask-acts">
+                <button type="button" className="s-pill on" autoFocus disabled={starting} onClick={smart}>{t("jobs.aiGo")}</button>
+                <button type="button" className="s-pill" onClick={() => { setAsking(false); setStartError(""); }}>{t("account.cancel")}</button>
+              </div>
+            </div>
+          ) : (
+            <button key="go" type="button" className="s-next" onClick={() => setAsking(true)}>{t("serious.jobs.smartGo")}{arrow}</button>
+          )}
+          {startError
+            ? <p className="sj-smart-note error-line" role="alert" data-kind={t("serious.parts.kind.search")}>{startError}</p>
+            : <p className="sj-smart-note">{t(roles.length === 1 ? "serious.jobs.smartOne" : "serious.jobs.smartMany", { n: roles.length, ai })}</p>}
+        </div>
+      </section>
+
+      {/* The words: one thin line, large, and the green pill at its end. */}
+      <form className="sj-field" onSubmit={(e) => { e.preventDefault(); run(); }}>
+        <label className="s-next-label" htmlFor={input}>{t("jobs.query")}</label>
+        <div className="sj-line">
+          <Icon name="jobs" />
+          <input id={input} type="search" value={q} placeholder={t("serious.jobs.hint")} dir={q ? "auto" : undefined} disabled={noMarket}
+            onChange={(e) => { setQ(e.target.value); search.q = e.target.value; }} />
+          <button type="submit" className="s-pill on sj-go" disabled={!q.trim() || search.busy || noMarket}><Icon name="jobs" />{t("serious.jobs.go")}</button>
+        </div>
+      </form>
+
+      {noMarket ? (
+        <p className="sj-note">{t("jobs.needMarket")} <a href="/settings">{t("jobs.toSettings")}</a></p>
+      ) : roles.length > 0 && (
+        <div className="sj-roles">
+          <span className="s-next-label">{t("serious.jobs.myRoles")}</span>
+          <div className="s-tabs" ref={rolesRow}>
+            {(roles.slice(0, FEW) as Role[]).map((role) => roleButton(role))}
+            {rolesOpen !== "" && extra.map((role, i) => roleButton(role, `sj-role-extra ${rolesOpen === "closing" ? "out" : ""}`,
+              { "--k": rolesOpen === "closing" ? extra.length - 1 - i : i } as React.CSSProperties))}
+            {extra.length > 0 && (
+              <button ref={toggleRef} type="button" className="s-pill sj-roles-toggle" aria-expanded={rolesOpen === "open"} onClick={toggleRoles}>
+                <span key={rolesOpen === "open" ? "less" : "more"} className="sj-toggle-mark"><Icon name={rolesOpen === "open" ? "minus" : "plus"} /></span>
+                {rolesOpen === "open" ? t("serious.jobs.fewerRoles") : t("jobs.moreRoles", { n: extra.length })}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* The search's settings, always in sight: where, then a cell for each choice, its choices dropping open under it. */}
+      {!noMarket && (
+        <div className="sj-strip" ref={strip} style={{ "--cells": cells.length } as React.CSSProperties}>
+          <button type="button" className="sj-cell sj-where" onClick={() => { setDrop(""); setWhereOpen(true); }}>
+            <span className="s-next-label">{t("serious.jobs.where")}</span>
+            <b dir="auto">{where.join(", ")}</b>
+            {excluded.length > 0 && <small>{t("jobs.hidden", { names: excluded.join(", ") })}</small>}
+            <span className="sj-change">{t("jobs.change")}<Icon name="onward" /></span>
+          </button>
+          {cells.map((cell) => {
+            const value = search[cell.key];
+            const open = drop === cell.key;
+            return (
+              <div key={cell.key} className={`sj-cell ${open ? "open" : ""}`}>
+                <button type="button" className="sj-cell-btn" aria-expanded={open} onClick={() => setDrop(open ? "" : cell.key)}>
+                  <span className="s-next-label">{cell.label}</span>
+                  <b>{cell.options.find(([v]) => v === value)?.[1] ?? value}<Icon name="down" /></b>
+                </button>
+                {(open || shut === cell.key) && (
+                  <div className={`sj-drop ${open ? "" : "closing"}`} role="radiogroup" aria-label={cell.label}>
+                    {cell.options.map(([v, text]) => (
+                      <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => set(cell.key)(v)}>
+                        {text}{v === value && <Icon name="check" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {search.busy && (
+        <div className="sj-busy">
+          <FlowerLoader size={46} label={t("serious.jobs.searching", { q: search.q ?? "" })} />
+        </div>
+      )}
+
+      {search.results !== null && !search.busy && (
+        <div key={search.round} className="sj-results">
+          <div className="s-sec">
+            <div className="sj-sec-head">
+              <h2>{t("jobs.count", { n: shown.length })}</h2>
+              {search.q && <span className="s-hero-text">{t("serious.jobs.for", { q: search.q })}</span>}
+            </div>
+            {search.failed.length > 0 && <p className="sj-failed"><Icon name="warn" />{t("jobs.failed", { list: search.failed.join(", ") })}</p>}
+          </div>
+          {shown.length > 0 ? (
+            <div className="sj-rows">
+              {shown.slice(0, at.shown).map((j, i) => <SeriousRow key={j.id ?? j.url} job={j} index={rising(i)} />)}
+              <div ref={at.end} className="more-end" aria-hidden="true" />
+            </div>
+          ) : (
+            <p className="s-empty">{t("serious.jobs.none")}</p>
+          )}
+          <div className="s-road sj-end">
+            <div><b>{shown.length ? "✓" : "0"}</b><span>{t(shown.length ? "serious.jobs.endAll" : "serious.jobs.endNone")}</span></div>
+            <div><b>{shown.length}</b><span>{t("serious.jobs.inList")}</span></div>
+            <div>
+              <b>{hidden}</b><span>{t("serious.jobs.hiddenByArea")}</span>
+              {hidden > 0 && <button type="button" className="sj-change" onClick={() => set("areas")("all")}>{t("serious.jobs.showHidden")}<Icon name="onward" /></button>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A result as the home page's rows have it: the company's initial in a thin ring, the title and the company under
+// it, its place, how long ago, its area's rating, and its round buttons. The title opens the job's own page, and so
+// does a click anywhere on the row but its buttons.
+function SeriousRow({ job, index }: { job: Job; index: number }) {
+  const { t, s, lang } = useApp();
+  const id = jobId(job.url);
+  const basics = { url: job.url, title: job.title, company: job.company, location: job.location, date: job.date };
+  const initial = [...(job.company || job.title || "?").trim()].find((ch) => /[\p{L}\p{N}]/u.test(ch))?.toUpperCase() ?? "?";
+  const showTier = !(job.tier === "unknown" && !s.settings.areas?.length);
+  const open = (e: React.MouseEvent) => {
+    if (!id || (e.target as HTMLElement).closest("button, a")) return;
+    openJob(basics);
+  };
+  return (
+    <article className={`sj-row ${id ? "opens" : ""}`} style={{ "--i": Math.min(index, 12) } as React.CSSProperties} onClick={open}>
+      <span className="sj-ini" aria-hidden="true">{initial}</span>
+      <span className="sj-name">
+        {id ? (
+          <a className="sj-title" href={`/job/${id}`}
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { sendOpen(basics); return; }
+              e.preventDefault();
+              openJob(basics);
+            }}
+            onAuxClick={() => sendOpen(basics)}><bdi>{shortTitle(job.title, job)}</bdi></a>
+        ) : <span className="sj-title"><bdi>{shortTitle(job.title, job)}</bdi></span>}
+        {/* In a line of the page's direction, so an English name sits under the title too, at the page's side. */}
+        <span className="sj-co"><bdi>{job.company}</bdi></span>
+      </span>
+      <span className="sj-meta"><bdi>{job.location ? placeShown(job.location, lang) : ""}</bdi></span>
+      <span className="sj-meta">{job.date ? postedAgo(job.date, t) : ""}</span>
+      <span>{showTier && <span className={`sj-tier ${TIER_TONE[job.tier] ?? ""}`}>{t(`tiers.${job.tier}`)}</span>}</span>
+      <JobActions job={job} />
+    </article>
+  );
+}
+
 // The search on its own page, with no title; the page fills the window, so the earth under the results reaches its
-// foot.
-export const Jobs = () => <div className="page jobs-page"><Quick /></div>;
+// foot. The serious design has its own (QuickSerious).
+export const Jobs = () => {
+  const { look } = useApp();
+  if (look === "serious") return <QuickSerious />;
+  return <div className="page jobs-page"><Quick /></div>;
+};
 
 // ---------- the saved jobs page ----------
 
@@ -1041,7 +1413,7 @@ export type Found = Job & { key: string; deadline?: string; veto?: boolean; gate
 
 // The background runs the page waits on, by their conversations' titles (server.ts).
 const RANK = "/rank";
-const SMART = "/job-scraper";
+export const SMART = "/job-scraper";
 
 // Pip's bands for a score (BANDS in tools/rank_state.py): a strong fit from 75, a good one from 60, a fair one from
 // 45, and less below that.
@@ -1051,8 +1423,8 @@ export const bandOf = (score: number) => (score >= 75 ? "strong" : score >= 60 ?
 // nothing to go on yet (those left out by a check aren't on it, pipFound). A job goes by its score, the AI's or the
 // automatic one; one with neither (a Pip from before) by the fit the smart search gave it as it was found
 // (scraper.ts: high, medium, low), so the list is in its order, the best first.
-const GROUPS = ["strong", "worth", "less", "waiting"] as const;
-function groupOf(job: Found): (typeof GROUPS)[number] {
+export const GROUPS = ["strong", "worth", "less", "waiting"] as const;
+export function groupOf(job: Found): (typeof GROUPS)[number] {
   const score = shownScore(job);
   if (score === null) return job.fit === "high" ? "strong" : job.fit === "medium" ? "worth" : job.fit === "low" ? "less" : "waiting";
   const band = bandOf(score);
@@ -1129,7 +1501,7 @@ export function useFreshScores(jobs: Found[]) {
 
 // The saved list as it shows while the page is open: a job taken off it stays where it was, faded, so the same
 // button saves it again; a job newly saved comes in at the top. Once the page is left, those taken off are gone.
-function useKeptList(list: Saved[]) {
+export function useKeptList(list: Saved[]) {
   const [shown, setShown] = useState(list);
   const sign = list.map((j) => j.url).join("\n");
   useEffect(() => {
@@ -1227,9 +1599,9 @@ export function FoundEmpty({ searching }: { searching: boolean }) {
 // how well it fits (its group), its area, how lately it was posted, where it was found, whether it closes within the
 // week, and the order. Kept for the visit, as the search's results are, so the page left and come back to keeps them.
 // loot: one of Pip's treasure's piles (ui/loot.ts), or all of his finds.
-type Filters = { q: string; loot: string; fit: string; company: string; area: string; days: string; source: string; closing: string; sort: string };
-const NO_FILTERS: Filters = { q: "", loot: "all", fit: "all", company: "all", area: "all", days: "all", source: "all", closing: "all", sort: "fit" };
-const MINE_DEFAULT: Filters = { ...NO_FILTERS, sort: "new" };
+export type Filters = { q: string; loot: string; fit: string; company: string; area: string; days: string; source: string; closing: string; sort: string };
+export const NO_FILTERS: Filters = { q: "", loot: "all", fit: "all", company: "all", area: "all", days: "all", source: "all", closing: "all", sort: "fit" };
+export const MINE_DEFAULT: Filters = { ...NO_FILTERS, sort: "new" };
 const filtersKept: Record<"found" | "mine", Filters> = { found: { ...NO_FILTERS }, mine: { ...MINE_DEFAULT } };
 // How the search and filters show, while Sean picks one of three quiet ways (user/mockups/my-jobs): q1, a slim
 // search with one button for the filters in it; q2, the slim search with the filters as a line of words under it;
@@ -1238,10 +1610,10 @@ const LOOK = (() => { try { return localStorage.getItem("pip-myjobs-look") ?? "q
 
 // Where Pip found a job, by the portal its list names (seen_jobs.json): a job site by its name, an employer's own
 // page among the companies' sites, anything else as another.
-const SOURCE_NAMES: Record<string, string> = {
+export const SOURCE_NAMES: Record<string, string> = {
   "linkedin-search": "LinkedIn", "freehire-search": "freehire", "alljobs-search": "AllJobs", "drushim-search": "Drushim", "jobmaster-search": "JobMaster",
 };
-const sourceOf = (job: Found) => (SOURCE_NAMES[job.portal ?? ""] ? job.portal! : job.portal === "careers-page" ? "careers" : "other");
+export const sourceOf =(job: Found) => (SOURCE_NAMES[job.portal ?? ""] ? job.portal! : job.portal === "careers-page" ? "careers" : "other");
 
 // Days since a date given as YYYY-MM-DD, or null without one.
 const ageOf = (date: string | undefined) => {
@@ -1264,18 +1636,18 @@ function filterFound(jobs: Found[], f: Filters) {
 }
 
 // Pip's list as its filters leave it: the treasure's pile asked for, or all of it, filtered as above.
-function foundShown(found: Found[], loot: Treasure<Found>, f: Filters) {
+export function foundShown(found: Found[], loot: Treasure<Found>, f: Filters) {
   return filterFound(f.loot === "all" ? found : loot.piles[f.loot as Loot] ?? [], f);
 }
 
-function filterMine(jobs: Saved[], f: Filters) {
+export function filterMine(jobs: Saved[], f: Filters) {
   const words = f.q.trim().toLowerCase();
   const list = jobs.filter((j) => has(words, j.title, j.company, j.location) && (f.days === "all" || within(ageOf(j.date), Number(f.days))));
   return f.sort === "posted" ? [...list].sort((a, b) => String(b.date).localeCompare(String(a.date))) : list;
 }
 
 type Option = [string, string, number?];
-type Filter = { key: keyof Filters; label: string; options: Option[] };
+export type Filter ={ key: keyof Filters; label: string; options: Option[] };
 
 // The filters a list has, each a row of choices, with how many jobs each would leave for Pip's treasure, groups and
 // areas.
@@ -1582,10 +1954,10 @@ function LootRooms({ loot, room, onRoom }: { loot: Treasure<Found>; room: Room; 
 // instead of the search. The open list is the page's own, not the address's (which stays /saved): all of Pip's finds,
 // unless an address from a link names another, and changed only by the buttons, so saving or removing a job never
 // switches it. The arrow keys go from button to button. Opened, a list's rows rise in.
-type SavedTab = "found" | "mine" | "loot";
+export type SavedTab = "found" | "mine" | "loot";
 const SAVED_TABS: readonly SavedTab[] = ["found", "mine", "loot"];
 export function SavedJobs() {
-  const { s, t, arg } = useApp();
+  const { s, t, arg, look } = useApp();
   const mine = s.saved ?? [];
   const found = useMemo(() => pipFound(s.jobs) as Found[], [s.jobs]);
   const loot = useMemo(() => treasure(found, firmScore, { studentJobs: s.settings.studentJobs }), [found, s.settings.studentJobs]);
@@ -1617,6 +1989,10 @@ export function SavedJobs() {
       {label}<span className="saved-count">{n}</span>
     </button>
   );
+  // The serious design has its own page (views/saved-serious.tsx), on the same lists, filters and state as this one.
+  if (look === "serious") {
+    return <SavedSerious tab={tab} onTab={setTab} room={room} onRoom={setRoom} f={f} onChange={change} onClear={clear} filters={filters} found={found} loot={loot} haul={haul} shown={shown} />;
+  }
   const bar = tab !== "loot" && (list === "mine" ? mine.length : found.length) > 0 && (
     <ListBar key={list} tab={list} filters={filters} value={f} onChange={change} shown={shown} total={list === "mine" ? mine.length : found.length} />
   );

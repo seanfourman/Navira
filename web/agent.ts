@@ -15,6 +15,7 @@ import { effortsFrom, isEffort, type Effort } from "./efforts";
 import { ACCESS, createPolicy, REPO, type Access } from "./policy";
 import { loadSettings } from "./settings";
 import { matches, type Meta } from "./threads";
+import { titleFor } from "./titles";
 import { attachmentContent, findUpload, removeUpload, uploadNote, type Upload } from "./uploads";
 import { APP_DIR } from "./user";
 
@@ -815,6 +816,35 @@ for (const name of readdirSync(DATA)) {
   }
 }
 
+// Conversations from before the AI wrote their titles kept their first words as their title. Each one still titled so
+// (never renamed) gets a title written now (titles.ts), in the background a while after the server starts, the newest
+// first and one after another; archived ones, the daily run's and commands are left as they are, and it stops at the
+// first the AI can't answer (Sean 2026-11-27: the titles should say what the conversation is, as on the boards).
+const asTitle = (text: unknown) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 70);
+async function retitleOld() {
+  const todo = [...sessions.values()]
+    .filter((s) => !s.auto && !s.archived && !s.temporary && s.title && !s.title.startsWith("/"))
+    .filter((s) => { const first = s.events.find((e) => e.t === "user"); return Boolean(first) && asTitle(first!.text) === s.title; })
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 80);
+  for (const s of todo) {
+    const words = String(s.events.find((e) => e.t === "user")?.text ?? "").trim();
+    if (!words) continue;
+    const before = s.title;
+    try {
+      const named = await titleFor(words);
+      if (named && s.title === before) s.setMeta({ title: named });
+    } catch {
+      return;
+    }
+    await new Promise((done) => setTimeout(done, 800));
+  }
+}
+if (process.env.NODE_ENV !== "test") {
+  const later = setTimeout(() => { retitleOld().catch(() => {}); }, 15_000) as { unref?: () => void };
+  later.unref?.();
+}
+
 export const isAccess = (a: unknown): a is Access => ACCESS.includes(a as Access);
 
 // A new conversation, by the settings' first connected AI: Claude's agent; ChatGPT's as a whole agent too, through
@@ -876,6 +906,14 @@ export function createSession(prompt: string, model?: string, options: { title?:
   session.watchLeaving();
   if (!plain && !picked.usable) session.cannotStart(prompt, options.uploads);
   else session.send(prompt, options.uploads);
+  // Its title written by the AI from the first message (titles.ts), in place of the message's first words, unless it
+  // was given one, is temporary or a run nobody watches, is a command (whose title the pages word themselves), or
+  // has been renamed by then.
+  const words = prompt.trim();
+  if (!options.temporary && !options.unattended && !options.title && words && !words.startsWith("/") && (picked.usable || plain)) {
+    const first = session.title;
+    titleFor(words).then((named) => { if (named && session.title === first) session.setMeta({ title: named }); }).catch(() => {});
+  }
   return session;
 }
 

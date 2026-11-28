@@ -3,10 +3,11 @@ import { useApp } from "../app";
 import { api, Btn, Card, Page } from "../kit";
 import { useMore } from "../more";
 import type { Mood } from "../pip";
+import { AppsSerious } from "./apps-serious";
 import { TRANSCRIPT_FILE } from "./settings";
 
-const STATUSES = ["drafted", "applied", "interview", "offer", "hired", "rejected", "no_response", "offer_declined", "withdrawn"];
-const normal = (status: unknown) => String(status ?? "").toLowerCase().replace(" ", "_");
+export const STATUSES = ["drafted", "applied", "interview", "offer", "hired", "rejected", "no_response", "offer_declined", "withdrawn"];
+export const normal = (status: unknown) => String(status ?? "").toLowerCase().replace(" ", "_");
 
 // What Pip says when an application's status changes (pip.status in i18n.ts), each group of lines with his face for
 // it: sent, cool; an interview, surprised; an offer, in love; hired, celebrating; rejected, sad, or angry at their
@@ -27,7 +28,7 @@ let lastSaid = "";
 // its own "." or "!" by it, and the line's own go where the line's direction puts them.
 const apart = (name: string) => String.fromCodePoint(0x2068) + name + String.fromCodePoint(0x2069);
 // A line for the status, picked at random from all its groups, with its face; none for a status he has nothing for.
-function statusLine(status: string, company: string, t: (key: string, params?: Record<string, string | number>) => any): [string, Mood] | null {
+export function statusLine(status: string, company: string, t: (key: string, params?: Record<string, string | number>) => any): [string, Mood] | null {
   const lines = (SAYS[status] ?? []).flatMap(([key, mood]) =>
     (t(`pip.status.${key}`) as string[]).map((_, i): [string, Mood] => [t(`pip.status.${key}.${i}`, { company: apart(company) }), mood]));
   const fresh = lines.filter(([line]) => line !== lastSaid);
@@ -50,9 +51,9 @@ function Ats({ ats }: { ats: { score: number | null; missing: string[]; problems
   );
 }
 
-type Lens = { id: string; score: number | null; grade: string | null; checks: { id: string; ok: boolean; value?: number }[]; missing: string[] };
+export type Lens = { id: string; score: number | null; grade: string | null; checks: { id: string; ok: boolean; value?: number }[]; missing: string[] };
 // The lenses whose names need a word on what they are; the companies' names say it.
-const HINTED = ["workday", "systems", "ats", "pip"];
+export const HINTED = ["workday", "systems", "ats", "pip"];
 
 // The CV scored by what each large employer publishes (scorecard.py): the overall score, opening to each lens and
 // what it found missing.
@@ -86,13 +87,13 @@ function Scorecard({ card }: { card: { overall: number | null; lenses: Lens[] } 
 }
 
 // A tracker path, in user/: an older row gives it without the user's folder (cv/main_x.tex), as data.ts reads it.
-const inUserFolder = (rel: unknown) => {
+export const inUserFolder = (rel: unknown) => {
   const clean = String(rel ?? "").trim().replaceAll("\\", "/").replace(/^\.\//, "");
   return /^(cv|cover_letters)\//.test(clean) ? `user/${clean}` : clean;
 };
 
 // Only finished documents in the output folders open, as the server allows.
-function DocLink({ path, label }: { path: unknown; label: string }) {
+export function DocLink({ path, label }: { path: unknown; label: string }) {
   const { s } = useApp();
   const clean = inUserFolder(path).replace(/\.tex$/i, ".pdf");
   if (!/^user\/(cv|cover_letters)\/[^/]+\.pdf$/i.test(clean) || !s.files.some((f) => f.path === clean)) return null;
@@ -101,7 +102,7 @@ function DocLink({ path, label }: { path: unknown; label: string }) {
 
 // For a job whose posting asks for a grade sheet (data.ts): the one kept in the settings, on its own and, once the
 // CV is built, joined to it in one file (transcript.ts); with none kept yet, the way to the settings to put one.
-function TranscriptLinks({ cvFile }: { cvFile: unknown }) {
+export function TranscriptLinks({ cvFile }: { cvFile: unknown }) {
   const { s, t } = useApp();
   if (!s.transcript) return <a href="/settings">{t("apps.addTranscript")}</a>;
   const cv = inUserFolder(cvFile).replace(/\.tex$/i, ".pdf");
@@ -116,9 +117,15 @@ function TranscriptLinks({ cvFile }: { cvFile: unknown }) {
 
 // How many applications the table shows at first, and how many more each time its end comes near the bottom of the
 // screen (ui/more.tsx).
-const APPS_STEP = 25;
+export const APPS_STEP = 25;
 
+// The serious design has its own page (views/apps-serious.tsx).
 export function Apps() {
+  const { look } = useApp();
+  return look === "serious" ? <AppsSerious /> : <AppsCute />;
+}
+
+function AppsCute() {
   const { s, t, start, refresh, say, err } = useApp();
   const [error, setError] = useState("");
   const apps = [...s.applications].sort((a, b) => String(b.date).localeCompare(String(a.date)));

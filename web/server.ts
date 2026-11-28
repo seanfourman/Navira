@@ -24,7 +24,7 @@ import { INDUSTRIES, PORTALS, type Portal } from "./portals";
 import { rankJobs, runTool, type Steps } from "./ranker";
 import { applyThroughTool, createPostings, seenReader } from "./postings";
 import { applyJob } from "./applier";
-import { JOB_ID } from "./ui/jobid";
+import { JOB_ID, jobId } from "./ui/jobid";
 import { readPortalChecks, scanPortals, scrapeJobs, searchDaily } from "./scraper";
 import { alertText, createWatcher, desktopNotice, worthTelling, type AlertJob } from "./alerts";
 import { forgetKnown, jobGroup } from "./groups";
@@ -179,6 +179,14 @@ let heldScores: Record<string, unknown>[] = [];
 let writing: Promise<void> = Promise.resolve();
 const writeScores = (rows: Record<string, unknown>[]) => { writing = writing.then(() => applyThroughTool(rows, runTool)).catch(() => {}); };
 const TRACKER = path.join(REPO, "user", "job_search_tracker.csv");
+// A job whose site has closed it isn't shown anywhere but in the applications (Sean 2026-11-27: "אם יש משרה שכבר לא
+// עובדת ... אין סיבה להראות אותה באתר יותר. נטו בהגשות אם הגשתי אליה"): the list's closed jobs, and saved ones whose
+// page, looked at again, was found closed, are left out of what the page is sent. Its own page still opens, with its
+// words as they were kept and a note that it is closed (views/job.tsx).
+const closedPage = (url: unknown) => { const id = jobId(String(url ?? "")); return Boolean(id && postings.load(id)?.read?.status === "expired"); };
+const stillOpen = <T extends { url: string }>(saved: T[]) => saved.filter((j) => !closedPage(j.url));
+const openJobs = <T extends { jobs: { status?: unknown }[] }>(state: T) => ({ ...state, jobs: state.jobs.filter((j) => j.status !== "expired") });
+
 const postings = createPostings({
   dir: POSTINGS,
   run: runTool,
@@ -629,7 +637,7 @@ async function api(req: Request, url: URL): Promise<Response> {
       const kept = rememberedOf(req.headers.get("cookie"));
       const accounts = others.map((a) => a.name);
       const remembered = others.filter((a) => kept.has(a.id)).map((a) => a.name);
-      return json({ ...loadState(settings, autoScores), saved: readSaved(), settings, presets: REGION_PRESETS, sessions: listSessions(), projects: projects.list(), aiKeys: keyStatus(), aiLogins: await cliStatus(), claudeEfforts: defaultEfforts(), account: auth.user(), accounts, remembered, computer: COMPUTER, intro, remote: remote.status(), transcript: transcriptInfo() });
+      return json({ ...openJobs(loadState(settings, autoScores)), saved: stillOpen(readSaved()), settings, presets: REGION_PRESETS, sessions: listSessions(), projects: projects.list(), aiKeys: keyStatus(), aiLogins: await cliStatus(), claudeEfforts: defaultEfforts(), account: auth.user(), accounts, remembered, computer: COMPUTER, intro, remote: remote.status(), transcript: transcriptInfo() });
     }
     if (parts[0] === "profile" || parts[0] === "rules") return json(readDocument(parts[0]));
     if (parts[0] === "checks") return json(readChecks());
@@ -747,7 +755,7 @@ async function api(req: Request, url: URL): Promise<Response> {
     return json({ ok: true });
   }
   // A job the user saved, or took off their saved jobs (saved.ts).
-  if (parts[0] === "saved") return json({ saved: setSaved(body) });
+  if (parts[0] === "saved") return json({ saved: stillOpen(setSaved(body)) });
   // The portfolio's website (/portfolio builds it in user/portfolio/site/) opened in this computer's browser, from its
   // folder. Not from the phone, which would open it here, out of sight.
   if (parts[0] === "portfolio" && parts[1] === "site") {

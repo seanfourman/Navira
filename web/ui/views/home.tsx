@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { store, stored, useApp, type AppState } from "../app";
 import { paintStill } from "../intro";
-import { HOME_DAYS, homeJobs, homeJobsFrom, placeShort } from "../home-jobs";
+import { HOME_DAYS, homeJobs, homeJobsFrom } from "../home-jobs";
+import { placeShown } from "../places";
 import { jobId } from "../jobid";
+import { shortTitle } from "../job-title";
 import { api, Btn, goTo } from "../kit";
 import { Pip, PipAsleep, pixelPath } from "../pip";
 import { openJob, sendOpen } from "./job";
@@ -117,14 +119,14 @@ export function nextStep(s: AppState, t: ReturnType<typeof useApp>["t"], start: 
   const drafted = s.applications.find((a) => status(a) === "drafted");
   if (drafted) return step("drafted", go("/apps"), { company: drafted.company });
   const top = s.jobs.filter((j) => (j.status === "ranked" || j.status === "new") && firmScore(j) !== null && j.tier !== "far" && !j.veto && j.url).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
-  if (top) return step("top", () => start(`/apply ${top.url}`), { title: top.title, company: top.company, score: firmScore(top)! });
+  if (top) return step("top", () => start(`/apply ${top.url}`), { title: shortTitle(top.title, top), company: top.company, score: firmScore(top)! });
   const fresh = s.jobs.filter((j) => j.status === "new" || j.status === "unreachable").length;
   if (fresh) return step("fresh", go("/saved/found"), { n: fresh });
   return step("start", go("/jobs"));
 }
 
 // A later stage counts the earlier ones as passed, because someone can apply to a job they found on their own.
-function journey(s: AppState, t: ReturnType<typeof useApp>["t"]) {
+export function journey(s: AppState, t: ReturnType<typeof useApp>["t"]) {
   const st = appStats(s);
   const ready = s.profileReady && s.settings.markets?.length > 0;
   const made = st.drafted + st.sent;
@@ -406,7 +408,7 @@ function WhenTabs({ days, onPick }: { days: number; onPick: (d: number) => void 
 // company, the place by a pin, and how long ago it came out. A click opens the job's own page, as a list's row does
 // (openJob, which tells the server the job first, so its page has it); a new tab or window opens it there.
 function Item({ job }: { job: Job }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const id = jobId(job.url);
   const when = job.date ? postedAgo(job.date, t) : "";
   const basics = { url: job.url, title: job.title, company: job.company, location: job.location, date: job.date };
@@ -421,9 +423,9 @@ function Item({ job }: { job: Job }) {
       aria-label={`${firmScore(job)}: ${job.title}, ${job.company}${when ? `, ${when}` : ""}`}>
       <span className="item-score"><Digits n={firmScore(job)!} /></span>
       {/* Each line runs in its own language's direction, so one cut short ends in "…" at its own end. */}
-      <strong className="item-title" dir="auto">{job.title}</strong>
+      <strong className="item-title" dir="auto">{shortTitle(job.title, job)}</strong>
       <span className="item-company" dir="auto">{job.company}</span>
-      {job.location && <span className="item-place"><PixelArt className="item-pin" rows={PIN} /><span className="item-place-name" dir="auto">{placeShort(job.location)}</span></span>}
+      {job.location && <span className="item-place"><PixelArt className="item-pin" rows={PIN} /><span className="item-place-name" dir="auto">{placeShown(job.location, lang)}</span></span>}
       {when && <span className="item-when">{when}</span>}
     </a>
   );

@@ -1,5 +1,5 @@
-// Runs before the first paint: the theme and language picked last time, so the loading screen already shows in
-// them. ui/app.tsx keeps them in step after that. While the English version and the dark theme are off (the same
+// Runs before the first paint: the theme, language and design picked last time, so the loading screen already shows
+// in them. ui/app.tsx keeps them in step after that. While the English version and the dark theme are off (the same
 // two as LANGUAGES_ON and THEMES_ON in ui/app.tsx), it is Hebrew and light whatever was picked.
 const LANGUAGES_ON = false;
 const THEMES_ON = false;
@@ -9,6 +9,12 @@ try {
   const lang = LANGUAGES_ON && localStorage.getItem("lang") === "en" ? "en" : "he";
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+  // The design picked on the settings page, the cute one unless the serious one was (public/serious.css).
+  if (localStorage.getItem("look") === "serious") {
+    document.documentElement.dataset.look = "serious";
+    // The serious design is called Navira, with its own icon in the tab (ui/app.tsx keeps it in step).
+    document.querySelector('link[rel="icon"]')?.setAttribute("href", "/navira.svg");
+  }
 } catch {
   // Storage is off; the page's defaults stand.
 }

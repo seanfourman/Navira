@@ -1,0 +1,334 @@
+/* Navira: the small parts and popups Sean picked on 2026-11-28 (the popups and parts boards): the where window, the dropdown list, the labels over buttons, the scrollbars and the short messages. */
+
+@keyframes parts-rise { from { opacity: 0; translate: 0 10px; } }
+@keyframes parts-fade { from { opacity: 0; } }
+@keyframes parts-fade-out { to { opacity: 0; } }
+@keyframes parts-draw { from { stroke-dashoffset: 1; } }
+
+/* ---------- 1. The where window: a tall sheet from the side (jobs.tsx WhereDialog, his pick "טבלת דירוג מהצד") ----------
+   A modal dialog laid along the page's side (the right in Hebrew), the page behind it under paper at two thirds, never
+   a blur. It slides in from its side and back out as it closes (SHEET_OUT_MS in jobs.tsx); its head and foot stay,
+   the markets and the areas between them scroll with the slim bar. The markets' editor and the areas' are the
+   settings' own (settings.tsx), dressed here under the sheet's class only. */
+.wsh {
+  --wsh-out: -100%;
+  --line-soft: #d9d6cf;
+  position: fixed; inset-block: 0; inset-inline-start: 0; inset-inline-end: auto; width: min(720px, 100vw); max-width: 100vw; height: 100dvh; max-height: none;
+  margin: 0; padding: 0; overflow: hidden; border: 0; border-inline-end: 1px solid var(--ink); background: var(--paper); color: var(--ink);
+  animation: wsh-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+:root[dir="rtl"] .wsh { --wsh-out: 100%; }
+.wsh::backdrop { background: rgb(251 247 240 / 66%); animation: parts-fade 0.24s ease both; }
+.wsh.closing { pointer-events: none; animation: wsh-out 0.26s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.wsh.closing::backdrop { animation: parts-fade-out 0.26s ease forwards; }
+@keyframes wsh-in { from { translate: var(--wsh-out) 0; } }
+@keyframes wsh-out { to { translate: var(--wsh-out) 0; } }
+.wsh-sheet { display: flex; flex-direction: column; height: 100%; }
+.wsh-head { flex: none; padding: 30px 48px 22px; }
+.wsh-top { display: flex; align-items: center; gap: 18px; min-height: 40px; }
+.wsh-kicker { margin: 0; color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
+.wsh-top .save-note { margin-inline-start: auto; }
+.wsh-close {
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.wsh-close:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); outline: none; }
+.wsh-close .icon { width: 18px; height: 18px; }
+.wsh-head h2 { margin: 18px 0 0; font: 300 60px/1.05 var(--s-head); letter-spacing: -0.01em; animation: parts-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.12s both; }
+.wsh-scroll { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }
+.wsh-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.wsh-body::-webkit-scrollbar { display: none; }
+.wsh-sec { padding: 22px 48px 24px; animation: parts-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.18s both; }
+.wsh-sec + .wsh-sec { border-top: 1px solid var(--line); animation-delay: 0.24s; }
+.wsh-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 48px 28px; border-top: 1px solid var(--line); }
+.wsh-foot-note { color: var(--ink-3); font: 400 13px/1.4 var(--s-sans); }
+.wsh .wsh-back { flex: none; gap: 10px; font-size: 18px; }
+.wsh .wsh-back svg { width: 22px; height: 12px; }
+
+/* The markets: their heading on its own line, the countries chosen as large round tags with the link for remote work
+   after them, then the row to add one, its two underlined fields and the round + at its end. */
+.wsh-markets { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 18px; }
+.wsh-markets :is(.section-head, .chips) { display: contents; }
+.wsh-markets .wsh-kicker { flex-basis: 100%; }
+.wsh-markets .place-tag { order: 1; }
+.wsh-markets .add-link { order: 2; }
+.wsh-markets > :is(.note, .error-line) { order: 3; flex-basis: 100%; margin: 0; }
+.wsh-markets > .add-row { order: 4; flex-basis: 100%; min-width: 0; }
+.wsh .place-tag {
+  display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0; padding-inline: 20px 8px; border: 1px solid var(--ink); border-radius: 50px;
+  background: none; color: var(--ink); font: 300 24px/1 var(--s-head); animation: parts-fade 0.3s ease both;
+}
+.wsh .place-tag > .icon { width: 18px; height: 18px; color: var(--ink-2); }
+.wsh .tag-x {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink);
+  cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease;
+}
+.wsh .tag-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); outline: none; }
+.wsh .tag-x .icon { width: 15px; height: 15px; }
+.wsh .add-link { align-self: center; gap: 5px; padding: 0; border-radius: 0; color: var(--primary); font: 400 15px/1 var(--s-sans); }
+.wsh .add-link:hover { background: none; color: var(--primary-edge); }
+.wsh .add-link .icon { width: 16px; height: 16px; transition: rotate 0.3s ease; }
+.wsh .add-link:hover .icon { rotate: 90deg; }
+.wsh .add-row { flex-wrap: nowrap; align-items: flex-end; gap: 18px; }
+.wsh .add-row .add-go { order: 2; }
+.wsh-markets .add-row > :is(.select, input) { flex: 1 1 0; }
+.wsh :is(.add-row, .tier-new) input[type="text"] {
+  min-width: 0; height: 42px; min-height: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
+  color: var(--ink); font: 400 16px/1 var(--s-sans); transition: border-color 0.2s ease;
+}
+.wsh :is(.add-row, .tier-new) input[type="text"]::placeholder { color: var(--ink-3); }
+.wsh :is(.add-row, .tier-new) input[type="text"]:is(:hover, :focus) { border-bottom-color: var(--ink); box-shadow: none; }
+/* The round +: quiet while there is nothing to add, green once there is. */
+.wsh .add-go {
+  width: 40px; height: 40px; border: 1px solid var(--line); background: none; color: var(--ink-3);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
+}
+.wsh .add-go:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
+.wsh .add-go:not(:disabled):hover { border-color: var(--primary-edge); background: var(--primary-edge); }
+.wsh .add-go:not(:disabled):active { scale: 0.92; }
+.wsh .add-go:disabled { opacity: 1; }
+.wsh .add-go .icon { width: 18px; height: 18px; }
+.wsh .note { max-width: 560px; margin: 8px 0 0; color: var(--ink-2); font: 400 13.5px/1.6 var(--s-sans); }
+.wsh .note strong { color: var(--ink); font-weight: 500; }
+
+/* The areas' ratings as a table: a coloured bar over each rating's name heading its column, and in each area's row
+   one round mark chosen, filled in the rating's colour with a tick; an area with no rating says so by its name. A
+   row turns to ink under the pointer, as rows do across the site. */
+.wsh .tone-near { --tone: var(--s-bright); }
+.wsh .tone-ok { --tone: var(--sky-3); }
+.wsh .tone-edge { --tone: var(--sky-4); }
+.wsh .tone-far { --tone: var(--ink); }
+.tier-table { margin-top: 14px; }
+.tier-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 82px); align-items: center; min-height: 47px; margin: 0; padding-inline: 12px 0;
+  border-bottom: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease;
+}
+.tier-row > * { justify-self: center; }
+.tier-row > .tier-name { justify-self: stretch; display: flex; align-items: center; gap: 10px; min-width: 0; font: 300 21px/1.2 var(--s-head); }
+.tier-row > .tier-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tier-head { min-height: 40px; border-bottom-color: var(--ink); }
+.tier-th { display: grid; justify-items: center; gap: 7px; color: var(--ink-2); font: 400 12px/1.1 var(--s-mono); text-align: center; }
+.tier-th::before { content: ""; width: 34px; height: 4px; background: var(--tone); }
+.tier-cell { position: relative; display: inline-grid; place-items: center; width: 48px; height: 40px; cursor: pointer; }
+.tier-cell input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tier-mark {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--line); border-radius: 50%; color: #fff; pointer-events: none;
+  transition: border-color 0.2s ease, background-color 0.25s ease, scale 0.2s cubic-bezier(0.2, 0.8, 0.3, 1.4);
+}
+.tier-mark .icon { width: 14px; height: 14px; stroke-width: 2.4; opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.tier-cell:hover .tier-mark { border-color: var(--ink); scale: 1.12; }
+.tier-cell input:checked + .tier-mark { border-color: var(--tone); background: var(--tone); }
+.tier-cell input:checked + .tier-mark .icon { opacity: 1; scale: 1; }
+.tier-cell.tone-edge input:checked + .tier-mark { color: var(--ink); }
+.tier-cell input:focus-visible + .tier-mark { outline: 2px solid var(--primary); outline-offset: 3px; }
+.tier-unset { flex: none; padding: 3px 9px; border: 1px dashed var(--ink-3); border-radius: 50px; color: var(--ink-2); font: 400 11.5px/1.3 var(--s-mono); white-space: nowrap; animation: parts-fade 0.25s ease both; }
+.wsh .area-x { flex: none; width: 26px; height: 26px; color: var(--ink-2); }
+.wsh .area-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); outline: none; }
+.wsh .area-x .icon { width: 13px; height: 13px; }
+.tier-row:not(.tier-head, .tier-new):hover { background: var(--ink); color: var(--bg); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-mark { border-color: rgb(251 247 240 / 40%); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-cell:hover .tier-mark { border-color: var(--bg); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-cell input:checked + .tier-mark { border-color: var(--tone); }
+.tier-row:not(.tier-head, .tier-new):hover .tone-far input:checked + .tier-mark { border-color: var(--bg); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-unset { border-color: rgb(251 247 240 / 50%); color: rgb(251 247 240 / 75%); }
+.tier-row:not(.tier-head, .tier-new):hover .area-x { color: rgb(251 247 240 / 75%); }
+.tier-row:not(.tier-head, .tier-new):hover .area-x:is(:hover, :focus-visible) { background: var(--bg); color: var(--ink); }
+/* The row to add one: the round + first, its name underlined, and the rating it will have. */
+.tier-new { min-height: 60px; border-bottom: 0; }
+.tier-new > .tier-name { gap: 12px; padding-inline-end: 24px; }
+.tier-new input[type="text"] { flex: 1; height: 38px; font-size: 15px; }
+.wsh .tier-new .add-go { order: 0; width: 32px; height: 32px; }
+.wsh .tier-new .add-go .icon { width: 15px; height: 15px; }
+
+@media (max-width: 767px) {
+  .wsh-head { padding: 22px 20px 16px; }
+  .wsh-head h2 { font-size: 40px; }
+  .wsh-sec { padding: 18px 20px 20px; }
+  .wsh-foot { flex-wrap: wrap; padding: 16px 20px 20px; }
+  .tier-row { grid-template-columns: minmax(0, 1fr) repeat(4, 52px); padding-inline: 4px 0; }
+  .tier-cell { width: 40px; }
+  .tier-row > .tier-name { font-size: 18px; }
+  .wsh .place-tag { height: 44px; font-size: 20px; }
+}
+
+/* ---------- 2. The dropdown list (select.tsx Select, his pick "דיו, ממשיך את התיבה") ----------
+   The box: an underlined field, its words at its edge; open, it turns to ink, reaching a little past its sides
+   (--reach, which select.tsx takes for the list too), and the list hangs from it as one block of ink, unrolling down
+   from its edge (up, when it opens above the box) and rolling back as it closes. An area's rating is a pill whose
+   bottom corners square off as it opens. In the list the choice in use is bright green with its tick, and the option
+   the pointer or the keys are on lightens a little with a short green bar at its start. The introduction keeps its
+   own lists (welcome). */
+:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *) {
+  --reach: 10px;
+  min-height: 42px; padding: 0; gap: 8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
+  color: var(--ink); font: 400 16px/1 var(--s-sans);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *):hover { border-bottom-color: var(--ink); }
+:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *):focus-visible { border-bottom-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 4px; }
+:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *).open {
+  border-bottom-color: var(--ink); background: var(--ink); color: var(--bg); outline: none;
+  box-shadow: calc(-1 * var(--reach)) 0 0 var(--ink), var(--reach) 0 0 var(--ink);
+}
+:root[data-look="serious"] .select:not(.welcome *) .select-blank { color: var(--ink-3); transition: color 0.2s ease; }
+:root[data-look="serious"] .select.open:not(.welcome *) .select-blank { color: rgb(251 247 240 / 60%); }
+:root[data-look="serious"] .select:not(.circle):not(.welcome *) > .icon { width: 16px; height: 16px; color: var(--ink-2); opacity: 1; transition: rotate 0.3s ease, color 0.2s ease; }
+:root[data-look="serious"] .select:not(.circle).open:not(.welcome *) > .icon { color: var(--bg); }
+:root[data-look="serious"] .select.tier:not(.welcome *) {
+  width: auto; min-width: 140px; min-height: 32px; padding: 0; padding-inline: 12px 10px; gap: 8px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--paper); box-shadow: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-radius 0.2s ease;
+}
+:root[data-look="serious"] .select.tier:not(.welcome *):hover { border-color: var(--ink); }
+:root[data-look="serious"] .select.tier:not(.welcome *):focus-visible { border-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 3px; }
+:root[data-look="serious"] .select.tier.open:not(.welcome *) { border-color: var(--ink); border-radius: 16px 16px 0 0; background: var(--ink); color: var(--bg); box-shadow: none; outline: none; }
+:root[data-look="serious"] .select.tier.open[data-side="up"]:not(.welcome *) { border-radius: 0 0 16px 16px; }
+:root[data-look="serious"] .select.tier:not(.welcome *) > .icon-down { margin-inline-start: auto; width: 14px; height: 14px; color: var(--ink-3); }
+/* The ratings' dots: green, blue, amber, an ink ring for not relevant, a dashed one for none; light on the ink. */
+:root[data-look="serious"] .dot-near { --dot: var(--s-bright); }
+:root[data-look="serious"] .dot-ok { --dot: var(--sky-3); }
+:root[data-look="serious"] .dot-edge { --dot: var(--sky-4); }
+:root[data-look="serious"] .dot-far { --dot: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+:root[data-look="serious"] .dot-unset { box-shadow: none; border: 1.5px dashed var(--ink-3); }
+:root[data-look="serious"] :is(.select.open, .select-panel) .dot-far { box-shadow: inset 0 0 0 1.5px var(--bg); }
+:root[data-look="serious"] :is(.select.open, .select-panel) .dot-unset { border-color: rgb(251 247 240 / 60%); }
+:root[data-look="serious"] .select-panel:not(.welcome *) {
+  padding: 2px 0 8px; border: 0; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none;
+  opacity: 1; scale: none; translate: none; clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.18s cubic-bezier(0.4, 0, 1, 1), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
+}
+:root[data-look="serious"] .select-panel[data-side="up"]:not(.welcome *) { padding: 8px 0 2px; clip-path: inset(100% 0 0 0); }
+:root[data-look="serious"] .select-panel:popover-open:not(.welcome *) { clip-path: inset(0 0 0 0); transition-duration: 0.3s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+@starting-style {
+  :root[data-look="serious"] .select-panel:popover-open:not(.welcome *) { clip-path: inset(0 0 100% 0); }
+  :root[data-look="serious"] .select-panel[data-side="up"]:popover-open:not(.welcome *) { clip-path: inset(100% 0 0 0); }
+}
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-find {
+  height: 44px; margin: 0 18px 4px; padding: 0; gap: 10px; border-bottom: 1px solid rgb(251 247 240 / 30%); border-radius: 0; background: none;
+}
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-find input[type="text"] { height: 100%; min-height: 0; color: var(--bg); font: 400 15px/1 var(--s-sans); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-find input::placeholder { color: rgb(251 247 240 / 55%); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-find .icon { width: 17px; height: 17px; color: rgb(251 247 240 / 55%); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option {
+  position: relative; min-height: 44px; padding: 10px 18px; gap: 12px; border-radius: 0; border-top: 1px solid rgb(251 247 240 / 14%);
+  font: 400 15px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease;
+}
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option:first-child { border-top: 0; }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option.active { background: rgb(251 247 240 / 9%); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option::before {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 2px; background: var(--s-bright);
+  transform: scaleY(0); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option.active::before { transform: scaleY(1); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option[aria-selected="true"] { color: var(--s-bright); font-weight: 400; }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option .icon { width: 18px; height: 18px; color: rgb(251 247 240 / 72%); transition: color 0.2s ease; }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-option[aria-selected="true"] .icon { color: var(--s-bright); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-note { margin-top: 4px; color: rgb(251 247 240 / 62%); font-size: 13px; line-height: 1.45; }
+:root[data-look="serious"] .select-panel:not(.welcome *) .select-empty { padding: 12px 18px; color: rgb(251 247 240 / 62%); font: 400 14px/1.4 var(--s-sans); text-align: start; }
+/* Its bar: light on the ink, and no ruler. */
+:root[data-look="serious"] .select-panel:not(.welcome *) .thin-bar::before { inset: 0 5px; background: rgb(251 247 240 / 45%); }
+:root[data-look="serious"] .select-panel:not(.welcome *) .thin-bar:is(:hover, .dragging)::before { inset: 0 4px; background: rgb(251 247 240 / 70%); }
+
+/* ---------- 3. The labels over round buttons (kit.tsx ActLabel, his pick "פתק דיו") ----------
+   A small square label of ink in the mono letters, with a point down to the button, rising a moment after the
+   pointer or the keys come. Over a row that has turned to ink it turns to paper with a thin ink line round it, and
+   the apply button's is green. The point is a square turned on its corner, the label's own colour, its two outer
+   sides drawn in the label's edge colour and its inner half laid over the label's edge, under the words: so the line
+   runs round the label and the point as one shape, with nothing across where they meet (Sean 2026-11-28: "תתקן את
+   הזה שיש קו בין המשולש למטה לריבוע עצמו"). Where each label sits, and where its point is, stay each button's own. */
+:root[data-look="serious"] .act-label {
+  --tip-bg: var(--ink); --tip-edge: var(--ink);
+  padding: 6px 9px 5px; border: 1px solid var(--tip-edge); border-radius: 0; background: var(--tip-bg); box-shadow: none; color: var(--bg);
+  font: 400 12.5px/1.1 var(--s-mono); letter-spacing: 0.01em; scale: 1;
+}
+:root[data-look="serious"] .act-label::after { z-index: -1; border-style: solid; border-width: 0 1px 1px 0; border-color: var(--tip-edge); background: var(--tip-bg); }
+:root[data-look="serious"] .result-act.apply .act-label { --tip-bg: var(--primary); --tip-edge: var(--primary); color: #fff; }
+:root[data-look="serious"] :is(.sj-row, .sv-tr):hover .act-label { --tip-bg: var(--bg); --tip-edge: var(--ink); color: var(--ink); }
+
+/* ---------- 4. The scrollbars as rulers (floatbar.tsx FloatBar, kit.tsx ThinBar, his pick "סרגל עם סימנים") ----------
+   A hairline down the area with a short tick where each of its parts starts (the saved jobs' groups, a conversation's
+   own messages), the thumb a slim ink bar on it that thickens under the pointer and while held. Under the pointer the
+   ticks get their names; while the thumb is held an ink label by it says which part one is in, and which of how many.
+   The words go toward the page, never out past its edge. A small list keeps only the thumb. The cute design keeps its
+   round bars, so the ruler's parts show in Navira alone. */
+.float-tick, .float-say, .thin-ruler, .thin-say { display: none; }
+:root[data-look="serious"] .float-bar { width: 16px; }
+:root[data-look="serious"] .float-bar::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
+:root[data-look="serious"] .float-thumb { left: 50%; width: 4px; border-radius: 0; background: var(--ink); opacity: 1; translate: -50% 0; transition: width 0.18s ease; }
+:root[data-look="serious"] .float-bar:is(:hover, .held) .float-thumb { width: 6px; opacity: 1; }
+:root[data-look="serious"] :is(.float-tick, .thin-tick) {
+  display: block; position: absolute; left: 50%; width: 9px; height: 1px; translate: -50% 0; background: var(--ink-2); font-style: normal; transition: width 0.25s ease;
+}
+:root[data-look="serious"] .float-bar:is(:hover, .held) .float-tick,
+:root[data-look="serious"] .thin-ruler:is(:hover, :has(+ .thin-bar.dragging)) .thin-tick { width: 13px; }
+:root[data-look="serious"] :is(.float-tick, .thin-tick) b {
+  position: absolute; top: -8px; padding: 2px 6px; background: var(--bg); color: var(--ink-2); font: 400 11.5px/1 var(--s-mono); white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
+}
+:root[data-look="serious"] .float-tick b { inset-inline-end: calc(100% + 8px); }
+:root[data-look="serious"] .float-bar:hover:not(.held) .float-tick b,
+:root[data-look="serious"] .thin-ruler:hover:not(:has(+ .thin-bar.dragging)) .thin-tick b { opacity: 1; }
+:root[data-look="serious"] :is(.float-say, .thin-say) {
+  display: flex; align-items: center; gap: 8px; position: absolute; top: 50%; padding: 6px 10px; background: var(--ink); color: var(--bg);
+  font: 400 12px/1.2 var(--s-mono); white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 -50%;
+  transition: opacity 0.2s ease, margin 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[data-look="serious"] :is(.float-say, .thin-say) small { color: rgb(251 247 240 / 60%); font-size: 11px; }
+:root[data-look="serious"] .float-say { inset-inline-end: calc(100% + 10px); }
+:root[data-look="serious"] .float-bar.held .float-say { opacity: 1; margin-inline-end: 4px; }
+:root[data-look="serious"] .thin-bar { opacity: 1; }
+:root[data-look="serious"] .thin-bar::before { inset: 0 4px; border-radius: 0; background: var(--ink); transition: inset 0.18s ease; }
+:root[data-look="serious"] :is(.thin-bar:hover, .thin-bar.dragging, .thin-ruler:hover + .thin-bar)::before { inset: 0 3px; background: var(--ink); }
+:root[data-look="serious"] .thin-ruler { display: block; position: absolute; z-index: 1; touch-action: none; }
+:root[data-look="serious"] .thin-ruler::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
+:root[data-look="serious"] .thin-ruler.out-left .thin-tick b { right: calc(100% + 8px); }
+:root[data-look="serious"] .thin-ruler.out-right .thin-tick b { left: calc(100% + 8px); }
+:root[data-look="serious"] .thin-bar.out-left .thin-say { right: calc(100% + 10px); }
+:root[data-look="serious"] .thin-bar.out-right .thin-say { left: calc(100% + 10px); }
+:root[data-look="serious"] .thin-bar.dragging .thin-say { opacity: 1; }
+:root[data-look="serious"] .thin-bar.dragging.out-left .thin-say { margin-right: 4px; }
+:root[data-look="serious"] .thin-bar.dragging.out-right .thin-say { margin-left: 4px; }
+/* The conversations' list, a small one: its thumb alone, slimmer. */
+:root[data-look="serious"] .threads-scroll > .thin-ruler { display: none; }
+:root[data-look="serious"] .threads-scroll > .thin-bar::before { inset: 0 4.5px; }
+
+/* ---------- 5. The short messages (his pick "המסגרת של הפינה") ----------
+   The corner notice is built of lines: a rule over and under, and short uprights at its sides. The same lines on the
+   paper: a red line sits between two thin red rules that draw themselves in from its start, what it is about between
+   short uprights at its start (data-kind); whether things are saved stands between two short uprights, green with a
+   tick, red with a cross when it failed (SaveNote, and the pages' own notes of it). */
+:root[data-look="serious"] .error-line:not(.welcome *) {
+  position: relative; display: flex; align-items: baseline; gap: 14px; padding: 12px 0; color: var(--bad); font: 400 14.5px/1.5 var(--s-sans);
+  background: linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right top / 100% 1px no-repeat, linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right bottom / 100% 1px no-repeat;
+  animation: parts-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both, parts-rules 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+:root[data-look="serious"] .error-line:dir(ltr):not(.welcome *) { background-position: left top, left bottom; }
+@keyframes parts-rules { from { background-size: 0 1px, 0 1px; } }
+:root[data-look="serious"] .error-line[data-kind]:not(.welcome *)::before {
+  content: attr(data-kind); flex: none; padding: 0 10px; border-inline: 1px solid currentColor; font: 400 11.5px/1.4 var(--s-mono); letter-spacing: 0.08em;
+}
+:root[data-look="serious"] .save-note {
+  display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-inline: 1px solid currentColor; color: var(--primary);
+  font: 400 13px/1.3 var(--s-mono); transition: opacity 0.3s ease; animation: parts-fade 0.3s ease both;
+}
+:root[data-look="serious"] .save-note.bad { color: var(--bad); }
+:root[data-look="serious"] .save-note.saving { opacity: 0.6; }
+.save-mark { flex: none; width: 15px; height: 15px; overflow: visible; }
+.save-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: parts-draw 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.1s backwards; }
+:root[data-look="serious"] :is(.sset-save, .spo-saved) { padding: 3px 12px; border-inline: 1px solid currentColor; }
+:root[data-look="serious"] .sset-save::before { display: none; }
+/* The corner notice: its frame as it was approved, an arrow at the end of its words where it leads somewhere, and
+   nothing moving under the pointer (Sean 2026-11-28: no lift, no nudge). */
+.peek-arrow { display: none; }
+:root[data-look="serious"] .peek-say { display: flex; align-items: center; gap: 12px; transition: none; }
+:root[data-look="serious"] .peek[href]:hover .peek-say { translate: none; }
+:root[data-look="serious"] .peek-arrow { display: block; flex: none; width: 18px; height: 12px; margin-inline-start: auto; overflow: visible; }
+:root[data-look="serious"][dir="rtl"] .peek-arrow { scale: -1 1; }
+.peek-arrow path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wsh, .wsh.closing, .wsh::backdrop, .wsh.closing::backdrop, .wsh-head h2, .wsh-sec, .wsh .place-tag, .tier-unset, .save-note, .save-mark path { animation: none; }
+  :root[data-look="serious"] .error-line { animation: none; }
+  :root[data-look="serious"] .select-panel:not(.welcome *) { transition: overlay 0s allow-discrete, display 0s allow-discrete; }
+  .tier-row, .tier-mark, .tier-mark .icon, :root[data-look="serious"] :is(.float-thumb, .float-tick, .thin-tick, .float-tick b, .thin-tick b, .float-say, .thin-say, .thin-bar::before, .select-option::before) { transition: none; }
+}

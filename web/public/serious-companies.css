@@ -1,0 +1,215 @@
+/* Navira: the companies page (Sean 2026-11-28, the remaining pages board: companies option ב, "שורות כמו בדף הבית";
+   views/companies-serious.tsx). A company's jobs are the saved page's rows (FoundRow, serious-saved.css), set here in
+   this page's columns. */
+/* The saved page's colours and easing, for its rows here. */
+.cp { --sv-soft: #d9d6cf; --sv-blue: #1f8ac4; --sv-mint: #6fdcb3; --sv-sky: #8ccbee; --sv-amber: #f6bd6a; --sv-from: right; --sv-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --cp-light: rgb(251 247 240 / 72%);
+  max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+[dir="ltr"] .cp { --sv-from: left; }
+
+/* The head: the date, how many companies are hiring as a very large thin sentence, how many jobs under it; at the
+   other side all the jobs as one big number. */
+.cp-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 48px; padding: 88px 0 40px; }
+.cp-hero h1 { margin: 22px 0 0; font: 300 84px/1.08 var(--s-head); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; animation: s-rise 0.6s var(--sv-ease) both; }
+.cp-sub { margin: 18px 0 0; color: var(--ink-2); font: 400 17px/1.6 var(--s-sans); }
+.cp-total { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; padding-bottom: 6px; text-align: end; }
+.cp-total span { color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
+.cp-total b { font: 300 64px/1 var(--s-head); color: var(--ink); animation: s-rise 0.45s var(--sv-ease) both; }
+
+/* The search: a big line in the headings' letters over an ink rule, which thickens from the side the page reads from
+   while it is typed in; the little cross grows in once there are words and shrinks away once they are gone. */
+.cp-search { position: relative; display: flex; align-items: center; gap: 22px; min-height: 96px; margin-top: 28px; border-bottom: 1px solid var(--ink); }
+.cp-search::after { content: ""; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; background: var(--ink); scale: 0 1; transform-origin: var(--sv-from); transition: scale 0.45s var(--sv-ease); }
+.cp-search:focus-within::after { scale: 1 1; }
+.cp-search > .icon { flex: none; width: 30px; height: 30px; color: var(--ink); stroke-width: 1.4; transition: color 0.2s ease; }
+.cp-search:focus-within > .icon { color: var(--primary); }
+.cp-search input { flex: 1; min-width: 0; height: 80px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 300 44px/1.1 var(--s-head); outline: none; appearance: none; }
+/* Words typed in English keep to the page's side, by the magnifier, rather than flying to the line's far end. */
+[dir="rtl"] .cp-search input { text-align: right; }
+[dir="ltr"] .cp-search input { text-align: left; }
+.cp-search input::placeholder { color: var(--ink-3); opacity: 1; }
+.cp-search input::-webkit-search-cancel-button { display: none; }
+.cp-x { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
+  transition: opacity 0.18s ease, scale 0.2s ease, visibility 0s linear 0.2s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.cp-x.on { opacity: 1; scale: 1; visibility: visible; transition: opacity 0.2s ease, scale 0.3s var(--sv-ease), visibility 0s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.cp-x:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); outline: none; }
+.cp-x .icon { width: 16px; height: 16px; }
+
+/* The companies: the columns' names over an ink rule, then a row each between thin rules, as the home page's rows:
+   rising in one after another, turning to ink under the pointer with the chevron stepping the way the page reads. */
+.cp-cols, .cp-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 280px 150px 28px; align-items: center; gap: 24px; padding-inline: 22px; }
+.cp-cols { padding-top: 40px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
+.cp-cols > :first-child { justify-self: center; }
+.cp-row { width: 100%; min-height: 84px; margin: 0; padding-block: 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease; animation: s-rise 0.4s var(--sv-ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.cp-row .sv-score b { font-size: 34px; }
+.cp-who { min-width: 0; }
+.cp-name { display: block; font: 400 20px/1.3 var(--s-mono); letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; transition: color 0.2s ease; }
+/* The jobs whose employer isn't named, as one entry in a lighter grey. */
+.cp-row.unnamed .cp-name { color: var(--ink-3); }
+.cp-ind { display: block; margin-top: 6px; color: var(--ink-2); font: 400 14px/1.2 var(--s-sans); transition: color 0.2s ease; }
+.cp-where { min-width: 0; color: var(--ink-2); font: 400 15px/1.3 var(--s-sans); transition: color 0.2s ease; }
+.cp-n { color: inherit; font: 400 15px/1.3 var(--s-sans); }
+.cp-row > .icon { width: 20px; height: 20px; stroke-width: 1.6; transition: translate 0.25s ease; }
+/* No score yet: a short thin rule in the score's place. */
+.cp-none { justify-self: center; width: 22px; height: 1px; background: var(--line); transition: background-color 0.2s ease; }
+/* In ink: under the pointer, from the keyboard, and the row clicked or come back to (on), which stays in ink as the
+   rest fades, or turns back to paper a moment after the list is back. */
+.cp-row:is(:hover, :focus-visible, .on) { background: var(--ink); color: var(--bg); outline: none; }
+.cp-row:is(:hover, :focus-visible, .on) :is(.cp-ind, .cp-where, .sv-score i) { color: var(--cp-light); }
+.cp-row:is(:hover, :focus-visible, .on) .sv-score b { color: var(--bg); }
+.cp-row:is(:hover, :focus-visible, .on) .sv-score.ai i { color: var(--sv-mint); }
+.cp-row.unnamed:is(:hover, :focus-visible, .on) .cp-name { color: rgb(251 247 240 / 55%); }
+.cp-row:is(:hover, :focus-visible, .on) .cp-none { background: rgb(251 247 240 / 40%); }
+[dir="rtl"] .cp-row:is(:hover, :focus-visible) > .icon { translate: -6px 0; }
+[dir="ltr"] .cp-row:is(:hover, :focus-visible) > .icon { translate: 6px 0; }
+
+/* Going from one view to the other: what goes fades out; the list come back to only fades in, fast, as it was there
+   a moment ago. */
+.cp.leaving :is(.cp-hero, .cp-search, .cp-cols, .cp-row:not(.on)), .cp-open.leaving :is(.cp-band > *, .cp-nest) { animation: cp-out 0.2s ease-in both; }
+@keyframes cp-out { to { opacity: 0; } }
+.cp.again :is(.cp-hero, .cp-search, .cp-cols, .cp-row) { animation: cp-in 0.22s ease both; }
+.cp.again :is(.cp-hero h1, .cp-total b) { animation: none; }
+@keyframes cp-in { from { opacity: 0; } }
+
+/* A company opened: an ink band at the top, grown from its row (views/companies-serious.tsx), what is in it coming up
+   as it settles; the way back, a word and an arrow that steps back under the pointer as a line draws under the word. */
+.cp-open { padding-top: 56px; }
+.cp-band { position: relative; padding: 26px 22px 30px; background: var(--ink); color: var(--bg); }
+.cp-band > * { animation: cp-band-in 0.4s var(--sv-ease) 0.2s both; }
+.cp-band > :nth-child(2) { animation-delay: 0.27s; }
+@keyframes cp-band-in { from { opacity: 0; translate: 0 8px; } }
+.cp-back { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: 400 14px/1 var(--s-mono); letter-spacing: 0.02em; cursor: pointer; }
+.cp-back svg { flex: none; width: 20px; height: 12px; overflow: visible; transition: translate 0.25s ease; }
+.cp-back path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+[dir="ltr"] .cp-back svg { scale: -1 1; }
+[dir="rtl"] .cp-back:is(:hover, :focus-visible) svg { translate: 5px 0; }
+[dir="ltr"] .cp-back:is(:hover, :focus-visible) svg { translate: -5px 0; }
+.cp-back span { padding-bottom: 3px; background: linear-gradient(currentColor, currentColor) no-repeat var(--sv-from) 100% / 0 1px; transition: background-size 0.3s ease; }
+.cp-back:is(:hover, :focus-visible) span { background-size: 100% 1px; }
+.cp-back:focus-visible { outline: none; }
+.cp-band-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; align-items: center; gap: 24px; margin-top: 26px; }
+.cp-band .sv-score b { font-size: 44px; color: var(--bg); }
+.cp-band .sv-score i { color: var(--cp-light); }
+.cp-band .sv-score.ai i { color: var(--sv-mint); }
+.cp-band .cp-none { background: rgb(251 247 240 / 40%); }
+.cp-band-who { min-width: 0; }
+.cp .cp-band-who h1 { margin: 0; font: 400 40px/1.15 var(--s-mono); letter-spacing: 0.02em; text-transform: uppercase; color: inherit; overflow-wrap: anywhere; }
+.cp .cp-band-who h1.unnamed { color: rgb(251 247 240 / 55%); }
+.cp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.cp-tags span { padding: 4px 12px; border: 1px solid rgb(251 247 240 / 40%); border-radius: 50px; font: 400 13px/1.4 var(--s-mono); }
+.cp-site.s-next { gap: 10px; color: var(--sv-mint); font-size: 18px; text-decoration: none; }
+.cp-site.s-next:hover { color: #a9ecd3; }
+.cp-site svg { width: 22px; height: 12px; }
+
+/* Its jobs under it, joined to it by an ink line that draws down from the band as they rise in one after another. */
+.cp-nest { position: relative; margin-inline-start: 22px; }
+.cp-nest::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; inset-inline-start: 0; width: 1px; background: var(--ink); transform-origin: top; pointer-events: none; animation: cp-line 0.6s var(--sv-ease) 0.24s both; }
+@keyframes cp-line { from { scale: 1 0; } }
+.cp-nest .sv-tr { animation-delay: calc(0.3s + var(--i, 0) * 45ms); }
+.cp-nest .sv-job { font-size: 23px; }
+.cp-nest .sv-score b { font-size: 34px; }
+/* The company is the band's, so not on each row; a known company's mark goes under the title, as a flag. */
+.cp-nest .sv-tr > .sv-src, .cp-nest .sv-co-name { display: none; }
+.cp-nest .sv-co small { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--ink-2); font: 400 13px/1 var(--s-sans); white-space: nowrap; transition: color 0.2s ease; }
+.cp-nest .sv-co small::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+@media (min-width: 768px) {
+  /* The score, the title with its flags (and under them the known company's), the place with its area, when it was
+     posted, and the round buttons; the title's lines stand in the row's middle whatever is under them. */
+  .cp-nest .sv-tr { grid-template-columns: 96px minmax(0, 1fr) 190px 130px 168px; grid-template-rows: 1fr auto auto 1fr; gap: 0 24px; min-height: 96px; padding: 14px 22px; }
+  .cp-nest .sv-tr > * { grid-row: 1 / -1; }
+  .cp-nest .sv-tr > :first-child { grid-column: 1; }
+  .cp-nest .sv-tr > .sv-name { grid-row: 2; grid-column: 2; }
+  .cp-nest .sv-tr > .sv-co { grid-row: 3; grid-column: 2; text-align: start; }
+  .cp-nest .sv-tr > .sv-place { grid-column: 3; text-align: start; }
+  .cp-nest .sv-tr > .sv-when { grid-column: 4; text-align: start; }
+  .cp-nest .sv-tr > .result-actions { grid-column: 5; }
+}
+/* Ranking one: the flower turning in the AI's colours, in a dashed ring. */
+.cp-nest .sv-tr .result-act.busy { border-style: dashed; }
+.cp-nest .sv-tr .result-act .spinner { width: 20px; height: 20px; border: 0; border-radius: 0;
+  background: conic-gradient(from 0deg, var(--sky-1), var(--sky-2), var(--sky-3), var(--sky-6), var(--sky-5), var(--sky-4), var(--sky-1));
+  -webkit-mask: url("/flower-mask.svg") center / contain no-repeat; mask: url("/flower-mask.svg") center / contain no-repeat; animation: fl-turn 2.4s linear infinite; }
+
+/* Nothing found yet, the search running, or no company by that name: a row of the same list, the flower (still, or
+   lighting up leaf by leaf while the search runs) or a nought at its start, what it means, and what to do at its end. */
+.cp-erows { margin-top: 24px; border-top: 1px solid var(--ink); animation: s-rise 0.45s var(--sv-ease) both; }
+/* Under the search, as far from its line as the columns' rule is. */
+.cp-search + .cp-erows { margin-top: 66px; }
+.cp-erow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 300px; align-items: center; gap: 24px; min-height: 104px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.cp-lead { justify-self: center; display: grid; place-items: center; }
+.cp-lead b { font: 300 34px/1 var(--s-head); color: var(--ink-3); }
+.cp-etext, .cp-side { animation: cp-in 0.3s ease both; }
+.cp-etext h2 { margin: 0; font: 300 26px/1.2 var(--s-head); color: var(--ink); }
+.cp-etext p { margin: 8px 0 0; color: var(--ink-2); font: 400 15px/1.5 var(--s-sans); }
+.cp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: end; }
+.cp-mono { color: var(--ink-3); font: 400 13px/1 var(--s-mono); }
+.cp-ai { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font: 400 11px/1 var(--s-mono); letter-spacing: 0.06em; }
+.cp-ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cp-go.s-next { gap: 10px; font-size: 18px; }
+.cp-go svg { width: 22px; height: 12px; }
+.cp-note { color: var(--ink-3); font: 400 13px/1.5 var(--s-sans); }
+.cp-still .fl-turn, .cp-still .fl-leaf { animation: none; }
+.cp-still .fl-leaf { opacity: 1; }
+.cp-erows .error-line { margin: 14px 22px 0; }
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1240px) {
+  .cp-cols, .cp-row { grid-template-columns: 96px minmax(0, 1fr) 220px 120px 24px; }
+}
+@media (max-width: 1100px) {
+  .cp-hero h1 { font-size: 64px; }
+  .cp-search input { font-size: 36px; }
+  .cp-erow { grid-template-columns: 90px minmax(0, 1fr) 260px; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  /* When it was posted makes room (as on the saved page). */
+  .cp-nest .sv-tr { grid-template-columns: 80px minmax(0, 1fr) 150px 168px; }
+  .cp-nest .sv-tr > .result-actions { grid-column: 4; }
+}
+@media (max-width: 900px) {
+  .cp-cols, .cp-row { grid-template-columns: 80px minmax(0, 1fr) 110px 24px; }
+  .cp-cols > :nth-child(3), .cp-row > .cp-where { display: none; }
+  .cp-band-row { grid-template-columns: 90px minmax(0, 1fr); }
+  .cp-site.s-next { grid-column: 2; justify-self: start; }
+  .cp-erow { grid-template-columns: 80px minmax(0, 1fr); }
+  .cp-side { grid-column: 2; align-items: flex-start; text-align: start; }
+}
+@media (max-width: 767px) {
+  .cp-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 44px 0 24px; }
+  .cp-hero h1 { font-size: 40px; }
+  .cp-sub { font-size: 15px; }
+  .cp-total { align-items: flex-start; text-align: start; }
+  .cp-total b { font-size: 44px; }
+  .cp-search { gap: 14px; min-height: 64px; margin-top: 8px; }
+  .cp-search > .icon { width: 22px; height: 22px; }
+  .cp-search input { height: 56px; font-size: 26px; }
+  .cp-cols { display: none; }
+  .cp-row { grid-template-columns: 56px minmax(0, 1fr) 20px; grid-template-areas: "s w c" "s n c"; gap: 6px 14px; padding: 14px 4px; }
+  .cp-row > :first-child { grid-area: s; }
+  .cp-row > .cp-who { grid-area: w; }
+  .cp-row > .cp-n { grid-area: n; color: var(--ink-2); font-size: 14px; }
+  .cp-row > .icon { grid-area: c; }
+  .cp-row:is(:hover, :focus-visible, .on) > .cp-n { color: var(--cp-light); }
+  .cp-name { font-size: 16px; }
+  .cp-row .sv-score b { font-size: 26px; }
+  .cp-open { padding-top: 24px; }
+  .cp-band { padding: 20px 16px 24px; }
+  .cp-band-row { grid-template-columns: 60px minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+  .cp-band .sv-score b { font-size: 34px; }
+  .cp .cp-band-who h1 { font-size: 26px; }
+  .cp-nest { margin-inline-start: 12px; }
+  .cp-nest .sv-tr { padding-inline: 12px 4px; }
+  .cp-nest .sv-tr > .sv-co { display: none; }
+  .cp-nest .sv-job { font-size: 19px; }
+  .cp-nest .sv-score b { font-size: 26px; }
+  .cp-erow { grid-template-columns: 56px minmax(0, 1fr); gap: 14px 16px; padding: 18px 4px; }
+  .cp-etext h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.cp-hero h1, .cp-total b, .cp-row, .cp-band > *, .cp-nest .sv-tr, .cp-erows, .cp-etext, .cp-side, .cp.again *) { animation: none !important; }
+  .cp-nest::before { animation: none; }
+  :is(.cp-row > .icon, .cp-back svg, .cp-back span) { transition: none; }
+  .cp-search::after { transition: none; }
+  .cp-nest .sv-tr .result-act .spinner { animation-duration: 6s; }
+}

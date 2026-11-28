@@ -49,9 +49,21 @@ export function useAutoSave<T>(value: T, save: (value: T) => Promise<unknown>, {
   return state;
 }
 
-// Saving shows nothing while it goes well; only a save that failed says so, in red, until the next try.
-export function SaveNote({ state }: { state: SaveState }) {
-  const { t, err } = useApp();
-  if (!state || state === "saving" || state === "saved") return null;
-  return <span className="save-note" role="alert">{t("common.saveFailed", { error: err(state.error) })}</span>;
+// Saving shows nothing while it goes well; only a save that failed says so, in red, until the next try. all: it says
+// how it goes the whole time, that all is saved or that it saves (the Navira where window's head).
+// In Navira the words stand between two short uprights, as the corner notice's do, green with a tick drawn before
+// them, or red with a cross when the save failed (Sean's pick of 2026-11-28, "המסגרת של הפינה", serious-parts.css);
+// while it saves, the same note dims, and the tick draws itself again once it is saved.
+export function SaveNote({ state, all = false }: { state: SaveState; all?: boolean }) {
+  const { t, err, look } = useApp();
+  const failed = typeof state === "object" && state ? state : null;
+  if (!failed && !all) return null;
+  const tone = failed ? "bad" : state === "saving" ? "saving" : "on";
+  const mark = look === "serious" && (
+    <svg key={tone} className="save-mark" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={failed ? "M4.5 4.5l7 7M11.5 4.5l-7 7" : "M3.5 8.5l3 3 6-7"} pathLength={1} />
+    </svg>
+  );
+  if (failed) return <span className="save-note bad" role="alert">{mark}{t("common.saveFailed", { error: err(failed.error) })}</span>;
+  return <span className={`save-note ${tone}`} role="status">{mark}{t(state === "saving" ? "serious.parts.saving" : "serious.parts.saved")}</span>;
 }

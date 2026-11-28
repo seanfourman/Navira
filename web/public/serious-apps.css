@@ -1,0 +1,231 @@
+/* The serious design's apps page (Sean 2026-11-27, option o3 of the boards in user/mockups/navira-redesign, "ציר
+   זמן"; views/apps-serious.tsx). Loaded after serious.css; its rules are this page's own. */
+.sap { --sap-soft: #d9d6cf; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+
+/* The opening, as the home page's: since when, the title very large and thin, the count and the quota note small at
+   one side, who hasn't replied at the other as the next step. */
+.sap-hero { padding: 88px 0 72px; }
+.sap-hero h1 { margin: 22px 0 0; font: 300 84px/1.08 var(--s-head); letter-spacing: -0.01em; color: var(--ink); animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sap-hero-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-top: 36px; }
+.sap-nextw { display: grid; justify-items: start; gap: 12px; flex: none; }
+.sap-nextw .s-next-label { margin: 0; }
+.sap-error { margin: 0 0 32px; animation: s-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+/* The line at the page's start side, the side column at its end. */
+.sap-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 72px; align-items: start; }
+/* Another filter: the list fades out, and the other one's rows rise in (FILTER_OUT_MS). */
+.sap-tl { min-width: 0; transition: opacity 0.18s ease, translate 0.18s ease; }
+.sap-tl.leaving { opacity: 0; translate: 0 8px; }
+.sap-tl > :is(.sap-month, .sap-sep) ~ :is(.sap-month, .sap-sep) { margin-top: 64px; }
+
+/* A month: its name large and thin, how many at its other end. */
+.sap-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); animation: s-rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sap-month-head h2, .sap-sep h2 { margin: 0; font: 300 40px/1.1 var(--s-head); color: var(--ink); }
+.sap-month-end { display: inline-flex; align-items: center; gap: 16px; }
+.sap-month-end .s-next-label { margin: 0; }
+.sap-fold { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+/* A month where all have closed, folded to one line between rules, with its pill to open it. */
+.sap-sep { display: flex; align-items: center; gap: 24px; padding: 18px 0; border-block: 1px solid var(--line); animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sap-sep-text { margin-inline-end: auto; color: var(--ink-2); font: 400 16px/1.6 var(--s-sans); }
+
+/* An application: its day, the line with its dot, the company and the role with its links, and its status and scores
+   at the end; the scores in full open on a row of their own under it. */
+.sap-ev { position: relative; display: grid; grid-template-columns: 70px 34px minmax(0, 1fr) 176px; column-gap: 20px; animation: s-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.sap-ev.menu-on { z-index: 4; }
+.sap-when, .sap-rail { grid-row: 1 / span 3; }
+.sap-when { padding-top: 26px; text-align: center; }
+.sap-when b { display: block; font: 300 34px/1 var(--s-head); color: var(--ink); transition: color 0.3s ease; }
+.sap-when small { display: block; margin-top: 7px; font: 400 12px/1 var(--s-mono); color: var(--ink-2); }
+.sap-rail { position: relative; }
+.sap-rail::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(50% - 0.5px); width: 1px; background: var(--line); transition: opacity 0.35s ease; }
+/* Under the pointer a thin ring goes round its dot. */
+.sap-rail::after { content: ""; position: absolute; top: 27px; inset-inline-start: calc(50% - 14px); width: 28px; height: 28px; border: 1px solid var(--ink); border-radius: 50%; opacity: 0; transform: scale(0.4); transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (hover: hover) { .sap-ev:hover .sap-rail::after { opacity: 1; transform: none; } }
+/* Nobody has answered: the line under its dot turns to dashes of yellow. */
+.sap-dash { position: absolute; inset-block: 0; inset-inline-start: calc(50% - 1px); width: 2px; background: repeating-linear-gradient(to bottom, var(--sky-4) 0 6px, transparent 6px 11px); opacity: 0; transition: opacity 0.35s ease; }
+.sap-ev.wait .sap-dash { opacity: 1; }
+.sap-ev.wait .sap-rail::before { opacity: 0; }
+/* The month's first starts the line at its dot. */
+.sap-month-body > .sap-ev:first-child .sap-rail::before, .sap-month-body > .sap-ev:first-child .sap-dash { top: 40px; }
+
+/* The status's dot: the home page's colours for the stages still open, green for an offer and the job, orange for a
+   rejection, grey for the other ends, a ring for a draft. It takes a new colour gradually. */
+.sap-d { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); transition: background-color 0.35s ease, box-shadow 0.35s ease; }
+.sap-d.draft { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.sap-d.sent { background: var(--sky-3); }
+.sap-d.int { background: var(--sky-4); }
+.sap-d.offer { background: var(--primary); }
+.sap-d.rej { background: var(--sky-5); }
+.sap-node { position: absolute; z-index: 1; top: 34px; inset-inline-start: calc(50% - 7px); width: 14px; height: 14px; box-shadow: 0 0 0 5px var(--bg); }
+.sap-node.draft { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink-2), 0 0 0 5px var(--bg); }
+
+.sap-body, .sap-side { min-width: 0; padding: 24px 0; border-bottom: 1px solid var(--line); transition: border-color 0.3s ease; }
+.sap-side { display: grid; justify-items: end; align-content: start; gap: 14px; padding-top: 26px; }
+.sap-ev.xp-on :is(.sap-body, .sap-side) { border-bottom-color: transparent; }
+.sap-co { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink-2); font: 400 13px/1.25 var(--s-mono); text-transform: uppercase; }
+/* How long nobody has answered, a yellow mark beside the company, coming and going as the status changes. */
+.sap-waitc { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 50px; background: var(--warn-soft); color: var(--warn); font: 400 12px/1.2 var(--s-mono); text-transform: none; white-space: nowrap; animation: sap-chip-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+.sap-waitc.out { animation: sap-chip-out 0.24s ease-in both; }
+@keyframes sap-chip-in { from { opacity: 0; scale: 0.7; } }
+@keyframes sap-chip-out { to { opacity: 0; scale: 0.7; } }
+.sap-role { display: block; margin-top: 8px; color: var(--ink); font: 400 23px/1.25 var(--s-head); transition: color 0.3s ease, font-size 0.3s ease; }
+/* Under the pointer a thin line draws itself under the role, from the side it is read from. */
+.sap-role bdi { background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1px; transition: background-size 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+[dir="ltr"] .sap-role bdi { background-position: 0 100%; }
+@media (hover: hover) { .sap-ev:hover .sap-role bdi { background-size: 100% 1px; } }
+.sap-ev.closed :is(.sap-role, .sap-when b) { color: var(--ink-2); }
+.sap-ev.closed .sap-role { font-size: 20px; }
+.sap-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 16px; }
+/* Its documents: green words whose underline draws in from the start side. */
+.sap-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 15px/1.3 var(--s-sans); }
+.sap-links a { padding-bottom: 2px; color: var(--primary); font-weight: 400; text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1px; transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s ease; }
+[dir="ltr"] .sap-links a { background-position: 0 100%; }
+.sap-links a:hover { color: var(--primary-edge); text-decoration: none; background-size: 100% 1px; }
+/* What to do next: green words with the home page's arrow, which nudges the way it points; the others in grey. */
+.sap-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.sap-go { display: inline-flex; align-items: center; gap: 9px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font: 500 15px/1.2 var(--s-sans); white-space: nowrap; cursor: pointer; transition: color 0.2s ease; }
+.sap-go.mute { color: var(--ink-2); font-weight: 400; }
+.sap-go:hover { color: var(--primary-edge); }
+.sap-go.mute:hover { color: var(--ink); }
+.sap-go svg { width: 19px; height: 11px; flex: none; overflow: visible; transition: translate 0.3s cubic-bezier(0.3, 0.6, 0.35, 1); }
+[dir="rtl"] .sap-go svg { scale: -1 1; }
+.sap-go path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sap-go:is(:hover, :focus-visible) svg { translate: 5px 0; }
+[dir="rtl"] .sap-go:is(:hover, :focus-visible) svg { translate: -5px 0; }
+
+/* Its status: a pill that opens the list of statuses; its chevron dips under the pointer and turns while it is open,
+   and a new status comes into it from above. */
+.sap-sel-wrap { position: relative; display: inline-flex; }
+.sap-sel { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; margin: 0; padding-block: 4px; padding-inline: 16px 12px; border: 1px solid var(--line); border-radius: 50px; background: none; box-shadow: none; color: var(--ink); font: 400 14.5px/1 var(--s-sans); white-space: nowrap; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease; }
+.sap-sel:hover, .sap-sel.open { border-color: var(--ink); }
+.sap-sel-now { display: inline-flex; align-items: center; gap: 9px; animation: sap-swap 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes sap-swap { from { opacity: 0; translate: 0 -5px; } }
+.sap-chev { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), rotate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sap-sel:hover .sap-chev { translate: 0 2px; }
+.sap-sel.open .sap-chev { translate: 0 0; rotate: 180deg; }
+/* The list of statuses: a sheet of paper in an ink rule under the pill, the stages still open at one side and the
+   ends at the other; it drops in, its rows after it, and lifts away as it closes. */
+.sap-menu { position: absolute; z-index: 6; top: calc(100% + 10px); inset-inline-end: 0; display: grid; grid-template-columns: 1fr 1fr; width: 380px; padding: 16px 0 10px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-align: start; box-shadow: 0 26px 40px -30px rgb(27 25 23 / 45%); transform-origin: top right; animation: sap-menu-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+[dir="rtl"] .sap-menu { transform-origin: top left; }
+@keyframes sap-menu-in { from { opacity: 0; translate: 0 -6px; scale: 0.97; } }
+.sap-menu.closing { pointer-events: none; animation: sap-menu-out 0.18s cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes sap-menu-out { to { opacity: 0; translate: 0 -6px; scale: 0.97; } }
+.sap-menu-col { display: grid; align-content: start; padding: 0 8px; }
+.sap-menu-col + .sap-menu-col { border-inline-start: 1px solid var(--sap-soft); }
+.sap-menu-k { margin: 0; padding: 0 12px 10px; color: var(--ink-2); font: 400 11px/1 var(--s-mono); letter-spacing: 0.08em; }
+.sap-menu button { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 9px 12px; border: 0; border-radius: 50px; background: none; box-shadow: none; color: var(--ink); font: 400 15px/1.2 var(--s-sans); text-align: start; cursor: pointer; transition: background-color 0.15s ease, padding 0.2s ease; animation: sap-item-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: calc(var(--k, 0) * 22ms + 40ms); }
+@keyframes sap-item-in { from { opacity: 0; translate: 0 -4px; } }
+.sap-menu.closing button { animation: none; }
+.sap-menu button:is(:hover, :focus-visible) { outline: none; background: var(--hover); padding-inline-start: 16px; }
+.sap-menu button[aria-checked="true"] { font-weight: 500; }
+.sap-check { width: 16px; height: 16px; margin-inline-start: auto; fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Its scores: ATS and the scorecard's, opening the scores in full; their numbers turn green under the pointer. */
+.sap-scores { display: inline-flex; align-items: center; gap: 18px; margin: 0; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-2); font: 400 12px/1 var(--s-mono); white-space: nowrap; cursor: pointer; }
+.sap-scores span { display: inline-flex; align-items: baseline; gap: 7px; }
+.sap-scores b { color: var(--ink); font: 300 21px/1 var(--s-head); transition: color 0.2s ease; }
+.sap-scores:is(:hover, :focus-visible, .open) b { color: var(--primary); }
+.sap-scores .sap-chev { margin-inline-start: -8px; color: var(--ink-3); }
+.sap-scores:hover .sap-chev { translate: 0 2px; }
+.sap-scores.open .sap-chev { translate: 0 0; rotate: 180deg; }
+.sap-scores.none { cursor: default; }
+/* The scores in full, under the row (opened by Fold in the view): the two large, what is missing, and each lens. */
+.sap-xp-fold { grid-column: 3 / -1; border-bottom: 1px solid var(--line); }
+.sap-xp { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; padding: 20px 0 26px; border-top: 1px dashed var(--line); }
+.sap-big { display: flex; gap: 28px; }
+.sap-big b { display: block; color: var(--ink); font: 300 44px/1 var(--s-head); }
+.sap-big span { display: block; margin-top: 8px; color: var(--ink-2); font: 400 12px/1 var(--s-mono); }
+.sap-warn { margin: 16px 0 0; color: var(--warn); font: 400 14px/1.4 var(--s-sans); }
+.sap-note { margin: 10px 0 0; color: var(--ink-3); font: 400 13px/1.55 var(--s-sans); }
+.sap-lens { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--sap-soft); }
+.sap-lens li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--sap-soft); font: 400 14px/1.3 var(--s-sans); }
+.sap-lens-name { min-width: 0; }
+.sap-lens-name small { display: block; margin-top: 2px; color: var(--ink-3); font: 400 11.5px/1.3 var(--s-sans); }
+.sap-lens b { flex: none; color: var(--ink); font: 300 18px/1 var(--s-head); white-space: nowrap; }
+.sap-lens li.bad b { color: var(--warn); }
+.sap-fails { margin: 12px 0 0; padding: 0; list-style: none; }
+.sap-fails li { padding: 3px 0; color: var(--ink-2); font: 400 13px/1.45 var(--s-sans); }
+.sap-fails b { color: var(--warn); font-weight: 500; }
+
+.sap-empty { display: grid; justify-items: start; gap: 28px; padding: 56px 0 64px; border-block: 1px solid var(--line); animation: s-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sap a.s-next, .sap a.s-next:hover { font-weight: 500; text-decoration: none; }
+.sap-empty p { max-width: 560px; margin: 0; color: var(--ink-2); font: 300 28px/1.4 var(--s-head); }
+.sap-none { border-top: 1px solid var(--line); animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+/* ---------- the side column ---------- */
+.sap-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; min-width: 0; }
+.sap-aside > * { min-width: 0; }
+/* Who hasn't replied: the home page's yellow cell, a clock in it whose hands go round once under the pointer. */
+.sap-wcell { min-height: 0; gap: 22px; padding-bottom: 24px; cursor: pointer; animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.1s both; }
+.sap-wcell .s-draw { top: 48px; width: 76px; height: 76px; }
+.sap-clock .sap-hands { transform-box: view-box; transform-origin: 100px 102px; }
+.sap-wcell:is(:hover, :focus-within) .sap-hands { animation: sap-tick 1s cubic-bezier(0.45, 0, 0.25, 1); }
+@keyframes sap-tick { to { transform: rotate(360deg); } }
+.sap-wcell:focus-within .s-tag-mark::before { transform: scale(0); opacity: 0; }
+.sap-wcell:focus-within .s-tag-mark svg { opacity: 1; transform: none; }
+.sap-wcell h3 { max-width: 220px; margin: 64px 0 0; color: inherit; font: 300 24px/1.3 var(--s-head); }
+.sap-wcell ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(27 25 23 / 28%); }
+.sap-wcell li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgb(27 25 23 / 28%); font: 400 13px/1.2 var(--s-mono); }
+.sap-wcell li bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+.sap-wcell li span { flex: none; }
+.sap-wcell .s-cell-meta { margin: 0; }
+.sap-wcell .s-next { justify-self: start; align-self: flex-start; gap: 10px; color: var(--ink); font-size: 18px; }
+.sap-wcell .s-next svg { width: 22px; height: 12px; }
+.sap-wcell .s-next:hover { color: var(--ink); }
+/* A box's head: its name, and a small word at its other end. */
+.sap-box { animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.18s both; }
+.sap-box + .sap-box { animation-delay: 0.26s; }
+.sap-ah { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.sap-ah h3 { margin: 0; color: var(--ink); font: 300 26px/1.2 var(--s-head); }
+.sap-ah .s-next-label { margin: 0; }
+/* The filter by status: rows between rules turning to ink under the pointer; the one chosen in green, a green stroke
+   growing at its start. */
+.sap-filt button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 11px 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 16px/1.3 var(--s-sans); text-align: start; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, padding 0.25s ease; }
+.sap-filt button::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 2px; background: var(--primary); transform: scaleY(0); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sap-filt button.on::before { transform: none; }
+.sap-filt button.on { color: var(--primary); }
+/* Only where there is a pointer that hovers, so a phone's tap leaves no row in ink. */
+@media (hover: hover) {
+  .sap-filt button:not(:disabled):hover { background: var(--ink); color: var(--bg); padding-inline-start: 16px; }
+  .sap-filt button.on:hover::before { background: var(--s-bright); }
+}
+.sap-filt button:disabled { color: var(--ink-3); cursor: default; }
+.sap-filt button:disabled .sap-d { opacity: 0.5; }
+.sap-filt b { margin-inline-start: auto; font: 300 22px/1 var(--s-head); }
+/* The recent documents: what each is and its day, sliding a little and turning green under the pointer. */
+.sap-files a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); color: var(--ink); font: 400 15px/1.35 var(--s-sans); text-decoration: none; transition: color 0.2s ease, padding 0.25s ease; }
+.sap-files a:hover { text-decoration: none; }
+@media (hover: hover) { .sap-files a:hover { color: var(--primary); padding-inline-start: 6px; } }
+.sap-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sap-files time { flex: none; color: var(--ink-2); font: 400 12px/1 var(--s-mono); }
+
+@media (max-width: 1100px) {
+  .sap-hero h1 { font-size: 64px; }
+  .sap-cols { grid-template-columns: minmax(0, 1fr); gap: 64px; }
+  .sap-aside { order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+  .sap-aside > .sap-files-box { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .sap-hero { padding-block: 48px; } .sap-hero h1 { font-size: 44px; }
+  .sap-hero-row { flex-direction: column; align-items: flex-start; gap: 24px; margin-top: 28px; }
+  .sap-aside { grid-template-columns: minmax(0, 1fr); }
+  .sap-month-head h2, .sap-sep h2 { font-size: 30px; }
+  .sap-sep { flex-wrap: wrap; gap: 12px 20px; }
+  .sap-ev { grid-template-columns: 44px 22px minmax(0, 1fr); column-gap: 12px; }
+  .sap-when b { font-size: 26px; }
+  .sap-body { padding-bottom: 14px; border-bottom: 0; }
+  .sap-side { grid-column: 3; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 0; }
+  .sap-xp-fold { grid-column: 3; grid-row: 3; }
+  .sap-xp { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .sap-lens { grid-template-columns: minmax(0, 1fr); }
+  .sap-role { font-size: 19px; } .sap-ev.closed .sap-role { font-size: 17px; }
+  .sap-menu { inset-inline-end: auto; inset-inline-start: 0; grid-template-columns: minmax(0, 1fr); width: 240px; }
+  [dir="rtl"] .sap-menu { transform-origin: top right; }
+  [dir="ltr"] .sap-menu { transform-origin: top left; }
+  .sap-menu-col + .sap-menu-col { margin-top: 10px; padding-top: 12px; border-inline-start: 0; border-top: 1px solid var(--sap-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.sap-hero h1, .sap-error, .sap-month-head, .sap-sep, .sap-ev, .sap-waitc, .sap-sel-now, .sap-menu, .sap-menu button, .sap-empty, .sap-none, .sap-wcell, .sap-box) { animation: none; }
+  .sap-wcell .sap-hands { animation: none !important; }
+  .sap-tl { transition: none; }
+}

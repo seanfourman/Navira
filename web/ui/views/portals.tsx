@@ -8,14 +8,15 @@ import { api, Btn, Card, External, goTo, Icon, Page, Spinner } from "../kit";
 import { useMore } from "../more";
 import { Select } from "../select";
 import { employerName, employersToRead, INDUSTRIES, portalOn, PORTALS, webPortals, type How, type OwnPortal, type Portal } from "../../portals";
+import { PortalsSerious } from "./portals-serious";
 
 // How many employers show at first, and how many more each time their end comes near the bottom of the screen
 // (ui/more.tsx), and the group the companies the daily search found are in.
-const EMPLOYERS_STEP = 30;
-const DISCOVERED = "discovered";
+export const EMPLOYERS_STEP = 30;
+export const DISCOVERED = "discovered";
 
-type Check = { checked: string; found: number; kept: number; error?: string };
-type Update = (fn: (d: any) => void) => void;
+export type Check = { checked: string; found: number; kept: number; error?: string };
+export type Update = (fn: (d: any) => void) => void;
 
 // The industries to search and the low-tech switch, here and on the settings screen; the introduction has tiles of its
 // own for both (IndustryTiles in welcome.tsx).
@@ -86,7 +87,13 @@ function Row({ name, url, how, on, active = on, toggle, status, note, remove }: 
   );
 }
 
+// The page, in the design on screen: the serious design has its own (portals-serious.tsx).
 export function Portals() {
+  const { look } = useApp();
+  return look === "serious" ? <PortalsSerious /> : <PortalsCute />;
+}
+
+function PortalsCute() {
   const { s, t, lang, refresh, loaded, err, say } = useApp();
   const [draft, setDraft] = useState<any>(() => (loaded ? structuredClone(s.settings) : null));
   const [checks, setChecks] = useState<Record<string, Check>>({});

@@ -6,6 +6,12 @@
 // (server.ts), with or without every step; the home page opens it again while there is no profile.
 // Going to another step is the login's change of language: Pip jumps down off the board, the board flips like a sign
 // to the new step, and Pip jumps back on.
+// In the serious design (Navira) none of that is drawn: no forest, no Pip, no board of planks and nothing in pixels.
+// The window is split in two (Sean 2026-11-28, the entry board's introduction, option ג "תא צבע לכל שלב"): the step on
+// paper, and beside it a big cell of one flat colour with a white line drawing, the step's huge number and its name,
+// and the track as eight circles at its foot; going to another step changes the colour and draws the line again, and
+// at the end the cell splits into four that sum up what was set. Every step keeps its behaviour; only what is drawn
+// changes (look === "serious" in each part), and its styles are public/serious-intro.css, under .ni.
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "../app";
@@ -14,13 +20,14 @@ import { jump, OFF_BOARD, type Point } from "../jump";
 // The kit's goTo opens another page of the site; Welcome's own goTo (useStepChange) goes to another step.
 import { api, Btn, Field, goTo as openPage, Spinner } from "../kit";
 import { SaveNote, useAutoSave } from "../autosave";
+import { FlowerLoader } from "../flower-loader";
 import { Pip, PipSetsOff, pixelPath, type Mood } from "../pip";
 import { ENGLISH_NAME, englishOnly } from "../../names";
 import { INDUSTRIES, PORTALS } from "../../portals";
 import { fromList, type Level, type ListedRole, listedRole, matchListed, type Role, ROLE_FIELDS, roleQuery } from "../../roles";
 import { Conversation, readBase64 } from "./chat";
 import { Digits, PixelArt, Sprite, Tick } from "./home";
-import { AiKeys, MarketsEditor, RUN_TIMES, RUN_TIMES_ADVISED } from "./settings";
+import { AiKeys, marketLabel, MarketsEditor, RUN_TIMES, RUN_TIMES_ADVISED } from "./settings";
 
 const STEPS = ["download", "hello", "name", "ai", "cv", "search", "mail", "done"] as const;
 type Step = (typeof STEPS)[number];
@@ -120,6 +127,60 @@ const nextFrom = (times: string[], now = new Date()) => {
   return later ? { day: "today" as const, time: later } : { day: "tomorrow" as const, time: sorted[0] ?? "09:00" };
 };
 
+// ---------- Navira's own marks (the serious design) ----------
+// Its small drawings, lines in the colour of the words with round ends, each on a 24 grid (Line): the ones the board
+// draws for each thing, where the cute design has its pixels.
+const LINES = {
+  check: "M5 12.5l4.5 4.5L19 7",
+  plus: "M12 5v14M5 12h14",
+  x: "M7 7l10 10M17 7L7 17",
+  find: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.5 15.5L20 20",
+  down: "M6 9l6 6 6-6",
+  chev: "M14 6l-6 6 6 6",
+  expand: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
+  shrink: "M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5",
+  get: "M12 3v11 M7.5 9.5L12 14l4.5-4.5 M4 15v5h16v-5",
+  page: "M7 3h7l4 4v14H7z M14 3v4h4 M10 12h5 M10 16h5",
+  link: "M10 14a4 4 0 0 0 5.7 0l3.3-3.3a4 4 0 0 0-5.7-5.7l-1.1 1.1 M14 10a4 4 0 0 0-5.7 0L5 13.3a4 4 0 0 0 5.7 5.7l1.1-1.1",
+  mail: "M3 6h18v12H3z M3.5 6.5L12 13l8.5-6.5",
+  rank: "M4 20h16 M6 20v-6h3v6 M10.5 20V9h3v11 M15 20v-8h3v8",
+  send: "M21 3L10 14 M21 3l-7 18-4-7-7-4z",
+  moon: "M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2.5v2 M12 19.5v2 M2.5 12h2 M19.5 12h2 M5.3 5.3l1.4 1.4 M17.3 17.3l1.4 1.4 M5.3 18.7l1.4-1.4 M17.3 6.7l1.4-1.4",
+  phone: "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z M9.5 7.5h5v5h-5z M11 18h2",
+  finger: "M6.5 8.5A6.5 6.5 0 0 1 18 9.5 M5.5 13v-1.5 M18.5 13v-1 M8.5 19.5a10 10 0 0 0 .7-3.5v-5a2.8 2.8 0 0 1 5.6 0v2 M12 11v4.5c0 2-.4 3.7-1.1 5.2 M14.8 16c0 1.6-.3 3.2-.8 4.6",
+  keys: "M3 6.5h18v11H3z M6.5 10h.01 M9.5 10h.01 M12.5 10h.01 M15.5 10h.01 M18 10h.01 M7.5 14h9",
+} as const;
+// The industries' tiles, a drawing each (portals.ts INDUSTRIES).
+const INDUSTRY_LINES: Record<string, string> = {
+  health: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+  insurance: "M3 12a9 9 0 0 1 18 0z M12 12v6.5a2 2 0 0 1-4 0",
+  finance: "M3 9l9-5 9 5z M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 20.5h18",
+  government: "M12 3v3 M8 10a4 4 0 0 1 8 0 M4.5 10h15 M6 10v9 M10 13v6 M14 13v6 M18 10v9 M3.5 20.5h17",
+  local: "M3 11l9-7 9 7 M5 9.5V20h14V9.5 M10 20v-6h4v6",
+  academia: "M2 9l10-5 10 5-10 5z M6 11v5c3 2.2 9 2.2 12 0v-5 M22 9v5",
+  telecom: "M12 11v10 M8.5 21h7 M8.5 7a5 5 0 0 0 0 7 M15.5 7a5 5 0 0 1 0 7 M5.6 4a9 9 0 0 0 0 13 M18.4 4a9 9 0 0 1 0 13 M12 11.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  retail: "M3 4h2.2l2.4 11h10.6l2-8H6.3 M9 20.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M17 20.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  industry: "M3 20.5V10l5 3v-3l5 3v-3l5 3V4h3v16.5z M7 17h2 M12 17h2",
+  energy: "M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z",
+  transport: "M5 4h14v13H5z M5 11.5h14 M7.5 20v-3 M16.5 20v-3 M8.5 14.5h.01 M15.5 14.5h.01",
+  defense: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+};
+function Line({ d, className = "ni-ico" }: { d: string; className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+}
+// The big green words' arrow (.s-next, serious.css, turned round in Hebrew there), and the way back's.
+const NEXT_ARROW = <svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H33 M25 2 L33 9 L25 16" /></svg>;
+const BACK_ARROW = <svg className="ni-back-arrow" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6 H21 M16 1 L21 6 L16 11" /></svg>;
+// Whether Navira is the design on screen.
+const useNavira = () => useApp().look === "serious";
+
+// The way on: the board's big button, or in Navira the big green words with their arrow, as the home page's "לשיחה ←".
+function Go({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  if (!useNavira()) return <Btn kind="cta" {...rest}>{children}</Btn>;
+  return <button type="button" className="s-next ni-next" {...rest}>{children}{NEXT_ARROW}</button>;
+}
+
 // The forest at rest, the whole window behind the board, morning or night with the theme.
 function Forest() {
   const { dark } = useApp();
@@ -212,21 +273,44 @@ function PageBar({ page }: { page: React.RefObject<HTMLDivElement | null> }) {
   );
 }
 
-// The board's foot, on the wood under the page that scrolls (welcome-body), where each step puts its Actions.
+// The board's foot, on the wood under the page that scrolls (welcome-body), where each step puts its Actions. In
+// Navira, the paper's foot under the step, and the end of the paper's top bar (Top), where whether it is saved shows.
 const Foot = createContext<HTMLElement | null>(null);
+const Top = createContext<HTMLElement | null>(null);
 
 // A step's buttons: back on the start side with another way beside it (note), whatever moves on at the end, and in
 // the middle what Pip is doing meanwhile (status, a StatusPlate). They go in the board's foot, so they stay in sight
-// and nothing scrolls under them; a form's submit button there names its form (the form attribute).
-function Actions({ back, note, status, children }: { back?: () => void; note?: React.ReactNode; status?: React.ReactNode; children?: React.ReactNode }) {
-  const { t } = useApp();
+// and nothing scrolls under them; a form's submit button there names its form (the form attribute). saved: whether
+// what was chosen is saved, beside the way back, or in Navira at the end of the paper's top bar, as the board has it.
+function Actions({ back, note, status, saved, children }: {
+  back?: () => void; note?: React.ReactNode; status?: React.ReactNode; saved?: React.ReactNode; children?: React.ReactNode;
+}) {
+  const { t, look } = useApp();
   const foot = useContext(Foot);
+  const top = useContext(Top);
   if (!foot) return null;
+  // Navira: back as grey words with their arrow, the other way beside it, what is under way in the middle, and the big
+  // green words at the end.
+  if (look === "serious") return (
+    <>
+      {createPortal(
+        <div className="ni-actions">
+          {back && <button type="button" className="ni-back" onClick={back}>{BACK_ARROW}{t("welcome.back")}</button>}
+          {note}
+          <span className="ni-mid">{status}</span>
+          {children}
+        </div>,
+        foot,
+      )}
+      {saved && top && createPortal(saved, top)}
+    </>
+  );
   return createPortal(
     <div className="welcome-actions">
       <div className="welcome-aside">
         {back && <button type="button" className="welcome-back" onClick={back}><PixelArt className="icon-back welcome-arrow" rows={BACK} />{t("welcome.back")}</button>}
         {note}
+        {saved}
       </div>
       {status}
       <div className="welcome-go">{children}</div>
@@ -237,8 +321,15 @@ function Actions({ back, note, status, children }: { back?: () => void; note?: R
 
 // A word on a dark plate on the foot's wood, as the steps' names under the board are: Pip at work while the user may
 // go on (busy, three blocks lighting in turn, as the computer's screen does while it waits), or waiting for the user
-// (ask) or stopped (stop), with a red "!" as the CV's step has on the track then.
+// (ask) or stopped (stop), with a red "!" as the CV's step has on the track then. In Navira, a line in the foot's
+// middle: the flower turning while at work, a yellow light breathing while it waits, a red one once it stopped.
 function StatusPlate({ kind, children }: { kind: "busy" | "ask" | "stop"; children: React.ReactNode }) {
+  if (useNavira()) return (
+    <p className={`ni-status ${kind}`} role="status" dir="auto">
+      {kind === "busy" ? <FlowerLoader size={18} /> : <i className={`ni-dot ${kind === "ask" ? "wait" : "stop"}`} aria-hidden="true" />}
+      <span>{children}</span>
+    </p>
+  );
   return (
     <p className={`welcome-status ${kind}`} role="status" dir="auto">
       {kind === "busy" ? <span className="welcome-status-dots" aria-hidden="true"><i /><i /><i /></span>
@@ -287,8 +378,33 @@ const DOWNLOAD_STEPS = [
 const STEP_COLORS = { O: INK, Y: "#ffc94a", p: "#fffaf0", b: "#2f6fb0", o: "#f2892e", w: "#fff2df", k: "#2a2236" };
 const LED = ["..OOO..", ".OhLLO.", "OhLLLLO", "OLLLLLO", "OLLLLLO", ".OLLLO.", "..OOO.."];
 
+// In Navira the computer is the colour cell's drawing (StepCell), and here are the three steps as ruled rows, a
+// number, a drawing and the words, ticked once the program is on, and under them its light and what it says.
+const DOWNLOAD_LINES: Record<string, string> = { get: LINES.get, open: LINES.page, link: LINES.link };
+
 export function DownloadStep({ on = true, next, download }: { on?: boolean; next?: () => void; download?: string }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  if (look === "serious") return (
+    <>
+      <ol className="ni-rows ni-dl">
+        {DOWNLOAD_STEPS.map((s, i) => (
+          <li key={s.key}>
+            <b>{i + 1}</b><Line d={DOWNLOAD_LINES[s.key]} /><span dir="auto">{t(`welcome.download.steps.${s.key}`)}</span>
+            {on && <Line d={LINES.check} className="ni-ico ni-ok" />}
+          </li>
+        ))}
+      </ol>
+      <p className={`ni-conn ${on ? "on" : ""}`} role="status">
+        <i className={`ni-dot ${on ? "on" : "wait"}`} aria-hidden="true" />
+        <b>{on ? t("serious.intro.connected") : t("welcome.download.waiting")}</b>
+        <span>{t(on ? "welcome.download.onWhy" : "welcome.download.waitingWhy")}</span>
+      </p>
+      <Actions>
+        {on ? <Go autoFocus onClick={next}>{t("welcome.next")}</Go>
+          : download && <a className="s-next ni-next" href={download}>{t("welcome.download.get")}{NEXT_ARROW}</a>}
+      </Actions>
+    </>
+  );
   return (
     <>
       <div className="welcome-download">
@@ -347,7 +463,7 @@ function NameStep({ next, back }: { next: () => void; back: () => void }) {
       </Field>
       {foreign && <p className="note" role="status" dir="auto">{t("welcome.name.english")}</p>}
       {error && <p className="error-line" role="alert" dir="auto">{error}</p>}
-      <Actions back={back}><Btn kind="cta" type="submit" form="welcome-name" disabled={!ENGLISH_NAME.test(name.trim())}>{t("welcome.next")}</Btn></Actions>
+      <Actions back={back}><Go type="submit" form="welcome-name" disabled={!ENGLISH_NAME.test(name.trim())}>{t("welcome.next")}</Go></Actions>
     </form>
   );
 }
@@ -364,7 +480,7 @@ function AiStep({ next, back }: { next: () => void; back: () => void }) {
     <>
       <AiKeys bare primary={String(s.settings.aiPrimary ?? "claude")} onPrimary={primary} />
       {!any && <p className="note" role="status">{t("welcome.ai.need")}</p>}
-      <Actions back={back}><Btn kind="cta" disabled={!any} onClick={next}>{t("welcome.next")}</Btn></Actions>
+      <Actions back={back}><Go disabled={!any} onClick={next}>{t("welcome.next")}</Go></Actions>
     </>
   );
 }
@@ -372,9 +488,35 @@ function AiStep({ next, back }: { next: () => void; back: () => void }) {
 // A place to drop documents, or click to pick them: a folder with an arrow falling into it, "drop here", what goes
 // in, and what it takes (the kinds of file, or LinkedIn's way to save one); once something is there, the files as
 // tags from the left, as their names read (the first few, then how many more), and the arrow rests.
+// In Navira: a dashed frame that turns solid under the pointer or a file held over it, a folder drawn in lines with the
+// arrow dropping into it, and the files as round tags with a tick; the flower turns beside its name while they go in.
 function Drop({ label, takes, files, busy, onFiles }: { label: string; takes: React.ReactNode; files: string[]; busy: boolean; onFiles: (f: FileList | null) => void }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const [over, setOver] = useState(false);
+  if (look === "serious") return (
+    <label
+      className={`ni-drop ${over ? "over" : ""} ${files.length ? "has" : ""}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}
+    >
+      <input type="file" accept={DOC_ACCEPT} multiple className="welcome-file" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+      <svg className="ni-fold" viewBox="0 0 58 50" aria-hidden="true"><path d="M3 12V6h16l4 5h32v35H3z" /><path className="ni-fold-arrow" d="M29 -10v20 M22 4l7 7 7-7" /></svg>
+      <strong className="ni-drop-what">{label}{busy && <FlowerLoader size={16} />}</strong>
+      {!files.length && <><span className="ni-drop-call">{t("welcome.cv.dropHere")}</span><span className="ni-drop-note">{t("welcome.cv.orPick")}</span></>}
+      {files.length ? (
+        <span className="ni-files" dir="ltr">
+          {files.slice(0, SHOWN_FILES).map((f) => <span key={f} className="ni-file"><Line d={LINES.check} /><bdi>{f}</bdi></span>)}
+          {files.length > SHOWN_FILES && (
+            <span className="ni-file rest">
+              <Line d={LINES.plus} />
+              <bdi dir="auto">{files.length - SHOWN_FILES === 1 ? t("welcome.cv.oneMore") : t("welcome.cv.nMore", { n: files.length - SHOWN_FILES })}</bdi>
+            </span>
+          )}
+        </span>
+      ) : null}
+      {takes}
+    </label>
+  );
   return (
     <label
       className={`welcome-drop ${over ? "over" : ""} ${files.length ? "has" : ""}`}
@@ -407,7 +549,7 @@ function Drop({ label, takes, files, busy, onFiles }: { label: string; takes: Re
 // each size as the box grows and shrinks, so nothing in it is drawn again. While it is out, an empty room of the same
 // size keeps its place on the board, and Escape, or a click anywhere outside it, brings it back.
 function ConversationBox({ id }: { id: string }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const [big, setBig] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
@@ -442,6 +584,23 @@ function ConversationBox({ id }: { id: string }) {
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   });
+  // Navira: a panel in a fine rule on the paper, its bar in small mono letters with a round pill to make it big; big,
+  // it stands over the whole window in an ink rule, the step behind it dimmed with the paper, never blurred.
+  if (look === "serious") return (
+    <>
+      {big && <div className="ni-shade" ref={shade} onClick={() => resize(false)} />}
+      {big && <div className="ni-convo-room" ref={room} />}
+      <div className={`ni-convo ${big ? "big" : ""}`} ref={box} data-popovers="" role={big ? "dialog" : undefined} aria-modal={big || undefined} aria-label={big ? t("serious.intro.convo") : undefined}>
+        <div className="ni-convo-bar">
+          <span>{t("serious.intro.convo")}</span>
+          <button type="button" className="ni-big" onClick={() => resize(!big)}>
+            {t(big ? "welcome.cv.smaller" : "welcome.cv.bigger")}<Line d={big ? LINES.shrink : LINES.expand} />
+          </button>
+        </div>
+        <Conversation key={id} id={id} bare />
+      </div>
+    </>
+  );
   return (
     <>
       {big && <div className="big-chat-shade" ref={shade} onClick={() => resize(false)} />}
@@ -481,7 +640,8 @@ const latestSetup = (sessions: any[]) => sessions.filter((x) => /^\/setup\b/.tes
 function CvStep({ next, back, onConversation, filesFor, onFiles }: {
   next: () => void; back: () => void; onConversation: (kind: string) => void; filesFor: string; onFiles: (id: string) => void;
 }) {
-  const { s, t, err, refresh } = useApp();
+  const { s, t, err, refresh, look } = useApp();
+  const navira = look === "serious";
   const docs = s.intro?.documents ?? { cv: [], linkedin: [] };
   const setup = latestSetup(s.sessions);
   const working = setup?.status === "running" || setup?.status === "waiting";
@@ -553,33 +713,42 @@ function CvStep({ next, back, onConversation, filesFor, onFiles }: {
   if (setup && shown) {
     // In the middle of the foot, what the conversation is doing: reading at work (an interview at work shows it in
     // the conversation itself), waiting for the user, or stopped before the profile was saved.
-    const plate = setup.status === "running" ? (kind === "reading" && <StatusPlate kind="busy">{t("welcome.cv.working")}</StatusPlate>)
+    const plate = setup.status === "running" ? (kind === "reading" && <StatusPlate kind="busy">{t(navira ? "serious.intro.working" : "welcome.cv.working")}</StatusPlate>)
       : setup.status === "error" ? (!s.profileReady && <StatusPlate kind="stop">{t("welcome.cv.stuck")}</StatusPlate>)
-      : (setup.status === "waiting" || !s.profileReady) && <StatusPlate kind="ask">{t("welcome.cv.asks")}</StatusPlate>;
+      : (setup.status === "waiting" || !s.profileReady) && <StatusPlate kind="ask">{t(navira ? "serious.intro.asks" : "welcome.cv.asks")}</StatusPlate>;
+    const again = () => { setTalk(false); onFiles(setup.id); };
     return (
       <>
         <ConversationBox id={setup.id} />
         <Actions back={back} status={plate || undefined}
-          note={<Btn className="welcome-other welcome-again" onClick={() => { setTalk(false); onFiles(setup.id); }}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</Btn>}>
-          <Btn kind="cta" onClick={next}>{t("welcome.next")}</Btn>
+          note={navira ? <button type="button" className="s-pill ni-pill" onClick={again}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</button>
+            : <Btn className="welcome-other welcome-again" onClick={again}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</Btn>}>
+          <Go onClick={next}>{t("welcome.next")}</Go>
         </Actions>
       </>
     );
   }
+  // What each drop takes, under it: the kinds of file, or LinkedIn's way to save one as a PDF, its steps with the
+  // arrow between them (drawn in lines in Navira).
+  const kinds = t("welcome.cv.kinds").split("|");
+  const path = t("welcome.cv.linkedinSteps").split("|").map((step: string, i: number) => (
+    <React.Fragment key={step}>{i > 0 && (navira ? <Line d={LINES.chev} className="ni-ico ni-onward" /> : <PixelArt className="icon-onward" rows={ONWARD} />)}<span>{step}</span></React.Fragment>
+  ));
   return (
     <>
-      <div className="welcome-drops">
+      <div className={navira ? "ni-drops" : "welcome-drops"}>
         <Drop label={t("welcome.cv.cv")} files={docs.cv} busy={busy === "cv"} onFiles={(f) => upload("cv", f)}
-          takes={<span className="welcome-kinds">{t("welcome.cv.kinds").split("|").map((k: string) => <span key={k}>{k}</span>)}</span>} />
+          takes={navira ? <span className="ni-drop-note">{kinds.map((k: string, i: number) => <React.Fragment key={k}>{i > 0 && " · "}<bdi>{k}</bdi></React.Fragment>)}</span>
+            : <span className="welcome-kinds">{kinds.map((k: string) => <span key={k}>{k}</span>)}</span>} />
         <Drop label={t("welcome.cv.linkedin")} files={docs.linkedin} busy={busy === "linkedin"} onFiles={(f) => upload("linkedin", f)}
-          takes={<span className="welcome-path">{t("welcome.cv.linkedinSteps").split("|").map((step: string, i: number) => (
-            <React.Fragment key={step}>{i > 0 && <PixelArt className="icon-onward" rows={ONWARD} />}<span>{step}</span></React.Fragment>
-          ))}</span>} />
+          takes={<span className={navira ? "ni-path" : "welcome-path"}>{path}</span>} />
       </div>
       {error && <p className="error-line" role="alert" dir="auto">{error}</p>}
-      {/* Without a CV file, the step's other way, a red button, starts the interview instead, straight away. */}
-      <Actions back={back} note={<Btn className="welcome-other" onClick={interview}>{t("welcome.cv.none")}</Btn>}>
-        <Btn kind="cta" disabled={!any && !s.profileReady} onClick={onward}>{t("welcome.next")}</Btn>
+      {/* Without a CV file, the step's other way, a red button, starts the interview instead, straight away; in Navira
+          quiet words underlined, beside the way back. */}
+      <Actions back={back} note={navira ? <button type="button" className="ni-quiet" onClick={interview}>{t("welcome.cv.none")}</button>
+        : <Btn className="welcome-other" onClick={interview}>{t("welcome.cv.none")}</Btn>}>
+        <Go disabled={!any && !s.profileReady} onClick={onward}>{t("welcome.next")}</Go>
       </Actions>
     </>
   );
@@ -604,8 +773,16 @@ const LEVELS: Level[] = ["any", "junior", "middle", "senior"];
 const STEP_HEIGHTS = [4, 7, 10];
 const steps = (on: (step: number, x: number, y: number, top: number) => boolean) =>
   Array.from({ length: 10 }, (_, y) => STEP_HEIGHTS.map((h, i) => [0, 1, 2, 3].map((x) => (y >= 10 - h && on(i, x, y, 10 - h) ? "X" : ".")).join("")).join("."));
+// In Navira the three bars are drawn in thin lines, the lit ones filled (bright green on the card picked, which is ink).
+const BAR_X = [28, 15, 2];
+const BAR_H = [12, 20, 28];
 function LevelSteps({ level }: { level: Level }) {
   const lit = (step: number) => level === "any" || LEVELS.indexOf(level) === step + 1;
+  if (useNavira()) return (
+    <svg className="ni-bars" viewBox="0 0 40 30" aria-hidden="true">
+      {BAR_H.map((h, i) => <rect key={i} className={lit(i) ? "lit" : ""} x={BAR_X[i]} y={29 - h} width={10} height={h} />)}
+    </svg>
+  );
   return (
     <span className="level-steps">
       <PixelArt className="level-step-off" rows={steps((i, x, y, top) => !lit(i) && (x === 0 || x === 3 || y === top || y === 9))} />
@@ -640,7 +817,7 @@ function useTyped(word: string) {
 // place, the caret where the letters go meanwhile and at the end after; once typed, the highlighter is drawn over
 // it. The tab has no heading, for all of it to fit on the board without scrolling: the cards say what the level is.
 function LevelEffect({ roles, level }: { roles: any[]; level: Level }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const role = roles.map((r) => listedRole(r.id)).find((r) => r && !r.fixed) ?? listedRole("backend")!;
   const added = roleQuery(role, level).slice(0, -role.title.length).trim();
   const shown = useTyped(added);
@@ -648,7 +825,7 @@ function LevelEffect({ roles, level }: { roles: any[]; level: Level }) {
   const caret = <span className={`level-caret ${typing ? "typing" : ""}`} />;
   return (
     <div className="level-query" dir="ltr" role="img" aria-label={t("welcome.search.levelSearch", { query: roleQuery(role, level) })}>
-      <PixelArt className="level-query-find" rows={FIND} />
+      {look === "serious" ? <Line d={LINES.find} className="ni-ico level-query-find" /> : <PixelArt className="level-query-find" rows={FIND} />}
       <span>
         {shown && <span className={`level-added ${typing ? "" : "inked"}`}>{[...shown].map((c, i) => <span key={i} className="level-letter">{c}</span>)}</span>}
         {typing && caret}
@@ -677,7 +854,9 @@ const namesOf = (r: ListedRole) => [r.title, r.he, r.en, r.hebrew ?? ""].map(pla
 const fieldOf = (r: ListedRole) => ROLE_FIELDS.find((f) => f.roles.includes(r))!.id;
 
 function RolesPicker({ draft, update, missing = false }: { draft: any; update: (fn: (d: any) => void) => void; missing?: boolean }) {
-  const { t, lang } = useApp();
+  const { t, lang, look } = useApp();
+  // The tick on a role chosen, and the plus on the offer of one's own: pixels on the board, lines in Navira.
+  const tick = look === "serious" ? <Line d={LINES.check} /> : <Tick />;
   const roles: Role[] = draft.roles;
   const own = roles.filter((r) => !listedRole(r.id));
   const picked = (id: string) => roles.some((x) => x.id === id);
@@ -711,12 +890,12 @@ function RolesPicker({ draft, update, missing = false }: { draft: any; update: (
   };
   const pick = (r: ListedRole) => (
     <button key={r.id} type="button" className="role-pick" dir="auto" aria-pressed={picked(r.id)} onClick={() => toggle(r)}>
-      {picked(r.id) && <Tick />}<span>{r[lang]}</span>
+      {picked(r.id) && tick}<span>{r[lang]}</span>
     </button>
   );
   const mine = (r: Role) => (
     <button key={r.query} type="button" className="role-pick" dir="auto" aria-pressed="true" aria-label={`${t("common.remove")} ${r.label}`} onClick={() => remove(r)}>
-      <Tick /><span>{r.label}</span>
+      {tick}<span>{r.label}</span>
     </button>
   );
   const shown = words
@@ -739,14 +918,14 @@ function RolesPicker({ draft, update, missing = false }: { draft: any; update: (
               if (e.key === "Enter") { e.preventDefault(); take(); }
               else if (e.key === "Escape" && query) { e.preventDefault(); setQuery(""); }
             }} />
-          <PixelArt className="role-find-icon" rows={FIND} />
+          {look === "serious" ? <Line d={LINES.find} className="ni-ico role-find-icon" /> : <PixelArt className="role-find-icon" rows={FIND} />}
         </label>
         {missing && !roles.length && <p className="error-line" role="alert">{t("welcome.search.noRole")}</p>}
         <div className="role-grid" role="group" aria-label={words ? t("welcome.search.rolesFind") : index.find((f) => f.id === open)!.name}>
           {shown}
           {offer && (
             <button type="button" className="role-pick role-add" onClick={take}>
-              <PixelArt className="tick" rows={PLUS} /><span>{t("welcome.search.addOwn")} <bdi>{query.trim()}</bdi></span>
+              {look === "serious" ? <Line d={LINES.plus} /> : <PixelArt className="tick" rows={PLUS} />}<span>{t("welcome.search.addOwn")} <bdi>{query.trim()}</bdi></span>
             </button>
           )}
         </div>
@@ -791,7 +970,8 @@ const WAVE_MS = TILES.length * 35 + 340;
 // The tiles, under what they are about and a switch of two, all of them or high-tech only. They come in with a wave,
 // and the switch turns them over in another (switched), the grid drawn again for it to start over.
 function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) => void) => void }) {
-  const { t, lang } = useApp();
+  const { t, lang, look } = useApp();
+  const navira = look === "serious";
   const lit = tilesLit(draft);
   const [waves, setWaves] = useState(0);
   const [wave, setWave] = useState(true);
@@ -825,8 +1005,8 @@ function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) =>
             <button key={i.id} type="button" className="ind-tile" style={{ "--i": n } as React.CSSProperties} aria-pressed={on}
               aria-label={`${i[lang]}, ${t("welcome.search.employers", { n: EMPLOYERS[i.id] })}`}
               onClick={() => light((id) => (id === i.id ? !on : lit.includes(id)))}>
-              <span className="ind-count"><Digits n={EMPLOYERS[i.id]} /></span>
-              <PixelArt className="ind-icon" rows={TILE_PICTURES[i.id]} />
+              <span className="ind-count">{navira ? EMPLOYERS[i.id] : <Digits n={EMPLOYERS[i.id]} />}</span>
+              {navira ? <Line d={INDUSTRY_LINES[i.id] ?? LINES.page} className="ni-ico ind-icon" /> : <PixelArt className="ind-icon" rows={TILE_PICTURES[i.id]} />}
               <span className="ind-name">{t(`welcome.search.industry.${i.id}`)}</span>
             </button>
           );
@@ -837,7 +1017,8 @@ function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) =>
 }
 
 function SearchStep({ next, back }: { next: () => void; back: () => void }) {
-  const { s, t, lang, refresh } = useApp();
+  const { s, t, lang, refresh, look } = useApp();
+  const navira = look === "serious";
   const [draft, setDraft] = useState<any>(() => structuredClone(s.settings));
   const saving = useAutoSave(draft, async (d) => { await api("settings", { ...d, language: lang }); await refresh(); });
   const update = (fn: (d: any) => void) => { const n = structuredClone(draft); fn(n); setDraft(n); };
@@ -854,9 +1035,10 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
   };
   const count = (n: number | string, on: boolean) => <span className={`welcome-count ${on ? "on" : ""}`}>{n}</span>;
   const lit = tilesLit(draft).length;
+  const tick = navira ? <Line d={LINES.check} className="ni-ico ni-ok" /> : <Tick />;
   const status: Record<SearchTab, React.ReactNode> = {
-    places: draft.markets.length ? <Tick /> : null,
-    level: <Tick />,
+    places: draft.markets.length ? tick : null,
+    level: tick,
     roles: count(draft.roles.length, draft.roles.length > 0),
     industries: lit === TILES.length ? count(t("welcome.search.all"), false) : count(lit, lit > 0),
   };
@@ -865,13 +1047,14 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
       <div className="search-tabs" role="tablist" aria-label={t("welcome.search.title")}>
         {SEARCH_TABS.map((x) => (
           <button key={x} type="button" role="tab" id={`search-tab-${x}`} aria-selected={tab === x} aria-controls="search-panel"
-            className={`search-tab ${tab === x ? "here" : ""}`} onClick={() => setTab(x)}>
-            <PixelArt className="search-tab-picture" rows={TAB_PICTURES[x]} />{t(`welcome.search.tabs.${x}`)}{status[x]}
+            className={`search-tab ${navira ? "s-pill" : ""} ${tab === x ? "here" : ""}`} onClick={() => setTab(x)}>
+            {!navira && <PixelArt className="search-tab-picture" rows={TAB_PICTURES[x]} />}{t(`welcome.search.tabs.${x}`)}{status[x]}
           </button>
         ))}
       </div>
       <div key={tab} className="search-panel" id="search-panel" role="tabpanel" aria-labelledby={`search-tab-${tab}`}>
-        {tab === "places" && <MarketsEditor bare quiet={!tried} draft={draft} update={update} title={<h2 className="welcome-sub">{t("settings.markets")}</h2>} />}
+        {/* In Navira its pins, × and + are the site's line icons (not bare), restyled under .ni. */}
+        {tab === "places" && <MarketsEditor bare={!navira} quiet={!tried} draft={draft} update={update} title={<h2 className="welcome-sub">{t("settings.markets")}</h2>} />}
         {tab === "level" && (
           <>
             <div className="level-picks" role="group" aria-label={t("settings.seniority")}>
@@ -888,14 +1071,16 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
                 </button>
               ))}
             </div>
+            {navira && <span className="ni-kicker ni-q-label">{t("serious.intro.inQuery")}</span>}
             <LevelEffect roles={draft.roles} level={draft.seniority} />
           </>
         )}
         {tab === "roles" && <RolesPicker draft={draft} update={update} missing={tried} />}
         {tab === "industries" && <IndustryTiles draft={draft} update={update} />}
       </div>
-      <Actions back={() => (at > 0 ? setTab(SEARCH_TABS[at - 1]) : back())} note={<SaveNote state={saving} />}>
-        <Btn kind="cta" onClick={onward}>{t("welcome.next")}</Btn>
+      {/* In Navira whether it is saved says so the whole time, at the top of the paper. */}
+      <Actions back={() => (at > 0 ? setTab(SEARCH_TABS[at - 1]) : back())} saved={<SaveNote state={saving} all={navira} />}>
+        <Go onClick={onward}>{t("welcome.next")}</Go>
       </Actions>
     </>
   );
@@ -948,14 +1133,21 @@ const PHONE_STEPS: { key: "scan" | "confirm" | "type"; rows: string[]; colors: R
 // it. Both pages are on it one over the other, the one not shown hidden, so the board is the same size for each.
 // Going on to the phone, the page falls off the board and the phone's is stuck on in its place. However it closes, it
 // pops away first, its backdrop with it, and only then goes. With reduced motion all of it just happens.
+// In Navira (Sean 2026-11-28, the entry board's app password, option ב "גיליון מהצד") it is a sheet the full height of
+// the window from the side of the colour cell, the mail step still in sight on the other: the question is a choice of
+// two rows, and the row chosen unrolls in place, the laptop's with the way to Google's page (which opens it and
+// closes the sheet), the desktop's with the code, the phone's steps numbered with a drawing each that draws itself,
+// the address, and the way back to type the password in. Picking the other row rolls the first back up.
 function AppPasswordHelp({ onClose, onTyping }: { onClose: () => void; onTyping: () => void }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const box = useRef<HTMLDialogElement>(null);
   const phoneView = useRef<HTMLDivElement>(null);
   const [phone, setPhone] = useState(false);
   // The page falling, and then the phone's going on while it still is.
   const [turn, setTurn] = useState<"" | "fall" | "stick">("");
   const [closing, setClosing] = useState(false);
+  // Navira's row chosen, none at first.
+  const [way, setWay] = useState<"" | "laptop" | "desktop">("");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     box.current?.showModal();
@@ -969,6 +1161,61 @@ function AppPasswordHelp({ onClose, onTyping }: { onClose: () => void; onTyping:
     setClosing(true);
     timers.current.push(setTimeout(go, CLOSE_MS));
   };
+  if (look === "serious") {
+    // A row of the choice, and under it what it unrolls (rolled up and out of the keyboard's way while not chosen).
+    const row = (key: "laptop" | "desktop", body: React.ReactNode) => (
+      <div className={`ni-way ${way === key ? "on" : ""}`}>
+        <button type="button" className="ni-way-row" aria-expanded={way === key} aria-controls={`ni-way-${key}`} onClick={() => setWay(way === key ? "" : key)}>
+          <i aria-hidden="true" />{t(`welcome.mail.help.${key}`)}<Line d={LINES.down} className="ni-ico ni-way-chev" />
+        </button>
+        <div className="ni-roll" id={`ni-way-${key}`} ref={(el) => { if (el) el.inert = way !== key; }}>
+          <div className="ni-roll-in">{body}</div>
+        </div>
+      </div>
+    );
+    return (
+      <dialog ref={box} className={`ni-ask ${closing ? "closing" : ""}`} aria-labelledby="welcome-ask-title"
+        onClose={onClose} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>
+        <div className="ni-ask-bar">
+          <span className="ni-kicker">{t("serious.intro.help.kicker")}</span>
+          <button type="button" className="ni-x" aria-label={t("common.close")} onClick={() => close()}><Line d={LINES.x} /></button>
+        </div>
+        <div className="ni-ask-in">
+          <h2 id="welcome-ask-title">{t("welcome.mail.help.title")}</h2>
+          <p>{t("welcome.mail.help.text")}</p>
+          <span className="ni-kicker ni-ask-q">{t("welcome.mail.help.question")}</span>
+          <div className="ni-ways">
+            {row("laptop", (
+              <div className="ni-lap">
+                <p>{t("serious.intro.help.laptop")}</p>
+                <a className="s-next ni-next sm" href={APP_PASSWORDS} target="_blank" rel="noopener noreferrer" onClick={() => close()}>{t("serious.intro.help.google")}{NEXT_ARROW}</a>
+              </div>
+            ))}
+            {row("desktop", (
+              <>
+                <div className="ni-phone">
+                  <img className="ni-qr" src="/app-passwords-qr.svg" width={164} height={164} alt={t("welcome.mail.help.code")} />
+                  <ol>
+                    {PHONE_STEPS.map((step, i) => (
+                      <li key={step.key} style={{ "--i": i } as React.CSSProperties}>
+                        <span className="ni-step-mark">
+                          <svg className="ni-ico" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d={LINES[({ scan: "phone", confirm: "finger", type: "keys" } as const)[step.key]]} /></svg>
+                          <b aria-hidden="true">{i + 1}</b>
+                        </span>
+                        <span>{t(`welcome.mail.help.${step.key}`)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <p className="ni-addr">{t("welcome.mail.help.address")} <bdi dir="ltr">myaccount.google.com/apppasswords</bdi></p>
+                <div className="ni-ask-done"><button type="button" className="s-pill ink" onClick={() => close(onTyping)}>{t("welcome.mail.help.done")}</button></div>
+              </>
+            ))}
+          </div>
+        </div>
+      </dialog>
+    );
+  }
   const cross = (
     <button type="button" className="welcome-ask-x" aria-label={t("common.close")} onClick={() => close()}>
       <PixelArt className="welcome-ask-x-art" rows={CROSS} />
@@ -1039,7 +1286,10 @@ const hourTime = (h: number) => `${String(h).padStart(2, "0")}:00`;
 // under it, from midnight at the start round to the last hour. An hour pressed lights up, an envelope flying in its
 // sky, as many as wanted but one at least: taking the last away, the strip shakes its head. Times saved with minutes
 // light their hour. One stop for Tab, the arrows going along it the way it runs on the screen.
+// In Navira: 24 cells in fine rules, the night's on the soft grey, the moon at midnight and the sun at noon in lines,
+// the hours picked green with an envelope, and the strip shaking its head the same way.
 function HourStrip({ times, onChange, labelledBy }: { times: string[]; onChange: (times: string[]) => void; labelledBy: string }) {
+  const navira = useNavira();
   const lit = new Set(times.map((x) => parseInt(x, 10)));
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(() => (lit.size ? Math.min(...lit) : 9));
@@ -1067,17 +1317,28 @@ function HourStrip({ times, onChange, labelledBy }: { times: string[]; onChange:
   };
   return (
     <div ref={strip} className="hour-strip" role="group" aria-labelledby={labelledBy}
-      onAnimationEnd={(e) => { if (e.animationName === "shake") e.currentTarget.classList.remove("shake"); }}>
+      onAnimationEnd={(e) => { if (e.animationName === "shake" || e.animationName === "ni-shake") e.currentTarget.classList.remove("shake"); }}>
       {SKY.map((sky, h) => (
         <button key={h} type="button" className={`hour ${NIGHT.has(h) ? "night" : ""}`} style={{ "--sky": sky } as React.CSSProperties}
           aria-label={hourTime(h)} aria-pressed={lit.has(h)} tabIndex={h === at ? 0 : -1}
           onClick={() => toggle(h)} onKeyDown={move}>
-          <span className="hour-sky">
-            {lit.has(h) ? <Sprite className="hour-mail" rows={HOUR_MAIL.rows} colors={HOUR_MAIL.colors} />
-              : h === 0 ? <Sprite className="hour-moon" rows={MOON.rows} colors={MOON.colors} />
-              : h === 12 ? <Sprite className="hour-sun" rows={SUN.rows} colors={SUN.colors} /> : null}
-          </span>
-          <span className="hour-n"><Digits n={h} /></span>
+          {navira ? (
+            <>
+              <span className="hour-sky">
+                {lit.has(h) ? <Line d={LINES.mail} className="ni-ico hour-mail" /> : h === 0 ? <Line d={LINES.moon} /> : h === 12 ? <Line d={LINES.sun} /> : null}
+              </span>
+              <span className="hour-n">{String(h).padStart(2, "0")}</span>
+            </>
+          ) : (
+            <>
+              <span className="hour-sky">
+                {lit.has(h) ? <Sprite className="hour-mail" rows={HOUR_MAIL.rows} colors={HOUR_MAIL.colors} />
+                  : h === 0 ? <Sprite className="hour-moon" rows={MOON.rows} colors={MOON.colors} />
+                  : h === 12 ? <Sprite className="hour-sun" rows={SUN.rows} colors={SUN.colors} /> : null}
+              </span>
+              <span className="hour-n"><Digits n={h} /></span>
+            </>
+          )}
         </button>
       ))}
     </div>
@@ -1093,6 +1354,8 @@ const BATTERY = [
 ];
 const BATTERY_BARS = ["", "#d0302f", "#f39c3c", "#ffc94a"];
 const batteryBars = (hours: number) => Math.max(0, 3 - Math.floor((hours - 4) / 3));
+// Navira's bars, in its own red, orange and yellow.
+const NI_BARS = ["", "#ba080d", "#f5571c", "#fab23a"];
 const batteryFor = (hours: number) => BATTERY.map((row) => row.replace(/[1-4]/g, (bar) => (Number(bar) <= batteryBars(hours) ? "l" : ".")));
 
 // The daily email on: an envelope with a green tick, beside that it is on, and when and where it goes.
@@ -1109,7 +1372,8 @@ const MAIL_ON = {
 // The daily email: the Gmail account it goes out from, and the same address to get it, and at the bottom the hours
 // it runs at. Saved, the run is on; it can wait, and the settings screen turns it on later.
 function MailStep({ next, back }: { next: () => void; back: () => void }) {
-  const { s, t, lang, err, refresh } = useApp();
+  const { s, t, lang, err, refresh, look } = useApp();
+  const navira = look === "serious";
   const on = Boolean(s.settings.automation?.enabled);
   const [email, setEmail] = useState(String(s.settings.automation?.email ?? ""));
   const [password, setPassword] = useState("");
@@ -1138,10 +1402,12 @@ function MailStep({ next, back }: { next: () => void; back: () => void }) {
     return (
       <>
         <div className="welcome-mail-on" role="status">
-          <Sprite className="welcome-mail-on-art" rows={MAIL_ON.rows} colors={MAIL_ON.colors} />
+          {navira
+            ? <svg className="ni-mail-on" viewBox="0 0 64 52" aria-hidden="true"><path pathLength={1} d="M3 7h46v32H3z M4 8l22 17 22-17" /><circle cx="50" cy="38" r="11" /><path pathLength={1} d="M45 38.5l3.5 3.5 6.5-7" /></svg>
+            : <Sprite className="welcome-mail-on-art" rows={MAIL_ON.rows} colors={MAIL_ON.colors} />}
           <p><strong>{t("welcome.mail.onTitle")}</strong><span>{t("welcome.mail.onWhen", { times: hours, email: s.settings.automation.email })}</span></p>
         </div>
-        <Actions back={back}><Btn kind="cta" onClick={next}>{t("welcome.next")}</Btn></Actions>
+        <Actions back={back}><Go onClick={next}>{t("welcome.next")}</Go></Actions>
       </>
     );
   }
@@ -1167,14 +1433,20 @@ function MailStep({ next, back }: { next: () => void; back: () => void }) {
       </div>
       {times.length > RUN_TIMES_ADVISED && (
         <div className="welcome-hours-note" role="status">
-          <Sprite className="welcome-hours-battery" rows={batteryFor(times.length)} colors={{ O: "#3a2414", l: BATTERY_BARS[batteryBars(times.length)] }} />
+          {/* In Navira a battery drawn in lines, its bars filled in the same hotter colours as they drain. */}
+          {navira ? (
+            <svg className="ni-battery" viewBox="0 0 34 18" aria-hidden="true" style={{ "--bar": NI_BARS[batteryBars(times.length)] } as React.CSSProperties}>
+              <path d="M1.5 1.5h27v15h-27z M28.5 6.5h3v5h-3" />
+              {[0, 1, 2, 3].map((i) => <rect key={i} className={i < batteryBars(times.length) ? "lit" : ""} x={4 + i * 6} y={4.5} width={4} height={9} />)}
+            </svg>
+          ) : <Sprite className="welcome-hours-battery" rows={batteryFor(times.length)} colors={{ O: "#3a2414", l: BATTERY_BARS[batteryBars(times.length)] }} />}
           <p><strong>{t("settings.runTimesManyTitle")}</strong><span>{t("settings.runTimesManyWhy")} <b>{t("settings.runTimesManyQuota")}</b></span></p>
         </div>
       )}
       {help && <AppPasswordHelp onClose={() => setHelp(false)} onTyping={() => passwordBox.current?.focus()} />}
       {error && <p className="error-line" role="alert" dir="auto">{error}</p>}
-      <Actions back={back} note={<button type="button" className="welcome-link" onClick={next}>{t("welcome.mail.later")}</button>}>
-        <Btn kind="cta" type="submit" form="welcome-mail" disabled={busy || !email.trim() || !password}>{t("welcome.mail.enable")}</Btn>
+      <Actions back={back} note={<button type="button" className={navira ? "ni-quiet" : "welcome-link"} onClick={next}>{t("welcome.mail.later")}</button>}>
+        <Go type="submit" form="welcome-mail" disabled={busy || !email.trim() || !password}>{t(navira ? "serious.intro.enable" : "welcome.mail.enable")}</Go>
       </Actions>
     </form>
   );
@@ -1274,8 +1546,120 @@ function Ticket({ title, lines, leaves, ready, toss, stamped }: {
   );
 }
 
+// ---------- Navira's frame for the introduction ----------
+// The name at the top of the paper, as the site's header has it: the flower, whose leaves sway under the pointer, the
+// word, and the beta tag. Not a link, as the site isn't open yet.
+const PETAL = "M0 0C-6.5-4-7.5-15 0-24C7.5-15 6.5-4 0 0Z";
+const PETALS = [[50, 44, 0, 1.25], [54.24, 45.76, 45, 0.8], [56, 50, 90, 1.25], [54.24, 54.24, 135, 0.8], [50, 56, 180, 1.25], [45.76, 54.24, 225, 0.8], [44, 50, 270, 1.25], [45.76, 45.76, 315, 0.8]];
+const petals = (path: (d: string, transform: string, i: number) => React.ReactNode) => PETALS.map(([x, y, a, k], i) => path(PETAL, `translate(${x} ${y}) rotate(${a}) scale(${k})`, i));
+function IntroLogo() {
+  const { t } = useApp();
+  return (
+    <span className="s-logo ni-logo" role="img" aria-label="Navira">
+      <svg className="ni-logo-mark" viewBox="0 0 100 100" aria-hidden="true">
+        {petals((d, transform, i) => <g key={i} transform={transform}><path className="s-leaf" d={d} style={{ animationDuration: `${1.5 + (i % 4) * 0.37}s`, animationDelay: `${-0.31 * i}s` }} /></g>)}
+      </svg>
+      <span className="ni-logo-word" aria-hidden="true">Navira</span>
+      <span className="s-logo-tag" aria-hidden="true">{t("brand.beta")}</span>
+    </span>
+  );
+}
+
+// Each step's colour in the cell (the home page's cells' four), never the same twice in a row.
+const CELL_TONE: Record<Step, "black" | "green" | "blue" | "yellow"> = {
+  download: "black", hello: "green", name: "blue", ai: "yellow", cv: "blue", search: "green", mail: "black", done: "black",
+};
+// Each step's white line drawing in the cell, on a 120 grid, drawn again whenever the step changes (every path with a
+// length of 1, for the stroke to draw itself): the computer with the flower on its screen, a compass for the opening,
+// a name badge, the flower's eight leaves for the AI, the CV's page, a pin for where to search, an envelope and a
+// clock for the daily email.
+const CELL_ART: Record<Exclude<Step, "done">, React.ReactNode> = {
+  download: (
+    <>
+      <path pathLength={1} d="M10 18h100v66H10z M22 30h76v42H22z" /><path pathLength={1} d="M52 84l-4 16h24l-4-16 M36 102h48" />
+      <svg className="ni-art-flower" x="46" y="37" width="28" height="28" viewBox="0 0 100 100">{petals((d, transform, i) => <path key={i} d={d} transform={transform} />)}</svg>
+    </>
+  ),
+  hello: <><path pathLength={1} d="M100 60a40 40 0 1 1-80 0a40 40 0 1 1 80 0z" /><path pathLength={1} d="M60 28l10 32-10 32-10-32z M50 60h20" /><path pathLength={1} d="M60 6v8 M60 106v8 M6 60h8 M106 60h8" /></>,
+  name: <><path pathLength={1} d="M14 30h92v62H14z M48 22h24v14H48z" /><path pathLength={1} d="M50 58a10 10 0 1 1-20 0a10 10 0 1 1 20 0z M24 84c2-10 9-14 16-14s14 4 16 14" /><path pathLength={1} d="M66 54h28 M66 66h28 M66 78h18" /></>,
+  ai: <svg x="4" y="4" width="112" height="112" viewBox="0 0 100 100">{petals((d, transform, i) => <path key={i} pathLength={1} d={d} transform={transform} />)}</svg>,
+  cv: <><path pathLength={1} d="M28 10h44l20 20v80H28z M72 10v20h20" /><path pathLength={1} d="M40 50h40 M40 62h40 M40 74h40 M40 86h22" /></>,
+  search: <><path pathLength={1} d="M60 96s30-27 30-48a30 30 0 0 0-60 0c0 21 30 48 30 48z" /><path pathLength={1} d="M60 60a12 12 0 1 0 0-24 12 12 0 0 0 0 24z M18 106h84" /></>,
+  mail: <><path pathLength={1} d="M10 40h84v58H10z M12 42l40 30 40-30" /><path pathLength={1} className="ni-art-solid" d="M109 34a17 17 0 1 1-34 0a17 17 0 1 1 34 0z" /><path pathLength={1} d="M92 24v10l7 5" /></>,
+};
+
+// The steps as eight circles with their names under them, in the cell's foot (and at the end in the strip of ink under
+// the four cells): a number, a tick once done, the one open ringed larger; any of them opens its step. The CV's while
+// it is read in the background: the flower turning at its corner while at work, a red "!" while the conversation waits.
+function Track({ step, done, reading, onStep }: { step: Step; done: Record<Step, boolean>; reading: "" | "work" | "ask"; onStep: (x: Step) => void }) {
+  const { t } = useApp();
+  return (
+    <ol className="ni-trk" aria-label={t("welcome.label")}>
+      {STEPS.map((x, i) => (
+        <li key={x} className={`${done[x] && x !== step ? "done" : ""} ${x === step ? "now" : ""}`}>
+          <button type="button" aria-current={x === step ? "step" : undefined} onClick={() => onStep(x)}
+            aria-label={`${i + 1}. ${t(`serious.intro.title.${x}`)}${x === "cv" && reading ? `, ${t(reading === "work" ? "welcome.cv.reading" : "welcome.cv.waiting")}` : ""}`}>
+            <i>
+              {done[x] && x !== step ? <Line d={LINES.check} /> : i + 1}
+              {x === "cv" && reading && (reading === "work"
+                ? <span className="ni-trk-mark work"><FlowerLoader size={16} /></span>
+                : <span className="ni-trk-mark ask" aria-hidden="true">!</span>)}
+            </i>
+            <span>{t(`serious.intro.track.${x}`)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// The colour cell beside a step: which step of how many, the drawing, the number huge and the name under it, and the
+// track. Its colour fades to the next step's, and the drawing, the number and the name come in again with it.
+function StepCell({ step, at, track }: { step: Exclude<Step, "done">; at: number; track: React.ReactNode }) {
+  const { t } = useApp();
+  const n = String(at + 1).padStart(2, "0");
+  return (
+    <aside className={`ni-cell tone-${CELL_TONE[step]}`}>
+      <span className="ni-cell-top"><span>{t("serious.intro.stepOf", { n, total: String(STEPS.length).padStart(2, "0") })}</span><span>{t("serious.intro.intro")}</span></span>
+      <svg key={`art-${step}`} className="ni-art" viewBox="0 0 120 120" aria-hidden="true">{CELL_ART[step]}</svg>
+      <div key={`n-${step}`} className="ni-cell-n" aria-hidden="true">{n}</div>
+      <div key={`nm-${step}`} className="ni-cell-name" aria-hidden="true">{t(`serious.intro.cell.${step}`)}</div>
+      {track}
+    </aside>
+  );
+}
+
+// At the end the cell splits into four, one for each thing set: what is looked for, the CV, the AI and the daily email,
+// each in its colour with a drawing; one still missing is an empty cell in a fine rule saying so, with the way back to
+// its step; the daily email off is an empty one too, quieter. The track stays under them, on ink.
+type EndCell = { key: string; tone: string; kicker: string; icon: React.ReactNode; title: React.ReactNode; note?: React.ReactNode; hole?: "missing" | "off"; fill?: () => void };
+function EndCells({ cells, track }: { cells: EndCell[]; track: React.ReactNode }) {
+  const { t } = useApp();
+  return (
+    <aside className="ni-end">
+      {cells.map((c, i) => (
+        <div key={c.key} className={`ni-ec ${c.hole ? `hole ${c.hole}` : `tone-${c.tone}`}`} style={{ "--i": i } as React.CSSProperties}>
+          <span className="ni-ec-kicker">{c.kicker}{c.hole && ` · ${t(`serious.intro.end.${c.hole}`)}`}</span>
+          {!c.hole && c.icon}
+          <div>
+            <h4>{c.title}</h4>
+            {c.note && <p>{c.note}</p>}
+            {c.fill && <button type="button" className="s-next ni-next sm" onClick={c.fill}>{t("serious.intro.end.fill")}{NEXT_ARROW}</button>}
+          </div>
+        </div>
+      ))}
+      <div className="ni-end-strip">{track}</div>
+    </aside>
+  );
+}
+// The ring drawn by hand round the end's word, as the board has it.
+const STAMP_RING = "M150 9 C 192 14, 200 52, 158 69 C 118 82, 40 80, 13 57 C -5 38, 22 10, 72 7 C 104 5, 140 8, 174 20";
+// The opening's points in lines: a magnifier, bars climbing, a page, an envelope and a paper plane (turned round in
+// Hebrew, as it flies on along the line).
+const POINT_LINES: Record<string, string> = { search: LINES.find, rank: LINES.rank, cv: LINES.page, mail: LINES.mail, send: LINES.send };
+
 export function Welcome() {
-  const { s, t, lang, refresh } = useApp();
+  const { s, t, lang, refresh, look } = useApp();
   const logins = s.aiLogins ?? {};
   const setup = latestSetup(s.sessions);
   const documents = s.intro?.documents ?? { cv: [], linkedin: [] };
@@ -1302,6 +1686,8 @@ export function Welcome() {
   const missing = (["name", "ai", "cv", "search"] as Step[]).filter((x) => !done[x]);
   const goTo = useStepChange(step, setStep, missing.length ? null : "done");
   const [foot, setFoot] = useState<HTMLDivElement | null>(null);
+  // Navira's top bar's end, where whether the step is saved shows.
+  const [top, setTop] = useState<HTMLDivElement | null>(null);
   // What the CV step's conversation is, while it shows one: the words over it are about it, not the files.
   const [cvTalk, setCvTalk] = useState("");
   // The conversation the CV step's files were asked for in, so the step opens on them while that is the newest.
@@ -1340,16 +1726,31 @@ export function Welcome() {
   const mailOn = Boolean(s.settings.automation?.enabled);
   const ai = s.settings.aiPrimary === "openai" || (!logins.claude && logins.openai) ? "ChatGPT" : "Claude";
   const tk = (key: string, vars?: Record<string, string | number>) => String(t(`welcome.done.ticket.${key}`, vars));
+  const list = (items: string[]) => new Intl.ListFormat(lang, { type: "conjunction" }).format(items);
+  // The same list for Navira's end cells, each item isolated for its own direction (a name in English in a Hebrew
+  // line), and a joining word written onto the item after it ("ו-LinkedIn") kept on one line with it; and a text with
+  // such a list in it, at {list}.
+  const listed = (items: string[]) => {
+    const parts = new Intl.ListFormat(lang, { type: "conjunction" }).formatToParts(items);
+    const out: React.ReactNode[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part.type === "element") { out.push(<bdi key={i}>{part.value}</bdi>); continue; }
+      const glue = /\S$/.test(part.value) && parts[i + 1] ? part.value.match(/\S+$/)![0] : "";
+      out.push(part.value.slice(0, part.value.length - glue.length));
+      if (glue) { out.push(<span key={i} className="ni-nw">{glue}<bdi>{parts[i + 1].value}</bdi></span>); i++; }
+    }
+    return out;
+  };
+  const withList = (text: string, nodes: React.ReactNode) => { const [before, after = ""] = text.split("\u0001"); return <>{before}{nodes}{after}</>; };
+  const mailText = hours.length >= RUN_TIMES ? tk("mailHourly") : hours.length > RUN_TIMES_ADVISED ? tk("mailMany", { n: hours.length })
+    : tk("mailText", { hours: list(hours.map((time) => t("welcome.mail.atTime", { time }))) });
   const ticket: TicketLine[] = !ending ? [] : [
     { key: "search", rows: FIND, label: tk("search"), text: roles.length > 2 ? tk("more", { list: roles.slice(0, 2).join(", "), n: roles.length - 2 }) : roles.join(", ") },
     { key: "cv", rows: point("cv"), label: tk("cv"), text: tk("cvText") },
     { key: "ai", rows: SPARK, label: tk("ai"), text: ai },
     mailOn
-      ? {
-        key: "mail", rows: point("mail"), label: tk("mail"),
-        text: hours.length >= RUN_TIMES ? tk("mailHourly") : hours.length > RUN_TIMES_ADVISED ? tk("mailMany", { n: hours.length })
-          : tk("mailText", { hours: new Intl.ListFormat(lang, { type: "conjunction" }).format(hours.map((time) => t("welcome.mail.atTime", { time }))) }),
-      }
+      ? { key: "mail", rows: point("mail"), label: tk("mail"), text: mailText }
       : { key: "mail", rows: point("mail"), label: tk("mail"), text: tk("mailOff"), quiet: true },
   ];
   const leaves = mailOn ? nextSearch ?? nextFrom(hours) : { day: "now" as const, time: "" };
@@ -1371,15 +1772,36 @@ export function Welcome() {
   const reading: "" | "work" | "ask" = !setup || s.profileReady ? "" : setup.status === "running" ? "work" : "ask";
   const mood: Mood = step === "hello" ? "wave" : step === "download" ? "happy" : step === "done" ? (missing.length ? "idle" : "happy")
     : reading === "work" ? "work" : reading === "ask" ? "ask" : "idle";
+  const navira = look === "serious";
   const body: Record<Step, React.ReactNode> = {
     download: <DownloadStep next={next} />,
-    hello: <Actions><Btn kind="cta" autoFocus onClick={next}>{t("welcome.hello.go")}</Btn></Actions>,
+    hello: <Actions><Go autoFocus onClick={next}>{t(navira ? "serious.intro.go" : "welcome.hello.go")}</Go></Actions>,
     name: <NameStep next={next} back={back} />,
     ai: <AiStep next={next} back={back} />,
     cv: <CvStep next={next} back={back} onConversation={setCvTalk} filesFor={cvFiles} onFiles={setCvFiles} />,
     search: <SearchStep next={next} back={back} />,
     mail: <MailStep next={next} back={back} />,
-    done: (
+    // In Navira the end's paper has the word ringed by hand and when the first search goes out; what was set, or is
+    // missing, is in the four cells beside it, and a name still missing, which has no cell, here.
+    done: navira ? (
+      <>
+        {ending ? (
+          <div className="ni-end-paper">
+            <span className="ni-stamp">{t("serious.intro.stamp")}<svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d={STAMP_RING} /></svg></span>
+            <div className="ni-leave">
+              <span>{t("serious.intro.leaves")}</span>
+              <b>{tk(leaves.day)}{leaves.day !== "now" && <bdi>{leaves.time}</bdi>}</b>
+            </div>
+          </div>
+        ) : !done.name && (
+          <p className="ni-miss">
+            <span>{t("serious.intro.end.noName")}</span>
+            <button type="button" className="s-next ni-next sm" onClick={() => goTo.to("name")}>{t("serious.intro.end.fill")}{NEXT_ARROW}</button>
+          </p>
+        )}
+        <Actions back={back}><Go autoFocus onClick={finish}>{t("welcome.done.go")}</Go></Actions>
+      </>
+    ) : (
       <>
         {almost ? (
           <div className="chips welcome-missing">
@@ -1392,6 +1814,67 @@ export function Welcome() {
       </>
     ),
   };
+  if (navira) {
+    const track = <Track step={step} done={done} reading={reading} onStep={goTo.to} />;
+    const fill = (x: Step) => () => goTo.to(x);
+    const end = (key: string) => String(t(`serious.intro.end.${key}`));
+    const markets: any[] = s.settings.markets ?? [];
+    const places = listed(markets.map((m) => `${m.city ? `${m.city}, ` : ""}${marketLabel(m, lang, t)}`));
+    const roleText = roles.length > 3 ? withList(tk("more", { list: "\u0001", n: roles.length - 2 }), listed(roles.slice(0, 2))) : listed(roles);
+    const level = t(`settings.levels.${s.settings.seniority ?? "any"}`);
+    const files = [...documents.cv, ...(documents.linkedin.length ? ["LinkedIn"] : [])];
+    const other = ai === "Claude" ? "ChatGPT" : "Claude";
+    const cells: EndCell[] = step !== "done" ? [] : [
+      done.search
+        ? { key: "search", tone: "green", kicker: end("search"), icon: <Line d={LINES.find} className="ni-ec-ico" />,
+          title: roles.length === 1 ? t("serious.intro.end.oneRole", { level }) : t("serious.intro.end.roles", { n: roles.length, level }), note: <>{roleText} · {places}</> }
+        : { key: "search", tone: "", kicker: end("search"), icon: null, hole: "missing", title: markets.length ? end("noRole") : end("noPlace"), fill: fill("search") },
+      done.cv
+        ? { key: "cv", tone: "blue", kicker: end("cv"), icon: <Line d={LINES.page} className="ni-ec-ico" />,
+          title: s.profileReady ? end("built") : end("reading"), note: files.length ? withList(end("from").replace("{list}", "\u0001"), listed(files)) : end("fromTalk") }
+        : { key: "cv", tone: "", kicker: end("cv"), icon: null, hole: "missing", title: end("noProfile"), fill: fill("cv") },
+      done.ai
+        ? { key: "ai", tone: "yellow", kicker: end("ai"), icon: <svg className="ni-ec-ico flower" viewBox="0 0 100 100" aria-hidden="true">{petals((d, transform, i) => <path key={i} d={d} transform={transform} />)}</svg>,
+          title: <bdi>{ai}</bdi>, note: logins.claude && logins.openai ? t("serious.intro.end.backup", { name: other }) : undefined }
+        : { key: "ai", tone: "", kicker: end("ai"), icon: null, hole: "missing", title: end("needAi"), fill: fill("ai") },
+      mailOn
+        ? { key: "mail", tone: "black", kicker: end("mail"), icon: <Line d={LINES.mail} className="ni-ec-ico" />, title: mailText, note: <bdi>{t("serious.intro.end.to", { email: s.settings.automation?.email ?? "" })}</bdi> }
+        : { key: "mail", tone: "", kicker: end("mail"), icon: null, hole: "off", title: end("mailOff") },
+    ];
+    const heading = t(`serious.intro.title.${almost ? "almost" : step}`);
+    const said = almost ? String(t("serious.intro.missing")) : text;
+    return (
+      // The lists its boxes open are put here (select.tsx), so they take Navira's look (serious-parts.css).
+      <div className="ni" data-popovers="">
+        <Foot.Provider value={foot}>
+          <Top.Provider value={top}>
+            <section className="ni-paper" aria-labelledby="welcome-title">
+              <div className="ni-top"><IntroLogo /><div className="ni-top-end" ref={setTop} /></div>
+              {/* Each step comes in on the paper with a short rise; what doesn't fit scrolls above the foot, which stays. */}
+              <div key={step} className={`ni-body ${step === "cv" && cvTalk ? "fill" : ""}`}>
+                <span className="ni-kicker">{t(`serious.intro.kicker.${step}`)}</span>
+                <h1 id="welcome-title" className={`ni-h1 ${step === "search" ? "sm" : ending ? "lg" : ""}`}>{heading}</h1>
+                {said && <p className="ni-text">{said.split(/(?<=[.!?])\s+/).map((line, i) => <span key={i}>{line}</span>)}</p>}
+                {step === "hello" && (
+                  <>
+                    <ol className="ni-rows ni-points">
+                      {POINTS.map((p, i) => (
+                        <li key={p.key}><b>{i + 1}</b><Line d={POINT_LINES[p.key]} className={`ni-ico ${p.turn ? "ni-turn" : ""}`} /><span>{t(`serious.intro.points.${p.key}`)}</span></li>
+                      ))}
+                    </ol>
+                    <p className="ni-text ni-start">{t("serious.intro.start")}</p>
+                  </>
+                )}
+                {body[step]}
+              </div>
+              <div className="ni-foot" ref={setFoot} />
+            </section>
+            {step === "done" ? <EndCells cells={cells} track={track} /> : <StepCell step={step} at={at} track={track} />}
+          </Top.Provider>
+        </Foot.Provider>
+      </div>
+    );
+  }
   return (
     // The lists its boxes open are put here, so they take the board's look (select.tsx, styles.css).
     <div className="welcome" data-popovers="">

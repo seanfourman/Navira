@@ -1,4 +1,6 @@
 // Every word the interface shows, in Hebrew and English. Both must have the same keys; ui.test.ts checks.
+import { PAGE_TEXT } from "./serious-text";
+
 const he = {
   brand: { name: "פיפ", tagline: "המלווה שלך לעבודה הבאה", beta: "BETA" },
   login: {
@@ -37,6 +39,28 @@ const he = {
     advanced: "מתקדם", rules: "כללי קורות חיים", tools: "כל הכלים", files: "קבצים", portfolio: "תיק עבודות", companies: "חברות", more: "עוד", waiting: "{n} מחכות לך",
     dark: "מצב כהה", light: "מצב בהיר", language: "שפה", main: "ניווט ראשי", welcome: "היכרות",
     job: "משרה", cv: "קורות חיים", letter: "מכתב מקדים",
+  },
+  footer: { search: "חיפוש", work: "עבודה עם פיפ", yours: "שלך" },
+  serious: {
+    nextLabel: "הצעד הבא", footLine: "חיפוש עבודה, מסודר במקום אחד.", footPages: "עמודי האתר",
+    open: "לפתוח", journey: "הדרך עד עכשיו",
+    freshLabel: "משרות חדשות", freshTitle: "{n} משרות חדשות מחכות לך", freshNone: "אין משרות חדשות כרגע", freshMeta: "מסודרות לפי כמה שהן מתאימות, הכי מתאימות קודם.",
+    waitLabel: "מחכות לך", waitOne: "שיחה אחת מחכה לתשובה שלך", waitMany: "{n} שיחות מחכות לתשובה שלך", waitNone: "אף שיחה לא מחכה לך", waitNoneMeta: "אפשר לפתוח שיחה חדשה עם פיפ.",
+    noReplyLabel: "מחכות לתשובה", noReplyOne: "הגשה אחת בלי תשובה כבר שבועיים", noReplyMany: "{n} הגשות בלי תשובה כבר שבועיים ומעלה", noReplyMeta: "אפשר לשלוח תזכורת קצרה.",
+    savedLabel: "שמורות בצד", savedOne: "משרה שמורה אחת עוד לא הוגשה", savedMany: "{n} משרות שמורות עוד לא הוגשו",
+    lastLabel: "השיחה האחרונה", lastMeta: "אפשר להמשיך מאותה נקודה.",
+    bestLabel: "התאמה {n}", bestNoneLabel: "התאמה", bestNone: "עוד אין משרה עם ציון", bestNoneMeta: "אחרי החיפוש הראשון אסדר אותן לפי מה ששווה לבדוק קודם.",
+    appsLabel: "ההגשות", appsMeta: "הגשות נשלחו. {interview} הגיעו לראיון, {offer} הצעות עבודה.",
+    jobs: {
+      text: "חיפוש מהיר בכל האתרים, בלי מכסת AI. התוצאות נשארות כאן עד החיפוש הבא, גם כשעוברים לעמוד אחר.",
+      smartGo: "לחיפוש חכם", smartMany: "{n} תפקידים בכל האתרים, ברקע ובשיחה משלו. צורך מהמכסה אצל {ai}, ולכן יש אישור לפני.",
+      smartOne: "התפקיד שלך בכל האתרים, ברקע ובשיחה משלו. צורך מהמכסה אצל {ai}, ולכן יש אישור לפני.",
+      hint: "תפקיד, טכנולוגיה או חברה", go: "לחפש", myRoles: "התפקידים שלך", fewerRoles: "פחות",
+      where: "איפה", market: "שוק", searching: "מחפשים {q} בכל האתרים…", for: "לחיפוש {q}",
+      none: "לא נמצאו כאן משרות. אפשר לנסות מילים אחרות, תקופה ארוכה יותר או אזורים נוספים.",
+      endAll: "אלה כל המשרות שנמצאו לחיפוש הזה.", endNone: "החיפוש הזה לא הביא משרות.", inList: "משרות ברשימה",
+      hiddenByArea: "הוסתרו לפי האזור", showHidden: "להציג גם אותן",
+    },
   },
   pip: {
     name: "פיפ",
@@ -334,6 +358,7 @@ const he = {
     skills: { title: "מה המשרה מבקשת", plus: "יתרון", key: "יש לך, לפי הפרופיל" },
     applied: { done: "הגשת למשרה הזאת", on: "הגשת למשרה הזאת ב-{date}", draft: "יש לך טיוטת הגשה למשרה הזאת", see: "להגשות שלי" },
     rawNote: "פיפ עוד לא סידר את הטקסט, אז הוא מופיע כמו שהוא בדף, עם מה שמסביב.", rawMore: "להמשך הקריאה",
+    closedNote: "המשרה נסגרה באתר שלה. מה שמופיע כאן הוא מה שנשמר ממנה לפני כן.",
     notRead: {
       title: "פיפ לא הצליח לקרוא את דף המשרה", closed: "נראה שהמשרה כבר לא פתוחה", robots: "האתר לא מרשה לקרוא את הדף הזה.",
       http: "האתר לא פתח את הדף (שגיאה {code}).", empty: "בדף כמעט אין טקסט.", open: "לפתוח את המשרה באתר", again: "לנסות שוב",
@@ -623,7 +648,7 @@ const he = {
       connections: "החשבונות שאני עובד דרכם. סיסמאות ומפתחות נשמרים במחשב הזה, ולא מוצגים כאן שוב.",
       general: "השם, התצוגה, ומה מופיע בדף הבית.",
     },
-    displayNote: "משתנה מיד, בלי לשמור.", uiLanguage: "שפה", uiTheme: "מצב תצוגה",
+    displayNote: "משתנה מיד, בלי לשמור.", uiLanguage: "שפה", uiTheme: "מצב תצוגה", uiLook: "עיצוב", lookCute: "חמוד", lookSerious: "רציני", lookNote: "חמוד: פיפ השועל ויער בפיקסלים. רציני: נייר, קווים דקים ובלי שועל. הרציני עוד בבנייה, ובינתיים רק דף הבית סודר בו מחדש.",
     themeLight: "בהיר", themeDark: "כהה", themeSystem: "לפי המחשב",
     markets: "איפה לחפש", marketsFull: "יש כבר {n} שווקים, וזה המקסימום. כדי להוסיף אחר, אפשר להסיר אחד.", noMarket: "עוד לא נבחרה מדינה.",
     country: "בחירת מדינה", city: "עיר באנגלית, לא חובה", addRemote: "הוספת עבודה מרחוק", remoteMarket: "מרחוק מכל מקום",
@@ -804,6 +829,28 @@ const en: Dict = {
     advanced: "Advanced", rules: "CV rules", tools: "All tools", files: "Files", portfolio: "Portfolio", companies: "Companies", more: "More", waiting: "{n} waiting for you",
     dark: "Dark mode", light: "Light mode", language: "Language", main: "Main navigation", welcome: "Getting started",
     job: "Job", cv: "CV", letter: "Cover letter",
+  },
+  footer: { search: "Search", work: "Working with Pip", yours: "Yours" },
+  serious: {
+    nextLabel: "Next step", footLine: "Job search, all in one place.", footPages: "The site's pages",
+    open: "Open", journey: "The way so far",
+    freshLabel: "New jobs", freshTitle: "{n} new jobs waiting for you", freshNone: "No new jobs right now", freshMeta: "Sorted by how well they fit, the best first.",
+    waitLabel: "Waiting for you", waitOne: "One conversation is waiting for your answer", waitMany: "{n} conversations are waiting for your answer", waitNone: "No conversation is waiting for you", waitNoneMeta: "A new conversation with Pip can be started.",
+    noReplyLabel: "Awaiting a reply", noReplyOne: "One application has had no reply for two weeks", noReplyMany: "{n} applications have had no reply for two weeks or more", noReplyMeta: "A short reminder can be sent.",
+    savedLabel: "Saved for later", savedOne: "One saved job hasn't been applied to yet", savedMany: "{n} saved jobs haven't been applied to yet",
+    lastLabel: "Last conversation", lastMeta: "It can go on from where it stopped.",
+    bestLabel: "Fit {n}", bestNoneLabel: "Fit", bestNone: "No scored job yet", bestNoneMeta: "After the first search, I'll sort them by what's worth checking first.",
+    appsLabel: "Applications", appsMeta: "applications sent. {interview} reached an interview, {offer} job offers.",
+    jobs: {
+      text: "A quick search on every site, with no AI allowance used. The results stay here until the next search, even when you move to another page.",
+      smartGo: "Smart search", smartMany: "{n} roles on every site, in the background and in a conversation of its own. It takes from your {ai} allowance, so it asks first.",
+      smartOne: "Your role on every site, in the background and in a conversation of its own. It takes from your {ai} allowance, so it asks first.",
+      hint: "A role, a technology or a company", go: "Search", myRoles: "Your roles", fewerRoles: "Fewer",
+      where: "Where", market: "Market", searching: "Searching every site for {q}…", for: "For {q}",
+      none: "No jobs here. Try other words, a longer period or more areas.",
+      endAll: "That's every job this search found.", endNone: "This search found no jobs.", inList: "jobs in the list",
+      hiddenByArea: "hidden by area", showHidden: "Show them too",
+    },
   },
   pip: {
     name: "Pip",
@@ -1098,6 +1145,7 @@ const en: Dict = {
     skills: { title: "What the job asks for", plus: "advantage", key: "You have it, by your profile" },
     applied: { done: "You applied to this job", on: "You applied to this job on {date}", draft: "You have a draft application for this job", see: "My applications" },
     rawNote: "Pip hasn't tidied the text yet, so it shows as the page has it, with what's around it.", rawMore: "Read more",
+    closedNote: "This job has closed on its site. What shows here is what was kept of it before.",
     notRead: {
       title: "Pip couldn't read the job's page", closed: "It looks like this job is closed", robots: "The site doesn't allow reading this page.",
       http: "The site didn't open the page (error {code}).", empty: "The page has almost no text.", open: "Open the job on its site", again: "Try again",
@@ -1373,7 +1421,7 @@ const en: Dict = {
       connections: "The accounts I work through. Passwords and keys are stored on this computer and never shown here again.",
       general: "Your name, the display, and what the home page shows.",
     },
-    displayNote: "Changes at once, no need to save.", uiLanguage: "Language", uiTheme: "Theme",
+    displayNote: "Changes at once, no need to save.", uiLanguage: "Language", uiTheme: "Theme", uiLook: "Design", lookCute: "Cute", lookSerious: "Serious", lookNote: "Cute: Pip the fox and a pixel forest. Serious: paper, thin lines and no fox. The serious one is still being built; so far only the home page is laid out anew in it.",
     themeLight: "Light", themeDark: "Dark", themeSystem: "Same as the computer",
     markets: "Where to search", marketsFull: "That's {n} markets, the most there can be. Remove one to add another.", noMarket: "No country chosen yet.",
     country: "Choose a country", city: "City in English, optional", addRemote: "Add remote work", remoteMarket: "Remote from anywhere",
@@ -1514,6 +1562,13 @@ const en: Dict = {
   },
 };
 
+// The serious design's redone pages keep their words in files of their own (serious-text.ts), put in here as
+// serious.<page>.
+for (const [page, text] of Object.entries(PAGE_TEXT)) {
+  (he.serious as Record<string, any>)[page] = text.he;
+  (en.serious as Record<string, any>)[page] = text.en;
+}
+
 export const DICTS = { he, en };
 export type Lang = keyof typeof DICTS;
 
@@ -1521,6 +1576,174 @@ export type Lang = keyof typeof DICTS;
 export const AREA_NAMES_EN: Record<string, string> = {
   "שרון": "Sharon", "מרכז וגוש דן": "Center and Gush Dan", "צפון וחיפה": "North and Haifa", "מודיעין": "Modi'in", "ירושלים": "Jerusalem", "דרום": "South",
 };
+
+// Pip's name in a text, for the serious design, as Navira: on its own, or after a Hebrew letter joined to it (ב, ל,
+// מ, ש, ו, כ, ה), with a hyphen, as "ל-Navira". A list of texts has each of its texts done.
+const PIP_HE = /(^|[^\u0590-\u05FF])([ובכלמשה]{0,3})פיפ(?![\u0590-\u05FF])/g;
+export function unPip(text: any): any {
+  if (Array.isArray(text)) return text.map(unPip);
+  if (typeof text !== "string") return text;
+  // There is no character in that design (Sean 2026-11-26: "אין פה דמות"), so nobody says who he is: a greeting keeps
+  // only its hello, and the introduction's title welcomes to the site.
+  const plain = text
+    .replace(/,\s*אני פיפ\./g, ".").replace(/, I'm Pip\./g, ".")
+    .replace(/^נעים מאוד, אני פיפ$/, "ברוכים הבאים ל-Navira").replace(/^Hi, I'm Pip$/, "Welcome to Navira");
+  return plain.replace(PIP_HE, (_: string, before: string, joined: string) => `${before}${joined}${joined ? "-" : ""}Navira`).replace(/\bPip\b/g, "Navira");
+}
+
+// The serious design's own Hebrew, where a text speaks as Pip (I, me, we, his lines): there is no one there
+// (Sean 2026-11-26: "אין פה פאקינג מישהו"), so each says the same with no one speaking. By the key's whole path; an
+// item of a list by its place in it (pip.hello.0).
+const SERIOUS_HE: Record<string, string> = {
+  "login.sub": "חיפוש עבודה, מסודר במקום אחד.",
+  "login.say.least": "לפחות {n} תווים.",
+  "login.say.good": "סיסמה חזקה.",
+  "login.pc.text": "פותחים את התוכנה מקיצור הדרך שבשולחן העבודה. בלי חשבון במחשב היא מתחילה בהיכרות, ועם חשבון בהתחברות.",
+  "serious.waitNoneMeta": "אפשר לפתוח שיחה חדשה.",
+  "jobs.areas.listed": "רק האזורים שנבחרו",
+  // A conversation's steps as what is being done, not as someone doing it (Sean 2026-11-27: no one speaks here).
+  "chat.tools.Read": "קריאה: {target}", "chat.tools.Write": "כתיבה: {target}", "chat.tools.Edit": "עריכה: {target}",
+  "chat.tools.Glob": "חיפוש: {target}", "chat.tools.Grep": "חיפוש: {target}", "chat.tools.WebSearch": "חיפוש ברשת: {target}",
+  "chat.tools.WebFetch": "פתיחה: {target}", "chat.tools.Agent": "עבודה מקבילה: {target}", "chat.tools.Task": "עבודה מקבילה: {target}",
+  "chat.tools.Skill": "טעינה: {target}", "chat.tools.TodoWrite": "עדכון רשימת המשימות", "chat.tools.AskUserQuestion": "שאלה אליך",
+  "chat.tools.RankJob": "פתיחה ודירוג: {target}", "chat.tools.ReadJob": "קריאת המשרה: {target}", "chat.tools.SearchRole": "חיפוש: {target}",
+  "chat.tools.FitCheck": "בדיקת התאמה למשרות {target}", "chat.tools.SaveJobs": "שמירת {target} משרות ברשימה",
+  "chat.tools.ReadPortal": "קריאת המשרות של {target}", "chat.tools.ReadChannel": "קריאת ערוץ הטלגרם {target}",
+  "chat.tools.FetchPosting": "פתיחת המשרה", "chat.tools.EvaluateFit": "בדיקה כמה המשרה מתאימה", "chat.tools.DraftCv": "כתיבת קורות חיים",
+  "chat.tools.ReviewCv": "בדיקת כל עובדה מול הפרופיל", "chat.tools.BuildCv": "בניית קובץ PDF ובדיקת הכללים", "chat.tools.SaveApplication": "שמירת ההגשה",
+  "chat.tools.AddKeywords": "הוספת מילות מפתח שחסרות", "chat.tools.WolfPack": "להקת הזאבים מנסה לדחות את קורות החיים",
+  "chat.tools.FixPackReasons": "תיקון כל מה שהזאבים מצאו", "chat.tools.GateAgain": "קריאה חוזרת של הסינון האוטומטי",
+  "serious.bestNoneMeta": "אחרי החיפוש הראשון הן יסודרו לפי מה ששווה לבדוק קודם.",
+  "pip.updated": "עודכן.",
+  "pip.workDone": "החיפוש החכם הסתיים.\nהמשרות שנמצאו מחכות בשמורות.",
+  "pip.rankDone": "הדירוג הסתיים.\nהכי מתאימות עכשיו למעלה.",
+  "pip.running": "בעבודה. אפשר להמשיך בינתיים, ותופיע הודעה כשזה יסתיים.",
+  "pip.views.saved": "המשרות ששמרת, ואלה שנמצאו בשבילך.",
+  "pip.views.chat": "כאן העבודה נעשית. כשנדרש אישור, השיחה נעצרת ומחכה לך.",
+  "pip.views.profile": "כל המידע עליך. מה שלא כתוב כאן לא ייכנס למסמכים.",
+  "pip.views.rules": "החוקים לכל קורות חיים. מה שעובר עליהם לא יוצא החוצה.",
+  "pip.views.tools": "כל הכלים. כל כלי פותח שיחה חדשה.",
+  "pip.views.files": "ההוראות שהמערכת עובדת לפיהן, למי שרוצה לשנות לעומק. לא חייבים לגעת בזה.",
+  "pip.views.cv": "משנים טקסט ולוחצים על שמירה ובנייה, והמסמך נבדק מול הכללים.",
+  "pip.views.letter": "משנים טקסט ובונים. את המכתב כדאי לקרוא שוב, כי כאן הכללים לא נבדקים.",
+  "pip.views.apps": "כל מה שהוכן נמצא כאן. שלחת משהו? משנים את הסטטוס בטבלה.",
+  "pip.hello.0": "היי!",
+  "pip.hello.3": "משהו לא ברור? אפשר לשאול בשיחה.",
+  "pip.status.applied.0": "נשלח! עכשיו נשאר רק לחכות.\nאם יעבור הרבה זמן, תופיע תזכורת.",
+  "pip.status.applied.3": "יצא! עוד צעד קדימה.\nהסטטוס נשמר במעקב.",
+  "pip.status.interview.2": "וואו, ראיון!\nזה הגיע.",
+  "pip.status.interview.3": "יש ראיון!\nזה רגע מרגש.",
+  "pip.status.offer.1": "יש הצעת עבודה!\nמגיע לך.",
+  "pip.status.hired.2": "עבודה חדשה!\nמזל טוב.",
+  "pip.status.rejected.2": "אוף.\nממשיכים הלאה.",
+  "pip.noted": "נרשם. מעכשיו העבודה תהיה לפי זה.",
+  "home.hi": "היי {name}.",
+  "home.hiNoName": "היי.",
+  "home.intro": "כל הדרך עד העבודה הבאה.",
+  "home.noJobs": "עוד אין כאן משרות. אחרי החיפוש הראשון הן יסודרו לפי מה ששווה לבדוק קודם.",
+  "home.stages.offerTodo": "המטרה",
+  "welcome.hello.title": "ברוכים הבאים ל-Navira",
+  "welcome.ai.text": "העבודה נעשית דרך החשבון שלך ב-Claude או ב-ChatGPT. מספיק אחד, ושניים נותנים גיבוי כשנגמרת המכסה.",
+  "welcome.cv.text": "מהם נבנה הפרופיל: ההשכלה, הניסיון והכישורים. מספיק קובץ אחד, אבל כל קובץ נוסף משפר את הפרופיל. מה שלא יהיה כתוב בפרופיל, לא ייכנס לשום מסמך.",
+  "welcome.cv.stuck": "השיחה נעצרה לפני שהפרופיל נשמר. אפשר לכתוב בה כדי להמשיך.",
+  "welcome.cv.reading": "הקבצים בקריאה",
+  "welcome.cv.waiting": "השיחה מחכה לך כאן",
+  "welcome.cv.talk.interview": "כמה שאלות, ומהתשובות נבנה הפרופיל. מה שלא יהיה בתשובות, לא ייכנס לשום מסמך.",
+  "welcome.cv.talk.reading": "הקבצים נקראים והפרופיל נבנה מהם. אם יחסר משהו, תופיע כאן שאלה.",
+  "welcome.cv.talk.other": "הפרופיל נבנה בשיחה הזאת.",
+  "welcome.cv.convo": "השיחה",
+  "welcome.mail.text": "כל יום יש חיפוש ודירוג, ולמשרות הכי מתאימות מוכנים קורות חיים שנשלחים אליך למייל.",
+  "welcome.download.text": "התוכנה עובדת מהמחשב שלך, ושם נשמרים קורות החיים והמשרות.",
+  "welcome.download.steps.link": "החיבור נעשה לבד",
+  "welcome.download.onWhy": "התוכנה פועלת במחשב הזה",
+  "offline.title": "התוכנה לא פועלת במחשב",
+  "offline.text": "כדי להמשיך, פותחים את התוכנה במחשב.",
+  "offline.updating.title": "התוכנה מתעדכנת",
+  "offline.updating.text": "גרסה חדשה נכנסת עכשיו למחשב, וזה לוקח רק כמה רגעים.",
+  "offline.none": "התוכנה עוד לא במחשב?",
+  "next.waitingText": "השיחה נעצרה באמצע, כי ההחלטה הזו שלך. היא תמשיך מיד אחרי התשובה.",
+  "next.profileText": "הפרופיל נבנה מקורות החיים או מראיון קצר.",
+  "next.marketsText": "מדינות, אזורים וסוג העבודה קובעים אילו משרות יופיעו.",
+  "next.interviewText": "כדאי להתכונן ולעשות ראיון תרגול, עם שאלות כמו בראיון אמיתי.",
+  "next.draftedText": "כבר שלחת? אפשר לסמן את זה בטבלה, כדי שהמעקב יהיה מעודכן.",
+  "jobs.rankRunning": "הדירוג רץ עכשיו…",
+  "jobs.tabLoot": "המשרות שנאספו",
+  "jobs.foundEmptyTitle": "עוד לא נמצאו משרות",
+  "jobs.smartRunningTitle": "החיפוש רץ עכשיו…",
+  "jobs.flags.unreachable": "לא נפתחה, יהיה ניסיון נוסף",
+  "jobs.hint": "מוכן לחפש משרות…",
+  "jobs.end": "אלה כל המשרות.",
+  "jobs.endNone": "לא נמצאו כאן משרות.",
+  "loot.filter": "המשרות שנאספו",
+  "job.outdated": "התוכנה במחשב עוד לא מכירה דפי משרות. אחרי הפעלה מחדש היא תכיר. בינתיים אפשר לפתוח את המשרה באתר.",
+  "job.reading.page": "דף המשרה נפתח…",
+  "job.reading.ai": "המשרה נקראת ונבדקת מול הפרופיל שלך…",
+  "job.rawNote": "הטקסט עוד לא סודר, אז הוא מופיע כמו שהוא בדף, עם מה שמסביב.",
+  "job.notRead.title": "דף המשרה לא נקרא",
+  "card.hint.pip": "הכללים",
+  "chat.hello.night.2": "ינשופי לילה?",
+  "chat.theme.names.christmas": "סנטה",
+  "chat.access.askNote": "לפני כל פעולה רגישה תופיע בקשת אישור.",
+  "chat.temporary.note": "השיחה לא נשמרת בשום מקום ונמחקת כשיוצאים ממנה. קבצים שנכתבים או משתנים בה, כמו קורות חיים, כן נשארים.",
+  "chat.unattendedStep": "הצעד הזה דולג: הוא צריך אישור, ואף אחד לא היה כאן לאשר אותו.",
+  "chat.permission": "נדרש אישור: {tool}",
+  "chat.resolved.expired": "פג תוקף, כי השרת הופעל מחדש. אפשר לבקש להמשיך.",
+  "chat.errors.apply_posting": "המשרה לא נפתחה: {detail}. אפשר להדביק כאן את הטקסט שלה, והעבודה תמשיך ממנו.",
+  "chat.errors.apply_no_name": "לא נמצאו במשרה שם חברה ותפקיד באותיות לטיניות.",
+  "chat.errors.login_expired": "החיבור ל-{name} פג, ולכן השיחה לא התחילה. צריך להתחבר שוב.",
+  "chat.errors.no_agent": "{name} לא מחובר כאן, ולכן השיחה לא התחילה. צריך להתחבר אליו עם החשבון.",
+  "chat.errors.agent_ready": "{name} מחובר עכשיו. השיחה מתחילה מההתחלה, ואם היא לא מתחילה תוך רגע, אפשר לכתוב כאן.",
+  "chat.loginOpened": "נפתח חלון התחברות במחשב. אחרי שמסיימים בו, אפשר לכתוב כאן והשיחה תתחיל מההתחלה.",
+  "voice.unsupported": "הקלטה לא נתמכת בדפדפן הזה.\nב-Chrome או ב-Edge זה עובד.",
+  "voice.micDenied": "אין גישה למיקרופון.\nאפשר לאשר בסמל שליד הכתובת.",
+  "voice.noMic": "לא נמצא מיקרופון.",
+  "tools.sub": "כל הכלים. כל כלי פותח שיחה וצורך מכסת Claude, חלקם הרבה.",
+  "portfolio.empty": "המערכת עוברת על GitHub ועל התיקיות שבוחרים, בוחרת את הפרויקטים ששווה להראות, וכותבת לכל אחד עמוד עם תמונות וסרטון.",
+  "portfolio.building": "תיק העבודות בבנייה…",
+  "portfolio.waiting": "השיחה מחכה לתשובה שלך",
+  "files.sub": "כל מה שקובע איך המערכת עובדת. שינוי כאן חל על שיחות חדשות, ולא צורך מכסת Claude.",
+  "files.readOnly": "הקובץ הזה קובע מה המערכת רשאית לעשות, ולכן הוא לקריאה בלבד כאן. אפשר לשנות אותו בשיחה, עם אישור שלך.",
+  "portals.sub": "כל המקומות שבמעקב. מהם מגיעות המשרות שמופיעות כאן ונשלחות במייל.",
+  "portals.summary": "חיפוש ב-{search} אתרים, קריאת המשרות של {read} מעסיקים, וחיפוש דרך הרשת ב-{web} מקומות.",
+  "portals.boardsNote": "בכל אחד מהם מחפשים כל תפקיד שבחרת, באנגלית ובעברית. את מי שמסומן \"דרך חיפוש ברשת\" מחפשים בריצה היומית, כי אי אפשר לקרוא אותו ישירות.",
+  "portals.platformsNote": "הרבה חברות מפרסמות בהן את המשרות שלהן, גם חברות שאינן ברשימה. בריצה היומית מחפשים בהן כל תפקיד שבחרת, כך שגם המשרות שלהן מגיעות אליך.",
+  "portals.employersNote": "חברות הייטק כמו Nvidia, Google ו-Matrix, וגם קופות חולים, בתי חולים, ביטוח, בנקים וממשלה, שיש בהם משרות דאטה ופיתוח שכמעט אף אחד לא מגיש אליהן. רשימת המשרות של כל אחד נקראת ונבדקת מול התפקידים שלך.",
+  "portals.lowTechIsOff": "מעסיקים מחוץ להייטק כבויים, אז רוב הרשימה הזאת לא נקראת.",
+  "portals.communityNote": "קבוצות וואטסאפ אפשר רק לפתוח מכאן. בריצה היומית מחפשים דרך הרשת פוסטים פומביים בלינקדאין ובפייסבוק, וקוראים את הפוסטים החדשים בערוצי הטלגרם הפומביים.",
+  "portals.mineNote": "אתר קריירה של חברה ייקרא כמו של מעסיק. קבוצת פייסבוק או כל קישור אחר יופיעו כאן לפתיחה.",
+  "portals.failed": "{when}: הקריאה נכשלה",
+  "settings.intro.daily": "כל יום יש חיפוש משרות, ציון אוטומטי לכל אחת בלי AI, וקורות חיים למובילות, שנשלחים אליך. שום דבר לא נשלח למעסיק.",
+  "settings.intro.connections": "החשבונות שהעבודה נעשית דרכם. סיסמאות ומפתחות נשמרים במחשב הזה, ולא מוצגים כאן שוב.",
+  "settings.lookNote": "חמוד: יער בפיקסלים. רציני: נייר וקווים דקים. הרציני עוד בבנייה, ובינתיים רק דף הבית סודר בו מחדש.",
+  "settings.rolesNote": "לוחצים כדי לבחור. מה שבוחרים מופיע ככפתורים בחיפוש, והחיפוש החכם מחפש בדיוק אותם.",
+  "settings.fieldsHint": "באנגלית, כי ככה הם נקראים.",
+  "settings.industriesNote": "באילו תעשיות לחפש. בלי בחירה, החיפוש בכולן.",
+  "settings.toPortals": "כל המקומות שבמעקב",
+  "settings.alertDesktopFailed": "ההתראה במחשב לא הוצגה.",
+  "settings.accountNote": "המייל נשלח דרך Gmail עם {link}, לא הסיסמה הרגילה. היא נשמרת במחשב הזה מחוץ לפרויקט, ואף שיחה לא ניגשת אליה.",
+  "settings.telegram.steps.3.text": "לפתוח את הבוט החדש וללחוץ Start. החיבור אליו נעשה לבד.",
+  "errors.ai_key_unreachable": "אין חיבור לספק כדי לבדוק את המפתח. כדאי לבדוק את החיבור ולנסות שוב.",
+  "errors.changed_since_opened": "הקובץ השתנה מאז שפתחת אותו, למשל בשיחה. כדאי להעתיק את השינויים שלך, לטעון את המסך מחדש ולנסות שוב.",
+  "errors.remote_unreachable": "אין חיבור לאתר. כדאי לבדוק את הכתובת ואת החיבור לאינטרנט.",
+  "errors.account_busy": "יש עבודה באמצע עכשיו. אפשר להחליף חשבון כשהיא תסתיים.",
+  "errors.account_offline": "המחשבים של החשבון הזה כבויים עכשיו. צריך שאחד מהם יהיה דלוק, עם התוכנה פתוחה בו.",
+};
+function overSerious(key: string, value: any, params: Record<string, string | number>, top: boolean): any {
+  if (typeof value === "string") {
+    const own = SERIOUS_HE[key];
+    if (own === undefined) return value;
+    return top ? own.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`)) : own;
+  }
+  if (Array.isArray(value)) return value.map((item, i) => overSerious(`${key}.${i}`, item, params, false));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, overSerious(`${key}.${k}`, v, params, false)]));
+  return value;
+}
+// A text in the design on screen: in the serious one, its own Hebrew where it has one, and Navira for Pip.
+export function translateFor(look: string, lang: Lang, key: string, params: Record<string, string | number> = {}): any {
+  const value = translate(lang, key, params);
+  if (look !== "serious") return value;
+  return unPip(lang === "he" ? overSerious(key, value, params, true) : value);
+}
 
 export function translate(lang: Lang, key: string, params: Record<string, string | number> = {}): any {
   let value: any = DICTS[lang];

@@ -3,16 +3,28 @@
 // the window's edge, and no page shifts sideways as a bar comes or goes. It shows whenever the page is long enough to
 // scroll, clear of the page's top and bottom edges; it can be dragged, and a press above or below the thumb moves a
 // page. The browser's own is hidden (styles.css, main), and the page still scrolls by the wheel, the touchpad and the keys.
-import React, { useEffect, useRef } from "react";
+// In Navira it is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the page with a tick at the
+// start of each of its parts (marks: by default whatever the page marks with data-scroll-mark, as the saved jobs'
+// groups), the ticks named under the pointer, and while the thumb is held an ink label by it with the part one is in
+// (useScrollMarks in kit.tsx). A page with no parts shows the hairline and the thumb.
+import React, { useEffect, useRef, useState } from "react";
+import { markAt, markOf, RulerTicks, useScrollMarks } from "./kit";
 
 // The thumb is never shorter than this, so a long page's is still easy to take.
 const MIN_THUMB = 36;
 // The room kept between the bar's track and the page's top and bottom edges.
 const INSET = 8;
 
-export function FloatBar({ scroller }: { scroller: React.RefObject<HTMLElement | null> }) {
+export function FloatBar({ scroller, marks: markSelector = "[data-scroll-mark]" }: { scroller: React.RefObject<HTMLElement | null>; marks?: string }) {
   const lane = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
+  const marks = useScrollMarks(scroller, markSelector);
+  // The track's length, for the ticks' names, and the part one is in: set only when they change, so scrolling
+  // renders nothing.
+  const [track, setTrack] = useState(0);
+  const [here, setHere] = useState(-1);
+  const now = useRef({ marks, track: 0, here: -1, measure: () => {} });
+  now.current.marks = marks;
 
   useEffect(() => {
     const main = scroller.current;
@@ -29,15 +41,19 @@ export function FloatBar({ scroller }: { scroller: React.RefObject<HTMLElement |
       if (room <= 1) { delete bar.dataset.room; return; }
       bar.dataset.room = "";
       const rtl = getComputedStyle(main).direction === "rtl";
-      const track = Math.max(MIN_THUMB, main.clientHeight - 2 * INSET);
+      const length = Math.max(MIN_THUMB, main.clientHeight - 2 * INSET);
       bar.style.top = `${box.top + INSET}px`;
-      bar.style.height = `${track}px`;
+      bar.style.height = `${length}px`;
       bar.style.left = `${rtl ? box.left : box.right - bar.offsetWidth}px`;
-      const size = Math.min(track, Math.max(MIN_THUMB, (track * main.clientHeight) / main.scrollHeight));
+      const size = Math.min(length, Math.max(MIN_THUMB, (length * main.clientHeight) / main.scrollHeight));
       knob.style.height = `${size}px`;
-      knob.style.transform = `translateY(${(main.scrollTop / room) * (track - size)}px)`;
+      knob.style.transform = `translateY(${(main.scrollTop / room) * (length - size)}px)`;
+      const at = markAt(now.current.marks, main.scrollTop, main.clientHeight);
+      if (at !== now.current.here) { now.current.here = at; setHere(at); }
+      if (Math.abs(length - now.current.track) > 1) { now.current.track = length; setTrack(length); }
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    now.current.measure = later;
     // Measured again as the window or the page's content changes size, each screen's own root watched as it comes.
     const sizes = new ResizeObserver(later);
     const watch = () => {
@@ -59,6 +75,8 @@ export function FloatBar({ scroller }: { scroller: React.RefObject<HTMLElement |
       window.removeEventListener("resize", later);
     };
   }, [scroller]);
+  // The marks read anew: the part one is in looked up again.
+  useEffect(() => { now.current.measure(); }, [marks]);
 
   // Dragged, the page follows the thumb, as far as the thumb's track is to the page's.
   const drag = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -87,14 +105,18 @@ export function FloatBar({ scroller }: { scroller: React.RefObject<HTMLElement |
   const page = (e: React.PointerEvent<HTMLDivElement>) => {
     const main = scroller.current;
     const knob = thumb.current;
-    if (!main || !knob || e.target !== e.currentTarget || e.button !== 0) return;
+    if (!main || !knob || (e.target as HTMLElement).closest(".float-thumb") || e.button !== 0) return;
     const down = e.clientY > knob.getBoundingClientRect().top;
     main.scrollBy({ top: (down ? 1 : -1) * main.clientHeight * 0.9, behavior: "smooth" });
   };
 
+  const mark = here >= 0 ? marks.tops[here] : null;
   return (
     <div ref={lane} className="float-bar" aria-hidden="true" onPointerDown={page}>
-      <div ref={thumb} className="float-thumb" onPointerDown={drag} />
+      <RulerTicks marks={marks} track={track} className="float-tick" />
+      <div ref={thumb} className="float-thumb" onPointerDown={drag}>
+        {mark && <span className="float-say"><bdi>{mark.label}</bdi><small>{markOf(here + 1, marks.tops.length)}</small></span>}
+      </div>
     </div>
   );
 }

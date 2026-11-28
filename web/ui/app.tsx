@@ -1,6 +1,8 @@
-// The frame: shared state, language, theme, the sidebar, Pip's notices, and which screen shows.
+// The frame: shared state, language, theme and design, the sidebar (or the serious design's header and footer), Pip's
+// notices, and which screen shows.
 import React, { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { translate, type Lang } from "./i18n";
+import { flushSync } from "react-dom";
+import { translate, translateFor, type Lang } from "./i18n";
 import { AiNewChat, api, copyText, desktopSystem, errorText, goTo, Icon, isComputer, macCommand, ROUTED, type ApiError } from "./kit";
 import { AccountDialog } from "./accounts";
 import { FloatBar } from "./floatbar";
@@ -9,6 +11,11 @@ import { Apps } from "./views/apps";
 import { Chat } from "./views/chat";
 import { Editor, Files, Rules, Tools } from "./views/docs";
 import { Home, Sprite } from "./views/home";
+import { HomeSerious } from "./views/home-serious";
+import { PageSkeleton } from "./views/skeleton-serious";
+import { pageIn } from "./build-in";
+import { plainUrl } from "./jobid";
+import { shortTitle } from "./job-title";
 import { Login, type SiteInfo } from "./login";
 import { JobPage } from "./views/job";
 import { Jobs, SavedJobs } from "./views/jobs";
@@ -54,6 +61,9 @@ export type AppState = {
 type News = { text: string; mood: Mood } | null;
 // Pip updating himself (App): announced and away, back and updated, or neither.
 type Update = "" | "updating" | "updated";
+// The site's two designs (Sean 2026-11-25): the cute one with Pip the fox and the pixel forest, and the serious one,
+// paper and thin rules with no fox (public/serious.css).
+export type Look = "cute" | "serious";
 type Ctx = {
   s: AppState; loaded: boolean; refresh: () => Promise<void>;
   // Whether the page is on screen: the loading screen gone and the state in.
@@ -61,6 +71,8 @@ type Ctx = {
   lang: Lang; setLang: (l: Lang) => void; t: (key: string, params?: Record<string, string | number>) => any; err: (e: unknown) => string;
   // theme is "light", "dark", or "" to follow the computer.
   dark: boolean; toggleTheme: () => void; theme: string; setTheme: (mode: string) => void;
+  // Which of the two designs shows (public/serious.css), kept in this browser.
+  look: Look; setLook: (look: Look) => void;
   view: string; arg?: string;
   say: (text: string, mood?: Mood, ms?: number) => void; news: News; update: Update;
   // access is how much the conversation may do without asking (policy.ts); left out, it asks. files are the ids
@@ -120,19 +132,34 @@ export function commandWords(text: string, t: Ctx["t"]) {
   return `${t(`tools.commands.${m[1]}`)[0]}${rest ? `: ${rest}` : ""}`;
 }
 
+// The jobs the pages know (the found and the saved ones), by their address, so a conversation about one (an
+// application by its link) is named by the job rather than its site (Sean 2026-11-27). Kept as the state comes.
+const JOBS_BY_URL = new Map<string, { title: string; company: string; location?: string }>();
+let jobsSeen: unknown[] = [];
+function rememberJobs(...lists: { url?: string; title?: string; company?: string; location?: string }[][]) {
+  if (lists.length === jobsSeen.length && lists.every((l, i) => l === jobsSeen[i])) return;
+  jobsSeen = lists;
+  JOBS_BY_URL.clear();
+  for (const list of lists) for (const j of list ?? []) if (j?.url && j.title) JOBS_BY_URL.set(plainUrl(j.url), { title: j.title, company: j.company ?? "", location: j.location });
+}
+// A job's address as its role and company, when the pages know it; else its site.
+function jobOrSite(url: string) {
+  const job = JOBS_BY_URL.get(plainUrl(url));
+  if (job) return [shortTitle(job.title, job), job.company].filter(Boolean).join(", ");
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
 // Shows "/apply https://site/..." as a readable conversation name, and a link alone (an application, until it is
-// named by its role and company) by its site. Options ("--section search") are left out.
+// named by its role and company) by the job when it is known, else by its site. Options ("--section search") are
+// left out.
 export function friendlyTitle(title: string, t: Ctx["t"]) {
-  if (/^https?:\/\/\S+$/.test(title)) {
-    try { return `${t("tools.commands.apply")[0]}: ${new URL(title).hostname.replace(/^www\./, "")}`; } catch { return title; }
-  }
+  if (/^https?:\/\/\S+$/.test(title)) return `${t("tools.commands.apply")[0]}: ${jobOrSite(title)}`;
   const [cmd, ...rest] = title.split(" ");
   const id = cmd.startsWith("/") ? cmd.slice(1) : "";
   const known = COMMANDS.some((g) => g.items.some((c) => c.id === id));
   if (!known) return title;
   const arg = rest.filter((w) => !w.startsWith("--")).join(" ");
-  let detail = arg;
-  try { if (/^https?:\/\//.test(arg)) detail = new URL(arg).hostname.replace(/^www\./, ""); } catch { /* keep the text */ }
+  const detail = /^https?:\/\//.test(arg) ? jobOrSite(arg) : arg;
   const name = t(`tools.commands.${id}`)[0];
   return detail ? `${name}: ${detail}` : name;
 }
@@ -181,6 +208,123 @@ function Sidebar() {
   );
 }
 
+// The serious design's header (public/serious.css), across the top in place of the sidebar: the name at the start,
+// and at the end the pages as words, More after those the width has room for, a new conversation and the account. The
+// whole list is in the row and again in More's menu, and the stylesheet shows each page in one of them by the
+// window's width; on a phone all of them are in the menu, behind two lines. The page you are on is marked in green as
+// with a highlighter; More keeps its ring round it while its menu is open.
+// Under the pointer a page's word is ringed by hand, the ring drawing itself round it and going back as the pointer
+// leaves (Sean 2026-11-26, as the reference rings its menu's words): it starts in the middle of the bottom, goes round
+// the word, and at its end runs on past where it began, out as a loose stroke below; it is the end that is careless,
+// as a hand drawing it would be. As wide and tall as the word, with room round it.
+const HAND_RING = "M90 54 C66 56 40 58 22 58 C8 58 -1 53 1 45 C4 32 38 6 100 1 C140 -1 180 12 182 27 C183 37 168 44 150 49 C118 57 74 66 36 72";
+const HandRing = () => <svg className="s-ring" viewBox="0 0 182 72" preserveAspectRatio="none" aria-hidden="true"><path d={HAND_RING} pathLength={1} /></svg>;
+// The page you are on is marked as with a green highlighter (Sean 2026-11-26, his pick of six): one thick stroke
+// with round ends over the lower half of its word, rising a little. Every word has one; the stylesheet sweeps the
+// current page's in and the one left behind out.
+const HAND_MARK = "M5 13 C35 11.5 65 10 95 8";
+const HandMark = () => <svg className="s-hl" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d={HAND_MARK} /></svg>;
+// The serious design's name, Navira (Sean 2026-11-26, his pick after many): a flower of eight leaves like a compass
+// rose, the four main ways long and the four between short, all in ink, beside the name in Libre Baskerville drawn
+// as one path, so no font has to load for it. Under the pointer each leaf sways a little at its own pace, as the
+// reference's logo moves under the pointer (serious.css); when the pointer leaves it stops wherever it is, and
+// whatever the moment it is still the flower.
+const NAVIRA_WORD = "M694 10 219 -616H215V-189Q215 -123 222.0 -91.5Q229 -60 250.5 -50.0Q272 -40 314 -38V0H45V-38Q92 -40 115.5 -50.0Q139 -60 147.0 -90.0Q155 -120 155 -182V-588Q155 -645 148.0 -675.0Q141 -705 119.5 -717.5Q98 -730 55 -732V-770H253L690 -187H694V-581Q694 -647 687.0 -678.5Q680 -710 659.0 -720.5Q638 -731 595 -732V-770H864V-732Q817 -731 793.5 -720.5Q770 -710 762.0 -680.0Q754 -650 754 -588V10ZM1289.0 10Q1246.0 10 1224.0 -18.0Q1202.0 -46 1202.0 -97H1197.0Q1170.0 -48 1124.0 -19.5Q1078.0 9 1022.0 9Q981.0 9 951.0 -6.0Q921.0 -21 904.5 -47.5Q888.0 -74 888.0 -110Q888.0 -157 923.0 -196.5Q958.0 -236 1050.0 -276L1194.0 -339V-380Q1194.0 -443 1168.5 -472.5Q1143.0 -502 1088.0 -502Q1056.0 -502 1041.5 -489.0Q1027.0 -476 1014.0 -437Q1003.0 -409 992.5 -399.0Q982.0 -389 962.0 -389Q938.0 -389 925.0 -402.0Q912.0 -415 912.0 -439Q912.0 -487 963.0 -513.5Q1014.0 -540 1108.0 -540Q1209.0 -540 1250.5 -505.0Q1292.0 -470 1292.0 -384V-160Q1292.0 -98 1304.0 -72.0Q1316.0 -46 1342.0 -46Q1352.0 -46 1365.5 -50.5Q1379.0 -55 1386.0 -68L1400.0 -44Q1388.0 -21 1356.0 -5.5Q1324.0 10 1289.0 10ZM1067.0 -51Q1103.0 -51 1132.0 -73.5Q1161.0 -96 1177.5 -134.0Q1194.0 -172 1194.0 -217V-296Q1118.0 -267 1073.0 -239.0Q1028.0 -211 1008.5 -183.5Q989.0 -156 989.0 -127Q989.0 -93 1011.0 -72.0Q1033.0 -51 1067.0 -51ZM1632.0 11 1463.0 -406Q1447.0 -447 1434.5 -465.0Q1422.0 -483 1406.0 -488.5Q1390.0 -494 1364.0 -495V-530H1629.0V-495Q1603.0 -494 1588.0 -492.0Q1573.0 -490 1567.5 -483.0Q1562.0 -476 1562.0 -460Q1562.0 -444 1566.5 -428.5Q1571.0 -413 1576.0 -398L1682.0 -108H1686.0L1777.0 -323Q1798.0 -373 1807.0 -403.5Q1816.0 -434 1816.0 -456Q1816.0 -479 1804.0 -487.0Q1792.0 -495 1752.0 -495V-530H1951.0V-495Q1935.0 -495 1922.0 -487.0Q1909.0 -479 1899.0 -467Q1889.0 -453 1877.0 -426.0Q1865.0 -399 1855.0 -372.0Q1845.0 -345 1837.0 -328L1690.0 11ZM2177.0 -540V-159Q2177.0 -108 2184.0 -81.5Q2191.0 -55 2211.0 -46.0Q2231.0 -37 2270.0 -35V0H1983.0V-35Q2024.0 -37 2044.5 -46.5Q2065.0 -56 2072.0 -80.5Q2079.0 -105 2079.0 -152V-280Q2079.0 -338 2077.5 -376.0Q2076.0 -414 2072.0 -427Q2068.0 -450 2049.5 -458.5Q2031.0 -467 1981.0 -467V-502ZM2062.0 -743Q2062.0 -769 2080.0 -787.0Q2098.0 -805 2124.0 -805Q2150.0 -805 2168.0 -787.0Q2186.0 -769 2186.0 -743Q2186.0 -717 2168.0 -699.0Q2150.0 -681 2124.0 -681Q2098.0 -681 2080.0 -699.0Q2062.0 -717 2062.0 -743ZM2492.0 -193V-159Q2492.0 -104 2496.5 -78.5Q2501.0 -53 2518.5 -45.5Q2536.0 -38 2574.0 -35V0H2308.0V-35Q2347.0 -37 2365.0 -45.0Q2383.0 -53 2388.5 -77.5Q2394.0 -102 2394.0 -152V-269Q2394.0 -337 2392.0 -375.5Q2390.0 -414 2382.0 -431.0Q2374.0 -448 2356.0 -452.0Q2338.0 -456 2306.0 -456V-491L2481.0 -529L2495.0 -405H2499.0Q2526.0 -465 2574.0 -502.5Q2622.0 -540 2673.0 -540Q2705.0 -540 2723.5 -524.5Q2742.0 -509 2742.0 -483Q2742.0 -459 2727.0 -445.5Q2712.0 -432 2684.0 -432Q2663.0 -432 2650.0 -438.5Q2637.0 -445 2627.0 -451.0Q2617.0 -457 2605.0 -457Q2578.0 -457 2551.0 -422.5Q2524.0 -388 2509.0 -335Q2501.0 -307 2496.5 -270.0Q2492.0 -233 2492.0 -193ZM3171.0 10Q3128.0 10 3106.0 -18.0Q3084.0 -46 3084.0 -97H3079.0Q3052.0 -48 3006.0 -19.5Q2960.0 9 2904.0 9Q2863.0 9 2833.0 -6.0Q2803.0 -21 2786.5 -47.5Q2770.0 -74 2770.0 -110Q2770.0 -157 2805.0 -196.5Q2840.0 -236 2932.0 -276L3076.0 -339V-380Q3076.0 -443 3050.5 -472.5Q3025.0 -502 2970.0 -502Q2938.0 -502 2923.5 -489.0Q2909.0 -476 2896.0 -437Q2885.0 -409 2874.5 -399.0Q2864.0 -389 2844.0 -389Q2820.0 -389 2807.0 -402.0Q2794.0 -415 2794.0 -439Q2794.0 -487 2845.0 -513.5Q2896.0 -540 2990.0 -540Q3091.0 -540 3132.5 -505.0Q3174.0 -470 3174.0 -384V-160Q3174.0 -98 3186.0 -72.0Q3198.0 -46 3224.0 -46Q3234.0 -46 3247.5 -50.5Q3261.0 -55 3268.0 -68L3282.0 -44Q3270.0 -21 3238.0 -5.5Q3206.0 10 3171.0 10ZM2949.0 -51Q2985.0 -51 3014.0 -73.5Q3043.0 -96 3059.5 -134.0Q3076.0 -172 3076.0 -217V-296Q3000.0 -267 2955.0 -239.0Q2910.0 -211 2890.5 -183.5Q2871.0 -156 2871.0 -127Q2871.0 -93 2893.0 -72.0Q2915.0 -51 2949.0 -51Z";
+const NAVIRA_LEAF = "M0 0 C-6.5 -4 -7.5 -15 0 -24 C7.5 -15 6.5 -4 0 0 Z";
+// Each leaf: where its base is, which way it points, how long it is, and its own pace and start in the sway.
+const NAVIRA_LEAVES = [
+  [50.0, 44.0, 0, 1.25, 1.5, 0.0],
+  [54.2, 45.8, 45, 0.8, 1.87, -0.31],
+  [56.0, 50.0, 90, 1.25, 2.24, -0.62],
+  [54.2, 54.2, 135, 0.8, 1.51, -0.93],
+  [50.0, 56.0, 180, 1.25, 1.88, -1.24],
+  [45.8, 54.2, 225, 0.8, 2.25, -1.55],
+  [44.0, 50.0, 270, 1.25, 1.52, -1.86],
+  [45.8, 45.8, 315, 0.8, 1.89, -2.17],
+];
+function NaviraLogo({ label, beta }: { label: string; beta: string }) {
+  const [on, setOn] = useState(false);
+  return (
+    <a className={`s-logo ${on ? "on" : ""}`} href="/" aria-label={label} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} onFocus={() => setOn(true)} onBlur={() => setOn(false)}>
+      <svg className="s-logo-mark" viewBox="0 0 100 100" aria-hidden="true">
+        {NAVIRA_LEAVES.map(([x, y, angle, scale, pace, start]) => (
+          <g key={angle} transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
+            <path className="s-leaf" d={NAVIRA_LEAF} style={{ animationDuration: `${pace}s`, animationDelay: `${start}s` }} />
+          </g>
+        ))}
+      </svg>
+      <svg className="s-logo-word" viewBox="45 -805 3237 816" aria-hidden="true"><path d={NAVIRA_WORD} /></svg>
+      <span className="s-logo-tag">{beta}</span>
+    </a>
+  );
+}
+function Header() {
+  const { s, t, view } = useApp();
+  const current = view === "cv" || view === "letter" ? "files" : view;
+  const waiting = s.sessions.filter((x) => x.status === "waiting").length;
+  const link = ([id]: [string, string], i: number) => (
+    <a key={id} href={pagePath(id)} aria-current={current === id ? "page" : undefined} style={{ "--i": i } as React.CSSProperties}>
+      <span className="nav-label">{t(`nav.${id === "dash" ? "home" : id}`)}</span>
+      {id === "chat" && waiting > 0 && <span className="s-count" aria-label={t("nav.waiting", { n: waiting })}>{waiting}</span>}
+      <HandMark />
+      <HandRing />
+    </a>
+  );
+  return (
+    <header className="s-top">
+      <div className="s-top-row">
+        <NaviraLogo label="Navira" beta={t("brand.beta")} />
+        <nav className="s-nav" aria-label={t("nav.main")}>
+          {NAV.map(link)}
+          <PopMenu className="s-more" label={t("nav.more")} near menuClass="s-menu" face={<><span className="s-more-word">{t("nav.more")}</span><span className="s-burger" aria-hidden="true"><i /><i /></span><HandRing /></>}>
+            {NAV.map(link)}
+          </PopMenu>
+        </nav>
+        <div className="s-tools">
+          <a className="s-pill" href="/chat/new"><Icon name="plus" />{t("chat.new")}</a>
+          <AccountMenu compact />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// The pages that fill the window and scroll inside themselves, so the serious design's footer isn't under them.
+const FILLS = new Set(["chat", "cv", "letter"]);
+// Its footer's columns: a few of the pages under a heading each.
+const FOOTER: [string, string[]][] = [
+  ["search", ["dash", "jobs", "saved", "portals", "companies"]],
+  ["work", ["apps", "chat", "tools"]],
+  ["yours", ["profile", "rules", "files", "portfolio", "settings"]],
+];
+// The serious design's footer (Sean 2026-11-27, option ב of the boards, "השם בגדול"): on the deep green, which on the
+// home page runs on from the hills' front one, the pages in three short rows, each after its group's name in small
+// capitals; the line of what the site is and the copyright at the other side; and under them the name, Navira, as
+// wide as the page, tone on tone, brightening a little under the pointer, sinking into the window's foot like a
+// last hill.
+function Footer() {
+  const { t } = useApp();
+  return (
+    <footer className="s-foot">
+      <div className="s-foot-top">
+        <nav className="s-foot-groups" aria-label={t("serious.footPages")}>
+          {FOOTER.map(([name, pages]) => (
+            <div key={name} className="s-foot-grp">
+              <span className="s-foot-lab">{t(`footer.${name}`)}</span>
+              {pages.map((id) => <a key={id} href={pagePath(id)}>{t(`nav.${id === "dash" ? "home" : id}`)}</a>)}
+            </div>
+          ))}
+        </nav>
+        <div className="s-foot-side">
+          <span>{t("serious.footLine")}</span>
+          <span><bdi dir="ltr">© {new Date().getFullYear()} Navira</bdi></span>
+        </div>
+      </div>
+      <svg className="s-foot-name" viewBox="45 -805 3237 816" role="img" aria-label="Navira"><path d={NAVIRA_WORD} /></svg>
+    </footer>
+  );
+}
+
 // A menu's gap from its button, and the least it keeps from the window's edges.
 const MORE_GAP = 6;
 const MORE_EDGE = 8;
@@ -202,16 +346,19 @@ function More({ here, children }: { here: boolean; children: React.ReactNode }) 
 // other accounts, each opened with its password, or straight away once this browser has been in it (AccountDialog);
 // adding an account there is already, and making a new one, both on the login's board (Login); and logging out of
 // this one. A new account is made only on the computer itself, not through the site (server.ts).
-function AccountMenu() {
+// compact: the serious design's, at the header's end: the letter alone in a ring, the name and @name at the head of
+// its menu, which opens beside it.
+function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { s, t, logout, addAccount } = useApp();
   const [dialog, setDialog] = useState<{ name: string; remembered: boolean } | null>(null);
   const name = String(s.settings.displayName ?? "").trim() || s.account || "";
   const others = s.accounts ?? [];
   const here = ["127.0.0.1", "localhost"].includes(location.hostname);
   const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
-  const face = (
+  const letter = <span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>;
+  const face = compact ? letter : (
     <>
-      <span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+      {letter}
       <span className="account-names">
         <span className="account-name">{name}</span>
         <bdi className="account-handle" dir="ltr">@{s.account ?? ""}</bdi>
@@ -221,7 +368,8 @@ function AccountMenu() {
   );
   return (
     <>
-      <PopMenu className="account" label={t("account.menu")} face={face}>
+      <PopMenu className={compact ? "account s-account" : "account"} label={t("account.menu")} face={face} near={compact} menuClass={compact ? "s-menu" : ""}>
+        {compact && <div className="s-names"><strong dir="auto">{name}</strong><bdi dir="ltr">@{s.account ?? ""}</bdi></div>}
         {others.map((other, i) => (
           <button key={other} type="button" style={at(i)} onClick={() => setDialog({ name: other, remembered: Boolean(s.remembered?.includes(other)) })}>
             <span className="nav-icon"><span className="avatar" aria-hidden="true">{other.slice(0, 1).toUpperCase()}</span></span>
@@ -253,8 +401,9 @@ function AccountMenu() {
 // item takes the focus, the arrow keys go up and down it, and Tab out of either end closes it. face is what the button
 // shows, and label names one that shows only an icon. near: a small menu beside its button instead of one as wide as
 // the sidebar (a conversation's ⋯), under the button or above it where there is no room, kept on the screen; an item
-// marked data-keep (one that opens the menu's next level) leaves it open; onToggle hears it open and close.
-export function PopMenu({ className, face, label, children, near = false, onToggle }: { className: string; face: React.ReactNode; label?: string; children: React.ReactNode; near?: boolean; onToggle?: (open: boolean) => void }) {
+// marked data-keep (one that opens the menu's next level) leaves it open; onToggle hears it open and close; menuClass
+// is a class of the menu's own.
+export function PopMenu({ className, face, label, children, near = false, onToggle, menuClass = "" }: { className: string; face: React.ReactNode; label?: string; children: React.ReactNode; near?: boolean; onToggle?: (open: boolean) => void; menuClass?: string }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -336,7 +485,7 @@ export function PopMenu({ className, face, label, children, near = false, onTogg
       </button>
       {/* popover is not in React 18's types yet, so it goes in as a plain attribute. */}
       <div
-        ref={menu} id={`${id}-menu`} {...{ popover: "auto" }} className={`more-menu ${near ? "near" : ""}`} onKeyDown={keys}
+        ref={menu} id={`${id}-menu`} {...{ popover: "auto" }} className={`more-menu ${near ? "near" : ""} ${menuClass}`} onKeyDown={keys}
         onClick={(e) => { const hit = (e.target as Element).closest("a, button"); if (hit && !hit.hasAttribute("data-keep")) menu.current?.hidePopover(); }}
       >
         {children}
@@ -417,12 +566,15 @@ function PeekingPip() {
     }
   }, [s.sessions]);
   if (!kept) return null;
-  // One element throughout, a link only while he leads somewhere, so Pip stays out as what he says changes.
+  // One element throughout, a link only while he leads somewhere, so Pip stays out as what he says changes. Where it
+  // leads somewhere, Navira's notice has an arrow at the end of its words, inside its frame (Sean's pick of 2026-11-28,
+  // "המסגרת של הפינה"); the cute design hides it (serious-parts.css).
   return (
     <a className={`peek ${leaving ? "leaving" : ""}`} href={kept.href} aria-label={kept.label} role={kept.href ? undefined : "status"}>
       <Pip className="peek-pip" mood={kept.mood} />
       <span className="peek-say" key={kept.key}>
         <span className="peek-edge"><span className="peek-words">{kept.text}</span></span>
+        {kept.href && <svg className="peek-arrow" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11 1l5 5-5 5" /></svg>}
         <SpeechTail />
       </span>
     </a>
@@ -447,7 +599,7 @@ export function SpeechTail() {
 let lastChat = "";
 
 function Screen() {
-  const { s, view, arg } = useApp();
+  const { s, view, arg, look } = useApp();
   // A temporary conversation isn't remembered (it goes once left), nor is one that is gone.
   if (view === "chat" && arg && !s.sessions.find((c) => c.id === arg)?.temporary) lastChat = arg;
   if (lastChat && lastChat !== "new" && s.sessions.length && !s.sessions.some((c) => c.id === lastChat)) lastChat = "";
@@ -466,13 +618,15 @@ function Screen() {
     case "files": return <Files />;
     case "settings": return <Settings />;
     case "cv": case "letter": return <Editor key={`${view}/${arg}`} kind={view} name={arg ?? ""} />;
-    default: return <Home />;
+    default: return look === "serious" ? <HomeSerious /> : <Home />;
   }
 }
 
 // The page shows once its fonts are in, Hebrew and Latin alike, so nothing first shows in a stand-in font;
 // if they take longer than FONT_WAIT_MS it shows anyway.
 const FONTS = ["16px Rubik", "800 16px Handjet"];
+// The serious design's too, when it is the one picked.
+const SERIOUS_FONTS = ["300 16px Heebo", '16px "Inter Tight"', '16px "Libre Baskerville"', '16px "DM Mono"'];
 const FONT_WAIT_MS = 3000;
 // The loading screen (in index.html) stays at least this long from the page opening, so Pip gets to hop and
 // leave its trail rather than flash by.
@@ -522,8 +676,12 @@ function Plugging() {
 
 // Pip away because it is updating itself (updating, which the program said just before it went): Pip at work rather
 // than worried, words that say so, and no download, Pip being on the computer.
+// In Navira (Sean 2026-11-28, the entry board's option ה, "קו על דיו") there is no fox and no plug: a dark screen with
+// the name very large and faint at its foot, the words, and one line across it broken in the middle, its two ends
+// reaching toward each other and drawing back while it waits; while it updates, the line whole with a green pulse
+// running along it. The download is on a green band at the foot, like the site's footer (serious-entry.css).
 function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: boolean; updating: boolean }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const [phase, setPhase] = useState<"waiting" | "showing" | "settled">(fromBoot ? "waiting" : "settled");
   // On the site from a computer, in case Pip isn't on it at all: along the foot of the screen, apart from the words,
   // where to get it for what it runs (the site's installer beside this page there, or on a Mac the command for
@@ -554,6 +712,49 @@ function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: bool
     const timer = setTimeout(() => setPhase("settled"), SETTLE_MS);
     return () => clearTimeout(timer);
   }, [phase]);
+  if (look === "serious") {
+    const copy = () => copyText(macCommand()).then((ok) => setCopied(ok ? "yes" : "no"));
+    return (
+      <div className={`offline sof ${fromBoot ? "from-boot" : ""} ${phase}`} role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-text">
+        <div className="sof-top"><NaviraLogo label="Navira" beta={t("brand.beta")} /></div>
+        <svg className="sof-giant" viewBox="45 -805 3237 816" aria-hidden="true"><path d={NAVIRA_WORD} /></svg>
+        <div className="sof-words">
+          <h1 id="offline-title">{t(updating ? "offline.updating.title" : "offline.title")}</h1>
+          <div id="offline-text" className="sof-text">
+            <p>{t(updating ? "offline.updating.text" : "offline.text")}</p>
+            <p>{t("offline.then")}</p>
+          </div>
+        </div>
+        {/* Laid out left to right whatever the language: its two ends are the screen's. */}
+        <div className={`sof-line ${updating ? "whole" : ""}`} dir="ltr" aria-hidden="true">
+          {updating
+            ? <><i className="sof-track"><b className="sof-run" /></i><i className="sof-end start" /><i className="sof-end end" /></>
+            : <><i className="sof-half left"><b /></i><i className="sof-half right"><b /></i></>}
+        </div>
+        <p className={`sof-wait ${updating ? "up" : ""}`} role="status">{t("offline.wait")}</p>
+        {system && !updating && (
+          <div className="sof-get">
+            <span key={copied} className="sof-q">{t(copied === "yes" ? "offline.macCopied" : "offline.none")}</span>
+            <span className="sof-side">
+              {copied === "no" && <code className="sof-cmd" dir="ltr">{macCommand()}</code>}
+              {system === "mac"
+                ? (
+                  <button type="button" className={`s-pill ${copied === "yes" ? "copied" : ""}`} onClick={copy}>
+                    <span key={copied} className="sof-swap">
+                      {copied === "yes"
+                        ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
+                        : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" /><path d="M3 10.5V3.5a1 1 0 0 1 1-1h6.5" /></svg>}
+                      {t(copied === "yes" ? "serious.entry.copied" : "offline.macCopy")}
+                    </span>
+                  </button>
+                )
+                : <a className="s-pill" href="/PipSetup.exe" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11" /></svg>{t("offline.get")}</a>}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={`offline ${fromBoot ? "from-boot" : ""} ${phase}`} role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-text">
       <div className="offline-stage">
@@ -584,6 +785,8 @@ function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: bool
 
 export function App() {
   const [s, setS] = useState<AppState>(EMPTY);
+  // The jobs a conversation can be named by (friendlyTitle), kept as the state comes.
+  rememberJobs(s.jobs, s.saved);
   const [loaded, setLoaded] = useState(false);
   const [fontsReady, setFontsReady] = useState(false);
   // Whether the loading screen has gone. It shows only when the page opens, not after logging in or out.
@@ -600,6 +803,7 @@ export function App() {
   const [[view, arg], setRoute] = useState(readRoute);
   const [lang, setLangState] = useState<Lang>(() => (LANGUAGES_ON && stored("lang") === "en" ? "en" : "he"));
   const [theme, setTheme] = useState(() => (THEMES_ON ? stored("theme") ?? "" : "light"));
+  const [look, setLookState] = useState<Look>(() => (stored("look") === "serious" ? "serious" : "cute"));
   const [news, setNews] = useState<News>(null);
   const newsTimer = useRef<ReturnType<typeof setTimeout>>();
   // The page's scroller, for its floating bar (floatbar.tsx).
@@ -670,7 +874,7 @@ export function App() {
 
   useEffect(() => {
     const done = () => setFontsReady(true);
-    Promise.allSettled(FONTS.map((font) => document.fonts.load(font, "Pip פיפ"))).then(done);
+    Promise.allSettled([...FONTS, ...(stored("look") === "serious" ? SERIOUS_FONTS : [])].map((font) => document.fonts.load(font, "Pip פיפ"))).then(done);
     const timer = setTimeout(done, FONT_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
@@ -685,9 +889,21 @@ export function App() {
       const boot = document.getElementById("boot");
       boot?.classList.add("done");
       setTimeout(() => boot?.remove(), 400);
-    }, Math.max(0, BOOT_MIN_MS - performance.now()));
+    }, Math.max(0, (look === "serious" ? 0 : BOOT_MIN_MS) - performance.now()));
     return () => clearTimeout(timer);
-  }, [ready, booted]);
+  }, [ready, booted, look]);
+
+  // In the serious design the page shows as soon as the account is known, the header real and placeholders where its
+  // state will be (PageSkeleton), so the loading screen, the same shape drawn before the script ran (index.html), goes
+  // at once (Sean 2026-11-27: no loading screen, the page with placeholders instead).
+  useEffect(() => {
+    if (look !== "serious" || auth !== "in" || document.querySelector(".offline.from-boot")) return;
+    const boot = document.getElementById("boot");
+    if (!boot) return;
+    boot.classList.add("done");
+    const timer = setTimeout(() => boot.remove(), 400);
+    return () => clearTimeout(timer);
+  }, [look, auth]);
 
   useEffect(() => {
     api<{ loggedIn: boolean; needsAccount: boolean; site?: boolean; download?: string; mac?: boolean }>("me").then((me) => {
@@ -752,6 +968,19 @@ export function App() {
     setRoute([page, undefined]);
   }, [auth, loaded, view, s.intro?.done]);
 
+  // In the serious design a page builds itself in, its frame first and then its words (build-in.ts), only after a
+  // wait: the site opening (the header with it), or a page's own data coming in. A page whose data is already in, as
+  // on going from page to page, only fades in quickly (Sean 2026-11-27). Before it paints, so nothing shows before it
+  // starts.
+  const builtOnce = useRef(false);
+  useLayoutEffect(() => {
+    if (look !== "serious" || auth !== "in" || !loaded) return;
+    const main = mainRef.current;
+    const first = !builtOnce.current;
+    builtOnce.current = true;
+    return pageIn(main?.querySelector<HTMLElement>(".main-body") ?? null, first ? main?.querySelector<HTMLElement>(".s-top-row") ?? null : null, first);
+  }, [look, auth, loaded, view]);
+
   // A language picked before logging in reaches the saved settings once they load.
   useEffect(() => {
     if (loaded && s.settings.language && s.settings.language !== lang) {
@@ -769,12 +998,22 @@ export function App() {
     else delete document.documentElement.dataset.theme;
   }, [theme]);
 
-  const t = useCallback((key: string, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
+  useEffect(() => {
+    if (look === "serious") document.documentElement.dataset.look = look;
+    else delete document.documentElement.dataset.look;
+    // Its own icon in the browser's tab, as public/boot.js sets it before the first paint.
+    document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute("href", look === "serious" ? "/navira.svg" : "/icon.ico");
+  }, [look]);
+
+  // In the serious design the site is Navira and there is no one in it (Sean 2026-11-26): its own texts where Pip
+  // spoke, and Navira where he was named (translateFor, i18n.ts).
+  const t = useCallback((key: string, params?: Record<string, string | number>) => translateFor(look, lang, key, params), [lang, look]);
   const waiting = s.sessions.filter((x) => x.status === "waiting").length;
   // A new user's introduction, until it is finished or put aside, and whenever the home page sends them back to it
   // (its address kept to it as it is arrived at, above).
   const welcome = auth === "in" && loaded && (view === "welcome" || !s.intro?.done);
-  useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}${t("brand.name")} / ${t(`nav.${welcome ? "welcome" : view === "dash" ? "home" : view}`)}`; }, [waiting, view, welcome, t]);
+  // In the serious design the site is called Navira (Sean 2026-11-26); the cute one keeps Pip.
+  useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}${look === "serious" ? "Navira" : t("brand.name")} / ${t(`nav.${welcome ? "welcome" : view === "dash" ? "home" : view}`)}`; }, [waiting, view, welcome, t, look]);
 
   const dark = theme === "dark" || (!theme && systemDark);
   // A conversation begun, and the state brought in with it listed. Ranking the new jobs and the smart search, with
@@ -790,11 +1029,19 @@ export function App() {
     return session;
   };
   const ctx: Ctx = {
-    s, loaded, refresh, shown: booted && loaded, lang, t, view, arg, news, update, draft, dark, theme,
+    s, loaded, refresh, shown: booted && loaded, lang, t, view, arg, news, update, draft, dark, theme, look,
     err: (e) => errorText(e as ApiError, lang),
     setTheme: (mode) => {
       setTheme(mode);
       store("theme", mode);
+    },
+    setLook: (next) => {
+      store("look", next);
+      // The whole page changes, so it cross-fades from one design to the other where the browser can.
+      const swap = () => flushSync(() => setLookState(next));
+      const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+      if (doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(swap);
+      else swap();
     },
     setLang: (l) => {
       setLangState(l);
@@ -833,9 +1080,17 @@ export function App() {
       {welcome && <div className={`welcome-wrap ${booted ? "entering" : "waiting"}`}><Welcome /></div>}
       {/* Laid out but hidden until the state is in too, so the first thing shown is the real page; then it fades in. */}
       {auth === "in" && !welcome && !adding && (
-        <div className={`shell ${booted && loaded ? "entering" : "waiting"}`} aria-busy={!(booted && loaded)}>
-          <Sidebar />
-          <main id="main" tabIndex={-1} ref={mainRef}><Screen /></main>
+        <div className={`shell ${look === "serious" ? "s-live" : booted && loaded ? "entering" : "waiting"}`} aria-busy={!(booted && loaded)}>
+          {look === "serious" ? (
+            // The header scrolls with the page and stays at its top (sticky), so what scrolls is the whole window's
+            // height and its bar runs from the window's top; the page under it is a block at least the window's height,
+            // so the footer starts no higher than the window's foot.
+            <main id="main" tabIndex={-1} ref={mainRef}>
+              <Header />
+              <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton view={view} label={t("common.loading")} />}</div>
+              {!FILLS.has(view) && <Footer />}
+            </main>
+          ) : <><Sidebar /><main id="main" tabIndex={-1} ref={mainRef}><Screen /></main></>}
           <FloatBar scroller={mainRef} />
           <PeekingPip />
         </div>

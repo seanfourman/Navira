@@ -2,13 +2,16 @@
 // one column over a round box to write in, and the list of conversations on the page's far side, as wide as the
 // sidebar, so the page is even. In a narrower window the list opens over the page from a button at the top.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { commandWords, friendlyTitle, PopMenu, useApp } from "../app";
+import { COMMANDS, commandWords, friendlyTitle, PopMenu, useApp } from "../app";
 import { answerParts, type Card, type Change, docKind, type DocKind, docOwner, docPath, docSlug, hasSteering, placeDocs, readChange, revealSteering, type TurnItem, turnItems, writingKind } from "../answer-parts";
 import { ActLabel, AiSky, api, goTo, HEBREW, Icon, langDir, Markdown, ThinBar, useGoSlot, Words } from "../kit";
 import { grounded, takeOff, useLanding } from "../launch";
 import { Select } from "../select";
 import { useVoiceTyping, VoiceGlow, VoiceTypingButton } from "../voice";
 import { ChatBackdrop, ThemePicker, useChatTheme } from "../chat-theme";
+import { type Chip, CHOICE_TONES, ChoiceDrawing, Ledger, Settle, TitleChips, Turning, useClosing, useSideList } from "./chat-serious";
+import { shortTitle } from "../job-title";
+import { AskButton } from "../ask";
 
 type Ev = Record<string, any> & { t: string };
 type Access = "ask" | "auto" | "full";
@@ -68,31 +71,41 @@ function useThreadActions(current: string) {
   return { meta, remove };
 }
 
-// The ⋯ menu's level before a delete (Sean 2026-11-23, after the row turned pink to ask: "אחד המכוערים"): the question,
-// what would go under it in the quieter ink, and the two ways out, as the menu's own rows, rising in as they do. Cancel
-// takes the focus, so a key pressed by habit deletes nothing; either closes the menu.
-function DeleteAsk({ ask, what, note = "", onDelete }: { ask: string; what: string; note?: string; onDelete: () => void }) {
-  const { t } = useApp();
-  return (
-    <>
-      <div className="menu-ask"><strong>{ask}</strong><bdi>{what}</bdi>{note && <span>{note}</span>}</div>
-      <hr />
-      <button type="button" className="danger" onClick={onDelete}><Icon name="trash" />{t("chat.delete")}</button>
-      <button type="button" autoFocus><Icon name="close" />{t("chat.cancel")}</button>
-    </>
-  );
-}
 // A menu's level goes back to its first once the menu has shrunk away, not while it still shows.
 const MENU_GONE_MS = 200;
 // How long a deleted row takes to fade and fold away (thread-leave in styles.css) before it is deleted.
 const LEAVE_MS = 300;
 
+// A ⋯ menu's levels, in order: the first, the projects to move to, and a new project's name.
+const MENU_LEVELS = ["main", "projects", "new"] as const;
+type MenuLevel = (typeof MENU_LEVELS)[number];
+// The level shown and which way it came: from deeper in (back) or from the level before it (deeper), or neither, as
+// the menu opens on its first. go(level, quiet) moves to it, quietly when the menu has gone.
+function useMenuLevel(): [{ now: MenuLevel; way: "" | "deeper" | "back" }, (next: MenuLevel, quiet?: boolean) => void] {
+  const [level, setLevel] = useState<{ now: MenuLevel; way: "" | "deeper" | "back" }>({ now: "main", way: "" });
+  const go = (next: MenuLevel, quiet = false) => setLevel((cur) => ({
+    now: next, way: quiet || next === cur.now ? "" : MENU_LEVELS.indexOf(next) > MENU_LEVELS.indexOf(cur.now) ? "deeper" : "back",
+  }));
+  return [level, go];
+}
+// A level's rows, together, so that in the serious design each level comes in from the side in the place of the last,
+// at the menu's own width (Sean 2026-11-28, the chat menus board, option o1: "כל שלב נכנס מהצד במקום הקודם, באותו
+// גודל"; serious-chat.css, .tm-level). Elsewhere the rows stand in the menu as before.
+const MenuRows = ({ level, children }: { level: { now: MenuLevel; way: string }; children: React.ReactNode }) => (
+  <div key={level.now} className={`tm-level${level.way ? ` ${level.way}` : ""}`}>{children}</div>
+);
+
 // A conversation's ⋯: pin or unpin, rename, move to a project (the menu's second level, with a new project made right
-// there), archive or bring back, and delete, asked first in the menu (DeleteAsk). Its words are the menu's (PopMenu,
-// near).
-function ThreadMenu({ thread, projects, onRename, onDelete }: { thread: Thread; projects: Project[]; onRename: () => void; onDelete: () => void }) {
+// there), archive or bring back, and delete, asked first in a bubble at the menu's side with its point at the delete
+// row (AskButton; Sean 2026-11-28, the popups board, "לשאול לפני" option ב), the conversation's title (title) struck
+// through while it asks. In the serious design the menu is a square sheet of the paper in an ink rule, its rows turning
+// to ink under the pointer and the delete to red (Sean 2026-11-28, the chat menus board, option o1 "דף של שורות").
+// Its words are the menu's (PopMenu, near).
+function ThreadMenu({ thread, projects, title, onRename, onDelete }: {
+  thread: Thread; projects: Project[]; title: React.RefObject<HTMLElement>; onRename: () => void; onDelete: () => void;
+}) {
   const { t, refresh } = useApp();
-  const [level, setLevel] = useState<"main" | "projects" | "new" | "delete">("main");
+  const [level, go] = useMenuLevel();
   const [name, setName] = useState("");
   const { meta } = useThreadActions("");
   const move = (project: string) => meta(thread.id, { project });
@@ -101,34 +114,37 @@ function ThreadMenu({ thread, projects, onRename, onDelete }: { thread: Thread; 
     if (made) { await meta(thread.id, { project: made.id }); await refresh(); }
   };
   return (
-    <PopMenu className="thread-more" near label={t("chat.menu")} face={<Icon name="dots" />} onToggle={(open) => { if (!open) setTimeout(() => { setLevel("main"); setName(""); }, MENU_GONE_MS); }}>
-      {level === "main" ? <>
-        {/* Pinning first (Sean 2026-11-23), as the row's own pin beside the ⋯ is. */}
-        {!thread.archived && <button type="button" onClick={() => meta(thread.id, { pinned: !thread.pinned })}><Icon name={thread.pinned ? "unpin" : "thread-pin"} />{t(thread.pinned ? "chat.unpin" : "chat.pin")}</button>}
-        <button type="button" onClick={onRename}><Icon name="edit" />{t("chat.rename")}</button>
-        <button type="button" data-keep="" onClick={() => setLevel("projects")}><Icon name="move" /><span className="menu-grow">{t("chat.moveTo")}</span><Icon name="onward" /></button>
-        <button type="button" onClick={() => meta(thread.id, { archived: !thread.archived })}><Icon name={thread.archived ? "unarchive" : "archive"} />{t(thread.archived ? "chat.unarchive" : "chat.archive")}</button>
-        <hr />
-        <button type="button" className="danger" data-keep="" onClick={() => setLevel("delete")}><Icon name="trash" />{t("chat.delete")}</button>
-      </> : level === "delete" ? (
-        <DeleteAsk ask={t("chat.deleteAsk")} what={friendlyTitle(thread.title, t)} onDelete={onDelete} />
-      ) : level === "projects" ? <>
-        <button type="button" data-keep="" onClick={() => setLevel("main")}><Icon name="back" />{t("chat.back")}</button>
-        <hr />
-        <button type="button" aria-checked={!thread.project} role="menuitemradio" onClick={() => move("")}><Icon name={!thread.project ? "check" : "minus"} />{t("chat.noProject")}</button>
-        {projects.map((p) => (
-          <button key={p.id} type="button" aria-checked={thread.project === p.id} role="menuitemradio" onClick={() => move(p.id)}>
-            <Icon name={thread.project === p.id ? "check" : "folder"} /><bdi className="menu-grow">{p.name}</bdi>
-          </button>
-        ))}
-        <button type="button" data-keep="" onClick={() => setLevel("new")}><Icon name="folder-plus" />{t("chat.newProject")}</button>
-      </> : <>
-        <button type="button" data-keep="" onClick={() => setLevel("projects")}><Icon name="back" />{t("chat.back")}</button>
-        <form className="menu-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void makeAndMove(); (e.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover(); } }}>
-          <input autoFocus value={name} maxLength={80} placeholder={t("chat.projectName")} aria-label={t("chat.projectName")} onChange={(e) => setName(e.target.value)} dir="auto" />
-          <button type="submit" className="menu-ok" disabled={!name.trim()} aria-label={t("chat.newProject")}><Icon name="check" /></button>
-        </form>
-      </>}
+    <PopMenu className="thread-more" menuClass="tm" near label={t("chat.menu")} face={<Icon name="dots" />} onToggle={(open) => { if (!open) setTimeout(() => { go("main", true); setName(""); }, MENU_GONE_MS); }}>
+      <MenuRows level={level}>
+        {level.now === "main" ? <>
+          {/* Pinning first (Sean 2026-11-23), as the row's own pin beside the ⋯ is. */}
+          {!thread.archived && <button type="button" onClick={() => meta(thread.id, { pinned: !thread.pinned })}><Icon name={thread.pinned ? "unpin" : "thread-pin"} />{t(thread.pinned ? "chat.unpin" : "chat.pin")}</button>}
+          <button type="button" onClick={onRename}><Icon name="edit" />{t("chat.rename")}</button>
+          <button type="button" data-keep="" onClick={() => go("projects")}><Icon name="move" /><span className="menu-grow">{t("chat.moveTo")}</span><Icon name="onward" /></button>
+          <button type="button" onClick={() => meta(thread.id, { archived: !thread.archived })}><Icon name={thread.archived ? "unarchive" : "archive"} />{t(thread.archived ? "chat.unarchive" : "chat.archive")}</button>
+          <hr />
+          <AskButton
+            className="danger" data-keep="" strike={title} onGo={onDelete}
+            ask={{ question: t("serious.ask.thread.q"), what: friendlyTitle(thread.title, t), note: t("serious.ask.thread.note"), go: t("serious.ask.thread.go"), icon: "trash", danger: true }}
+          ><Icon name="trash" />{t("chat.delete")}</AskButton>
+        </> : level.now === "projects" ? <>
+          <button type="button" className="tm-back" data-keep="" onClick={() => go("main")}><Icon name="back" />{t("chat.back")}</button>
+          <hr />
+          <button type="button" aria-checked={!thread.project} role="menuitemradio" onClick={() => move("")}><Icon name={!thread.project ? "check" : "minus"} />{t("chat.noProject")}</button>
+          {projects.map((p) => (
+            <button key={p.id} type="button" aria-checked={thread.project === p.id} role="menuitemradio" onClick={() => move(p.id)}>
+              <Icon name={thread.project === p.id ? "check" : "folder"} /><bdi className="menu-grow">{p.name}</bdi>
+            </button>
+          ))}
+          <button type="button" className="tm-add" data-keep="" onClick={() => go("new")}><Icon name="folder-plus" />{t("chat.newProject")}</button>
+        </> : <>
+          <button type="button" className="tm-back" data-keep="" onClick={() => go("projects")}><Icon name="back" />{t("chat.back")}</button>
+          <form className="menu-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void makeAndMove(); (e.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover(); } }}>
+            <input autoFocus value={name} maxLength={80} placeholder={t("chat.projectName")} aria-label={t("chat.projectName")} onChange={(e) => setName(e.target.value)} dir="auto" />
+            <button type="submit" className="menu-ok" disabled={!name.trim()} aria-label={t("chat.newProject")}><Icon name="check" /></button>
+          </form>
+        </>}
+      </MenuRows>
     </PopMenu>
   );
 }
@@ -138,7 +154,10 @@ function ThreadMenu({ thread, projects, onRename, onDelete }: { thread: Thread; 
 // your answer, a red dot when it stopped.
 const PAW = "M2 0h2v2h-2zM5 0h2v2h-2zM0 2h2v2h-2zM7 2h2v2h-2zM3 3h3v1h-3zM2 4h5v1h-5zM1 5h7v2h-7zM2 7h2v1h-2zM5 7h2v1h-2z";
 const Paw = () => <svg viewBox="0 0 9 8" shapeRendering="crispEdges" aria-hidden="true"><path d={PAW} fill="currentColor" /></svg>;
+// In the serious design the one at work is Navira's flower, lighting leaf by leaf (Turning; Sean 2026-11-28).
 function ThreadMark({ status, label }: { status: string; label: string }) {
+  const { look } = useApp();
+  if (status === "running" && look === "serious") return <span className="thread-mark sch-fl-mark" role="img" aria-label={label}><Turning size={16} /></span>;
   if (status === "running") return <span className="thread-mark ring" role="img" aria-label={label} />;
   if (status === "waiting") return <span className="thread-mark wave" role="img" aria-label={label}><Paw /></span>;
   return <span className={`thread-dot ${status}`} role="img" aria-label={label} />;
@@ -155,13 +174,20 @@ function Marked({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, at)}<mark>{text.slice(at, at + q.length)}</mark>{text.slice(at + q.length)}</>;
 }
 
+// The serious design marks a conversation only while it needs a look (at work, waiting for an answer, stopped), and
+// otherwise ends its row with nothing: no date (Sean 2026-11-27: "תוריד את התאריך הזה שאתה מראה בצד שמאל אין לזה פואנטה").
+const MARKED = new Set(["running", "waiting", "error"]);
+
 // mark: what a search looked for, marked in the title.
 function ThreadRow({ thread, current, projects, onPick, mark = "" }: { thread: Thread; current: string; projects: Project[]; onPick: () => void; mark?: string }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  const serious = look === "serious";
   const { meta, remove } = useThreadActions(current);
   const [mode, setMode] = useState<"" | "rename">("");
   const [name, setName] = useState(thread.title);
   const [leaving, setLeaving] = useState(false);
+  // The title, struck through while its menu asks before a delete.
+  const titleEl = useRef<HTMLSpanElement>(null);
   const title = friendlyTitle(thread.title, t);
   const save = () => { const next = name.trim(); if (next && next !== thread.title) void meta(thread.id, { title: next }); setMode(""); };
   const drop = () => { setLeaving(true); setTimeout(() => { void remove(thread.id).finally(() => setLeaving(false)); }, LEAVE_MS); };
@@ -174,7 +200,7 @@ function ThreadRow({ thread, current, projects, onPick, mark = "" }: { thread: T
   return (
     <div className={`thread thread-row ${thread.id === current ? "current" : ""} ${leaving ? "leaving" : ""}`}>
       <a className="thread-link" href={`/chat/${thread.id}`} aria-current={thread.id === current ? "page" : undefined} onClick={onPick}>
-        <span className="thread-title" dir="auto"><Marked text={title} q={mark} /></span>
+        <span ref={titleEl} className="thread-title" dir="auto"><Marked text={title} q={mark} /></span>
       </a>
       {!thread.archived && (
         <button type="button" className="thread-pin" aria-pressed={Boolean(thread.pinned)} aria-label={t(thread.pinned ? "chat.unpin" : "chat.pin")} onClick={() => void meta(thread.id, { pinned: !thread.pinned })}>
@@ -182,21 +208,24 @@ function ThreadRow({ thread, current, projects, onPick, mark = "" }: { thread: T
         </button>
       )}
       <span className="thread-end">
-        {thread.status !== "idle" && <ThreadMark status={thread.status} label={t(`session.${thread.status}`)} />}
-        <ThreadMenu thread={thread} projects={projects} onRename={() => { setName(thread.title); setMode("rename"); }} onDelete={drop} />
+        {/* A mark only when the conversation needs a look: at work, waiting for an answer, or stopped; a finished one has
+            none (Sean 2026-11-27: no status dots unless something is needed). */}
+        {(serious ? MARKED.has(thread.status) : thread.status !== "idle") && <ThreadMark status={thread.status} label={t(`session.${thread.status}`)} />}
+        <ThreadMenu thread={thread} projects={projects} title={titleEl} onRename={() => { setName(thread.title); setMode("rename"); }} onDelete={drop} />
       </span>
     </div>
   );
 }
 // A project in the list: its folder, its name and how many conversations it holds, opening to show them; its ⋯ renames
-// or deletes it (its conversations only leave it). Renaming is in the row, as a conversation's; deleting is asked in
-// the menu (DeleteAsk), and the project then fades and folds away, as a conversation does.
+// or deletes it (its conversations only leave it). Renaming is in the row, as a conversation's; deleting is asked in a
+// bubble at the menu's side (AskButton), its name struck through meanwhile, and the project then fades and folds away,
+// as a conversation does. Its menu is a conversation's, a sheet of rows in the serious design.
 function ProjectRow({ project, threads, open, onToggle, current, projects, onPick }: {
   project: Project; threads: Thread[]; open: boolean; onToggle: () => void; current: string; projects: Project[]; onPick: () => void;
 }) {
-  const { t, refresh } = useApp();
+  const { t, refresh, look } = useApp();
   const [mode, setMode] = useState<"" | "rename">("");
-  const [asking, setAsking] = useState(false);
+  const titleEl = useRef<HTMLElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [name, setName] = useState(project.name);
   const save = () => { const next = name.trim(); if (next && next !== project.name) void api(`projects/${project.id}`, { name: next }).then(() => refresh()).catch(() => {}); setMode(""); };
@@ -215,19 +244,33 @@ function ProjectRow({ project, threads, open, onToggle, current, projects, onPic
         <div className="thread project-row">
           <button type="button" className="thread-link" aria-expanded={open} onClick={onToggle}>
             <Icon name={open ? "folder-open" : "folder"} />
-            <bdi className="thread-title">{project.name}</bdi>
+            <bdi ref={titleEl} className="thread-title">{project.name}</bdi>
             <span className="project-count">{threads.length}</span>
           </button>
-          <PopMenu className="thread-more" near label={t("chat.projectMenu")} face={<Icon name="dots" />} onToggle={(on) => { if (!on) setTimeout(() => setAsking(false), MENU_GONE_MS); }}>
-            {asking ? <DeleteAsk ask={t("chat.deleteProject")} what={project.name} note={t("chat.projectStays")} onDelete={drop} /> : <>
+          <PopMenu className="thread-more" menuClass="tm" near label={t("chat.projectMenu")} face={<Icon name="dots" />}>
+            <MenuRows level={{ now: "main", way: "" }}>
               <button type="button" onClick={() => { setName(project.name); setMode("rename"); }}><Icon name="edit" />{t("chat.rename")}</button>
               <hr />
-              <button type="button" className="danger" data-keep="" onClick={() => setAsking(true)}><Icon name="trash" />{t("chat.delete")}</button>
-            </>}
+              <AskButton
+                className="danger" data-keep="" strike={titleEl} onGo={drop}
+                ask={{ question: t("serious.ask.project.q"), what: project.name, note: t("serious.ask.project.note"), go: t("serious.ask.project.go"), icon: "trash", danger: true }}
+              ><Icon name="trash" />{t("chat.delete")}</AskButton>
+            </MenuRows>
           </PopMenu>
         </div>
       )}
-      {open && (
+      {/* In the serious design its conversations stay in the page while shut, at no height, so they fold away as well
+          as open (.fold). */}
+      {look === "serious" ? (
+        <div className={`fold${open ? " open" : ""}`} aria-hidden={!open}>
+          <div>
+            <div className="project-threads">
+              {threads.length ? threads.map((c) => <ThreadRow key={c.id} thread={c} current={current} projects={projects} onPick={onPick} />)
+                : <p className="project-empty">{t("chat.projectEmpty")}</p>}
+            </div>
+          </div>
+        </div>
+      ) : open && (
         <div className="project-threads">
           {threads.length ? threads.map((c) => <ThreadRow key={c.id} thread={c} current={current} projects={projects} onPick={onPick} />)
             : <p className="project-empty">{t("chat.projectEmpty")}</p>}
@@ -243,8 +286,16 @@ function ProjectRow({ project, threads, open, onToggle, current, projects, onPic
 // inside conversations as the server finds them. hide hides the list (Chat).
 // folded: the list hidden beside the conversation, as a narrow rail at its side, as a chat app's is (ChatGPT's): the
 // button that opens it again, a new conversation, and the search, which opens it with its search box ready.
-function Threads({ id, onPick, onHide, folded, onOpen }: { id: string; onPick: () => void; onHide: () => void; folded: boolean; onOpen: () => void }) {
-  const { s, t, refresh } = useApp();
+// The serious design (Sean 2026-11-27, option o4's box): a head with the list's name large and thin and round buttons
+// (the search and a new conversation); the daily run, the files and the tools as three tiles; groups headed in the
+// headings' letters, the projects' with a new one as a green link; and rows that end with a mark only while one needs a
+// look. atEdge: the list's place at the window's edge in a wide window, coming and going in its own way rather than with
+// the page's entrance (useSideList, Chat).
+function Threads({ id, onPick, onHide, folded, onOpen, atEdge = false }: {
+  id: string; onPick: () => void; onHide: () => void; folded: boolean; onOpen: () => void; atEdge?: boolean;
+}) {
+  const { s, t, refresh, look } = useApp();
+  const serious = look === "serious";
   const list = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -333,38 +384,71 @@ function Threads({ id, onPick, onHide, folded, onOpen }: { id: string; onPick: (
     : runDay === "yesterday" ? t("chat.groups.yesterday")
     : new Date(lastRun.createdAt).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
   const runBusy = runs.some((c) => c.status === "running" || c.status === "waiting");
+  const searchField = (
+    <label ref={finding} className="threads-search">
+      <Icon name="find" />
+      <input autoFocus value={query} placeholder={t("chat.search")} aria-label={t("chat.search")} dir="auto" onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }} />
+      <button type="button" className="threads-search-x" aria-label={t("chat.closeSearch")} onClick={closeSearch}><Icon name="close" /></button>
+    </label>
+  );
+  // The serious design's tiles count the documents made and the tools there are.
+  const toolCount = COMMANDS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <nav className="threads" aria-label={t("chat.list")}>
-      {/* The head: the search's round button and the one that hides the list, at its end. The search opens out of its
-          button into a pill across the head, and closes back into it (openSearch, closeSearch). */}
-      <div ref={head} className="threads-head">
-        {searching ? (
-          <label ref={finding} className="threads-search">
-            <Icon name="find" />
-            <input autoFocus value={query} placeholder={t("chat.search")} aria-label={t("chat.search")} dir="auto" onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }} />
-            <button type="button" className="threads-search-x" aria-label={t("chat.closeSearch")} onClick={closeSearch}><Icon name="close" /></button>
-          </label>
-        ) : <>
-          <button ref={finder} type="button" className="threads-icon" aria-label={t("chat.search")} onClick={openSearch}><Icon name="find" /></button>
-          <button type="button" className="threads-icon threads-hide" aria-label={t("chat.hideList")} onClick={onHide}><Icon name={side} /></button>
-        </>}
-      </div>
+    <nav className={`threads${atEdge ? " sch-side" : ""}`} aria-label={t("chat.list")} {...(atEdge ? { "data-no-build": "" } : {})}>
+      {serious ? (
+        // The head: the name, then the search, which opens out of its round button across the head's row as the cute
+        // design's does (openSearch, closeSearch), a new conversation, and in a narrow window the button that closes the
+        // list.
+        <div className="sch-head">
+          <div ref={head} className="sch-head-row">
+            {searching ? searchField : <>
+              <h2 className="sch-head-title">{t("chat.list")}</h2>
+              <button ref={finder} type="button" className="sch-round" aria-label={t("chat.search")} onClick={openSearch}><Icon name="find" /></button>
+              <a className="sch-round" href="/chat/new" aria-label={t("chat.new")} onClick={onPick}><Icon name="compose" /></a>
+              <button type="button" className="sch-round sch-hide" aria-label={t("chat.hideList")} onClick={onHide}><Icon name={side} /></button>
+            </>}
+          </div>
+        </div>
+      ) : (
+        /* The head: the search's round button and the one that hides the list, at its end. The search opens out of its
+           button into a pill across the head, and closes back into it (openSearch, closeSearch). */
+        <div ref={head} className="threads-head">
+          {searching ? searchField : <>
+            <button ref={finder} type="button" className="threads-icon" aria-label={t("chat.search")} onClick={openSearch}><Icon name="find" /></button>
+            <button type="button" className="threads-icon threads-hide" aria-label={t("chat.hideList")} onClick={onHide}><Icon name={side} /></button>
+          </>}
+        </div>
+      )}
       {/* Under it, rows of places, as ChatGPT's, each its icon and its name (Sean 2026-11-18, with ChatGPT's New chat,
           Scheduled, Library: "תשים שם כזה דבר עם הריצה היומית או משהו רק עם דברים שרלוונטים לנו"; the search stays in
           the head: "החיפוש צריך להשאר רגיל ... ואת שאר הדברים תשים מתחת"). A new conversation; the daily run's
           conversations; and the files and the tools, the two pages a conversation makes and starts from. The AI's
           button for a new conversation is in the sidebar (kit.tsx AiNewChat). */}
-      <div className="threads-places">
-        <a className="thread threads-place" href="/chat/new" onClick={onPick}><Icon name="compose" /><span className="thread-title">{t("chat.new")}</span></a>
-        <button type="button" className={`thread threads-place ${shelf === "runs" ? "current" : ""}`} aria-pressed={shelf === "runs"} onClick={() => setShelf(shelf === "runs" ? "" : "runs")}>
-          <Icon name="runs" />
-          <span className="thread-title">{t("chat.runsTitle")}</span>
-          {runBusy ? <ThreadMark status="running" label={t("session.running")} /> : runWhen && <span className="threads-place-when" dir="ltr">{runWhen}</span>}
-        </button>
-        <a className="thread threads-place" href="/files"><Icon name="files" /><span className="thread-title">{t("nav.files")}</span></a>
-        <a className="thread threads-place" href="/tools"><Icon name="tools" /><span className="thread-title">{t("nav.tools")}</span></a>
-      </div>
+      {serious ? (
+        // The serious design's places as three tiles in thin rules, each its icon, its name and a small line: when the
+        // daily run last ran (or the flower while one works), how many documents, how many tools.
+        <div className="sch-tiles">
+          <button type="button" className={`sch-tile${shelf === "runs" ? " on" : ""}`} aria-pressed={shelf === "runs"} onClick={() => setShelf(shelf === "runs" ? "" : "runs")}>
+            <Icon name="runs" />
+            <span>{t("chat.runsTitle")}</span>
+            {runBusy ? <ThreadMark status="running" label={t("session.running")} /> : <small dir="ltr">{runWhen}</small>}
+          </button>
+          <a className="sch-tile" href="/files"><Icon name="files" /><span>{t("nav.files")}</span><small>{s.files.length || ""}</small></a>
+          <a className="sch-tile" href="/tools"><Icon name="tools" /><span>{t("nav.tools")}</span><small>{toolCount}</small></a>
+        </div>
+      ) : (
+        <div className="threads-places">
+          <a className="thread threads-place" href="/chat/new" onClick={onPick}><Icon name="compose" /><span className="thread-title">{t("chat.new")}</span></a>
+          <button type="button" className={`thread threads-place ${shelf === "runs" ? "current" : ""}`} aria-pressed={shelf === "runs"} onClick={() => setShelf(shelf === "runs" ? "" : "runs")}>
+            <Icon name="runs" />
+            <span className="thread-title">{t("chat.runsTitle")}</span>
+            {runBusy ? <ThreadMark status="running" label={t("session.running")} /> : runWhen && <span className="threads-place-when" dir="ltr">{runWhen}</span>}
+          </button>
+          <a className="thread threads-place" href="/files"><Icon name="files" /><span className="thread-title">{t("nav.files")}</span></a>
+          <a className="thread threads-place" href="/tools"><Icon name="tools" /><span className="thread-title">{t("nav.tools")}</span></a>
+        </div>
+      )}
       <div className="threads-scroll">
         <div ref={list} className="threads-list">
           {q ? (
@@ -388,17 +472,19 @@ function Threads({ id, onPick, onHide, folded, onOpen }: { id: string; onPick: (
               {!runs.length && <p className="project-empty">{t("chat.runsEmpty")}</p>}
             </>
           ) : <>
-            {pinned.length > 0 && <section className="thread-group"><h2>{t("chat.pinned")}</h2>{pinned.map(row)}</section>}
+            {pinned.length > 0 && <section className="thread-group"><h2>{serious && <Icon name="thread-pin" />}{t("chat.pinned")}</h2>{pinned.map(row)}</section>}
             {/* Projects as ChatGPT lists them: a new one first, as a row of its own, then each project, its folder and how
-                many conversations it holds. */}
+                many conversations it holds. In the serious design the new one is a green link at the heading's end. */}
             <section className="thread-group">
-              <h2>{t("chat.projects")}</h2>
+              {serious
+                ? <h2><Icon name="folder" />{t("chat.projects")}<button type="button" className="sch-newp" aria-expanded={making} onClick={() => setMaking(true)}><Icon name="plus" />{t("chat.newProject")}</button></h2>
+                : <h2>{t("chat.projects")}</h2>}
               {making ? (
                 <div className="thread editing">
                   <input autoFocus value={newName} maxLength={80} placeholder={t("chat.projectName")} aria-label={t("chat.projectName")} dir="auto"
                     onChange={(e) => setNewName(e.target.value)} onBlur={makeProject} onKeyDown={(e) => { if (e.key === "Enter") makeProject(); if (e.key === "Escape") { setMaking(false); setNewName(""); } }} />
                 </div>
-              ) : (
+              ) : !serious && (
                 <button type="button" className="thread project-new" onClick={() => setMaking(true)}><Icon name="folder-plus" /><span className="thread-title">{t("chat.newProject")}</span></button>
               )}
               {projects.map((p) => (
@@ -415,7 +501,11 @@ function Threads({ id, onPick, onHide, folded, onOpen }: { id: string; onPick: (
         <ThinBar target={list} />
       </div>
       {!q && !shelf && archived.length > 0 && (
-        <button type="button" className="threads-archive" onClick={() => setShelf("archive")}><Icon name="archive" />{t("chat.archived", { n: archived.length })}</button>
+        <button type="button" className="threads-archive" onClick={() => setShelf("archive")}>
+          <Icon name="archive" />
+          {/* The serious design keeps the count apart, small, at the row's end. */}
+          {serious ? <><span>{t("serious.chat.archive")}</span><span className="sch-count">{archived.length}</span></> : t("chat.archived", { n: archived.length })}
+        </button>
       )}
     </nav>
   );
@@ -438,7 +528,7 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
   tools?: React.ReactNode; warn?: React.ReactNode; warnOn?: boolean; hint?: React.ReactNode; input?: React.RefObject<HTMLTextAreaElement>; autoFocus?: boolean;
   glow?: "halo" | "rise"; temporary?: boolean;
 }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
   const own = useRef<HTMLTextAreaElement>(null);
   const box = input ?? own;
   const frame = useRef<HTMLDivElement>(null);
@@ -480,14 +570,23 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
         .catch((e) => done({ error: t(e?.code === "upload_type" ? "chat.upload.type" : e?.code === "upload_size" ? "chat.upload.size" : "chat.upload.failed", { name: file.name, max }) }));
     }
   };
+  // Taken off, an attachment shrinks away in the serious design before it is gone (serious-chat.css,
+  // .attached.leaving); it no longer counts from the moment its × is pressed.
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const drop = (key: string) => {
+    if (look !== "serious" || matchMedia("(prefers-reduced-motion: reduce)").matches) { setFiles((cur) => cur.filter((x) => x.key !== key)); return; }
+    setLeaving((l) => [...l, key]);
+    setTimeout(() => { setFiles((cur) => cur.filter((x) => x.key !== key)); setLeaving((l) => l.filter((k) => k !== key)); }, 200);
+  };
+  const kept = leaving.length ? files.filter((f) => !leaving.includes(f.key)) : files;
   // Voice typing (voice.tsx): what is said is written into the box, to send like anything typed.
   const voice = useVoiceTyping(text, setText, box);
-  const going = files.some((f) => !f.id && !f.error);
-  const ready = (text.trim() !== "" || files.some((f) => f.id)) && !going;
+  const going = kept.some((f) => !f.id && !f.error);
+  const ready = (text.trim() !== "" || kept.some((f) => f.id)) && !going;
   const send = () => {
     if (!ready) return;
     voice.stop();
-    onSend(files.flatMap((f) => (f.id ? [f.id] : [])));
+    onSend(kept.flatMap((f) => (f.id ? [f.id] : [])));
     setFiles([]);
     setNote("");
   };
@@ -509,14 +608,15 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
         {files.length > 0 && (
           <div className="composer-files">
             {files.map((f) => (
-              <div key={f.key} className={`attached ${f.kind === "image" && f.id ? "image" : "file"} ${f.error ? "failed" : ""}`}>
+              <div key={f.key} className={`attached ${f.kind === "image" && f.id ? "image" : "file"} ${f.error ? "failed" : ""}${leaving.includes(f.key) ? " leaving" : ""}`}>
                 {f.kind === "image" && f.id
                   ? <img src={`/api/uploads/${f.id}`} alt={f.name} />
                   : <>
-                    <span className="attached-mark">{!f.id && !f.error ? <span className="spinner" aria-hidden="true" /> : <Icon name={f.error ? "warn" : "file"} />}</span>
+                    {/* While it goes up, the serious design's flower lighting leaf by leaf (Turning). */}
+                    <span className="attached-mark">{!f.id && !f.error ? (look === "serious" ? <Turning size={18} /> : <span className="spinner" aria-hidden="true" />) : <Icon name={f.error ? "warn" : "file"} />}</span>
                     <span className="attached-name"><span dir="auto">{f.name}</span><small dir="ltr">{sizeText(f.size)}</small></span>
                   </>}
-                <button type="button" className="attached-x" aria-label={t("chat.upload.remove", { name: f.name })} onClick={() => setFiles((cur) => cur.filter((x) => x.key !== f.key))}><Icon name="close" /></button>
+                <button type="button" className="attached-x" aria-label={t("chat.upload.remove", { name: f.name })} onClick={() => drop(f.key)}><Icon name="close" /></button>
               </div>
             ))}
           </div>
@@ -539,17 +639,27 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
           </span>
         </div>
       </div>
-      {errors.map((line) => <p key={line} className="composer-error" role="alert"><Icon name="warn" /><span>{line}</span></p>)}
-      {warn && <p className={`composer-warn ${warnOn ? "on" : ""}`} role="note" aria-hidden={!warnOn}><Icon name="access-full" /><span>{warn}</span></p>}
-      {hint && <p className="composer-hint" role="note">{hint}</p>}
+      {/* In the serious design the lines under the box are a ledger's entries, as the conversation's notes are (Ledger):
+          what went wrong with a file, full access's note and the quieter hint, each named in the margin. */}
+      {look === "serious" ? <>
+        {errors.map((line) => <Ledger key={line} kind={t("serious.chat.ledger.file")} tone="bad" className="sch-under" role="alert">{line}</Ledger>)}
+        {warn && <Ledger kind={t("serious.chat.ledger.full")} className={`sch-under composer-warn${warnOn ? " on" : ""}`} role="note" aria-hidden={!warnOn}>{warn}</Ledger>}
+        {hint && <Ledger kind={t("serious.chat.ledger.note")} tone="done" className="sch-under" role="note">{hint}</Ledger>}
+      </> : <>
+        {errors.map((line) => <p key={line} className="composer-error" role="alert"><Icon name="warn" /><span>{line}</span></p>)}
+        {warn && <p className={`composer-warn ${warnOn ? "on" : ""}`} role="note" aria-hidden={!warnOn}><Icon name="access-full" /><span>{warn}</span></p>}
+        {hint && <p className="composer-hint" role="note">{hint}</p>}
+      </>}
     </form>
   );
 }
 
 // Under the box, shown while full access is picked: a quiet line in the middle, its name first, as chat apps put their
-// notes there (Sean's pick of three sketches, 2026-11-12), with the access's shield.
+// notes there (Sean's pick of three sketches, 2026-11-12), with the access's shield. In the serious design its name is
+// in the ledger's margin, so the line is its words alone.
 function FullWarn() {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  if (look === "serious") return <>{t("chat.access.fullWarn")}</>;
   return <><b>{t("chat.access.fullWarnLead")}</b> {t("chat.access.fullWarn")}</>;
 }
 
@@ -588,8 +698,17 @@ const LEVEL_PACE = [0.4, 0.8, 1.3, 2];
 // nearest level; dragged, it follows the pointer, the name changing as it passes each level, and settles on the
 // nearest when let go. Under the pointer a faint fill shows where a press would take it. The arrow keys move it a
 // level in the page's direction; Delete or Backspace goes back to the user's own.
+// In the serious design the levels are a thin ruler instead (Sean 2026-11-28, the effort board, option o1 "סרגל עם
+// ארבע תחנות"): four stations with their names under them, the line filling green from its start to the level, and an
+// ink mark with a small head standing on it, turning green under the pointer. Over a station, the station grows taller
+// and a dashed green line shows where a press would take it; the user's own level has a dotted line under its name;
+// dragged, the mark and the fill follow the pointer and settle on the nearest station when let go. The same presses,
+// drags and keys as the pill's.
+// The ruler's stations stand a tenth in from each end, evenly between.
+const RULER_IN = 0.1;
 function EffortSlider({ value, mine, onChange }: { value: string; mine?: string; onChange: (e: string) => void }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  const ruler = look === "serious";
   const track = useRef<HTMLDivElement>(null);
   const rainbow = useRef<HTMLSpanElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -600,17 +719,20 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
   const found = LEVELS.indexOf(value);
   const at = found < 0 ? home : found;
   const rtl = document.documentElement.dir === "rtl";
-  // Where the pointer is along the bar from its start, 0 to 1; a level's fill ends at (its place + 1) / 4.
+  // Where the pointer is along the bar from its start, 0 to 1; a level's fill ends at (its place + 1) / 4, or on the
+  // ruler at its station.
   const along = (x: number) => {
     const r = track.current!.getBoundingClientRect();
     const f = (x - r.left) / r.width;
     return Math.min(1, Math.max(0, rtl ? 1 - f : f));
   };
-  const stop = (f: number) => Math.min(last, Math.max(0, Math.round(f * LEVELS.length) - 1));
-  const end = (i: number) => (i + 1) / LEVELS.length;
+  const step = (1 - 2 * RULER_IN) / last;
+  const stop = (f: number) => Math.min(last, Math.max(0, ruler ? Math.round((f - RULER_IN) / step) : Math.round(f * LEVELS.length) - 1));
+  const end = (i: number) => (ruler ? RULER_IN + i * step : (i + 1) / LEVELS.length);
   const pick = (i: number) => { const next = i === home ? "" : LEVELS[i]; if (next !== value) onChange(next); };
   const shown = drag !== null ? stop(drag) : at;
-  const f = drag !== null ? Math.max(0.14, drag) : end(at);
+  // Dragged on the ruler, the mark keeps between its first station and its last.
+  const f = drag !== null ? (ruler ? Math.min(end(last), Math.max(end(0), drag)) : Math.max(0.14, drag)) : end(at);
   const name = t(`chat.effortsShort.${LEVELS[shown]}`);
   const clip = (to: number) => (rtl ? `inset(0 0 0 ${(1 - to) * 100}% round 999px)` : `inset(0 ${(1 - to) * 100}% 0 0 round 999px)`);
   // The rainbow's pace set once for each level shown, going on from where it is.
@@ -630,37 +752,63 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
   // Faint marks where the levels past low end (low's is under the name), and the name, drawn twice: on the bar, and on
   // the fill over it, so where the fill ends inside the name its two parts take the two colours.
   const marks = LEVELS.slice(1).map((l, i) => <span key={l} className="effort-mark" style={{ insetInlineStart: `calc(${end(i + 1) * 100}% - 19px)` }} />);
+  const handlers = {
+    onKeyDown: keys,
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => { if (e.button) return; pressed.current = true; e.currentTarget.setPointerCapture(e.pointerId); pick(stop(along(e.clientX))); },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const x = along(e.clientX);
+      if (!pressed.current) { setNear(stop(x)); return; }
+      setDrag(x);
+      pick(stop(x));
+    },
+    onPointerUp: () => { pressed.current = false; setDrag(null); },
+    onPointerCancel: () => { pressed.current = false; setDrag(null); },
+    onPointerLeave: () => setNear(-1),
+  };
+  const slider = { ref: track, role: "slider", tabIndex: 0, "aria-label": t("chat.effort"), "aria-valuemin": 0, "aria-valuemax": last, "aria-valuenow": shown, "aria-valuetext": name, ...handlers };
+  const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
+  // The ruler's small ticks, two between each two stations.
+  const minors = ruler ? LEVELS.slice(1).flatMap((_, i) => [1, 2].map((k) => end(i) + (k * step) / 3)) : [];
+  const hovered = near >= 0 && !pressed.current ? near : -1;
   return (
     <div className="effort">
       <div className="effort-head">
         <p className="model-panel-title">{t("chat.effort")}</p>
         {shown === home
           ? <span className="effort-note">{t(mine ? "chat.effortMine" : "chat.effortClaude")}</span>
-          : <button type="button" className="effort-back" onClick={() => pick(home)}>{t("chat.effortBack")}</button>}
+          : <button type="button" className="effort-back" onClick={() => pick(home)}>
+            {ruler && <svg className="effort-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-4.5-4.5L9 5" /><path d="M4.5 9.5h9a6 6 0 0 1 0 12h-2" /></svg>}
+            {t("chat.effortBack")}
+          </button>}
       </div>
-      <div
-        ref={track} className={`effort-track${drag !== null ? " dragging" : ""}`} role="slider" tabIndex={0}
-        aria-label={t("chat.effort")} aria-valuemin={0} aria-valuemax={last} aria-valuenow={shown} aria-valuetext={name}
-        onKeyDown={keys}
-        onPointerDown={(e) => { if (e.button) return; pressed.current = true; e.currentTarget.setPointerCapture(e.pointerId); pick(stop(along(e.clientX))); }}
-        onPointerMove={(e) => {
-          const x = along(e.clientX);
-          if (!pressed.current) { setNear(stop(x)); return; }
-          setDrag(x);
-          pick(stop(x));
-        }}
-        onPointerUp={() => { pressed.current = false; setDrag(null); }}
-        onPointerCancel={() => { pressed.current = false; setDrag(null); }}
-        onPointerLeave={() => setNear(-1)}
-      >
-        <span className="effort-ghost" style={{ clipPath: clip(near >= 0 && !pressed.current ? end(near) : 0) }} />
-        {marks}
-        <span key={`b-${name}`} className="effort-name" aria-hidden="true">{name}</span>
-        <span className="effort-fill" style={{ clipPath: clip(f) }}>
-          <span ref={rainbow} className="effort-rainbow" />
-          <span key={`f-${name}`} className="effort-name" aria-hidden="true">{name}</span>
-        </span>
-      </div>
+      {ruler ? (
+        <div {...slider} className={`effort-ruler${drag !== null ? " dragging" : ""}`}>
+          <i className="er-base" />
+          <i className="er-ghost" style={{ width: pct(hovered >= 0 ? end(hovered) : 0) }} />
+          <i className="er-fill" style={{ width: pct(f) }} />
+          {minors.map((x) => <i key={x} className="er-minor" style={{ insetInlineStart: pct(x) }} />)}
+          {LEVELS.map((l, i) => (
+            <React.Fragment key={l}>
+              <i className={`er-major${hovered === i ? " near" : ""}`} style={{ insetInlineStart: pct(end(i)) }} />
+              <span
+                className={`er-lab${i === last ? " end" : ""}${i === shown ? " on" : hovered === i ? " near" : ""}${i === home ? " home" : ""}`}
+                style={{ insetInlineStart: pct(end(i)) }} aria-hidden="true"
+              >{t(`chat.effortsShort.${l}`)}</span>
+            </React.Fragment>
+          ))}
+          <i className="er-mark" style={{ insetInlineStart: pct(f) }} />
+        </div>
+      ) : (
+        <div {...slider} className={`effort-track${drag !== null ? " dragging" : ""}`}>
+          <span className="effort-ghost" style={{ clipPath: clip(hovered >= 0 ? end(hovered) : 0) }} />
+          {marks}
+          <span key={`b-${name}`} className="effort-name" aria-hidden="true">{name}</span>
+          <span className="effort-fill" style={{ clipPath: clip(f) }}>
+            <span ref={rainbow} className="effort-rainbow" />
+            <span key={`f-${name}`} className="effort-name" aria-hidden="true">{name}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -670,8 +818,10 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
 // the box: the models as rows, the one in use ticked, and the level of thinking as a slider (EffortSlider). Escape,
 // the button again, or a press outside closes it.
 function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort: string; onModel: (m: string) => void; onEffort: (e: string) => void }) {
-  const { s, t } = useApp();
+  const { s, t, look } = useApp();
   const [open, setOpen] = useState(false);
+  // In the serious design the panel leaves as it came (serious-chat.css, .model-panel.closing).
+  const [shown, closing] = useClosing(open, look === "serious" ? 160 : 0);
   const box = useRef<HTMLDivElement>(null);
   const panel = useId();
   useEffect(() => {
@@ -689,8 +839,8 @@ function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort
       <button type="button" className={`model-menu-btn${open ? " open" : ""}`} aria-expanded={open} aria-controls={panel} aria-label={`${t("chat.modelMenu")}: ${words}`} onClick={() => setOpen(!open)}>
         <span dir="auto">{words}</span><Icon name="down" />
       </button>
-      {open && (
-        <div className="model-panel" id={panel} role="dialog" aria-label={t("chat.modelMenu")}>
+      {shown && (
+        <div className={`model-panel${closing ? " closing" : ""}`} id={panel} role="dialog" aria-label={t("chat.modelMenu")}>
           <p className="model-panel-title">{t("chat.model")}</p>
           {MODELS.map(([m, k]) => (
             <button key={k} type="button" className={`model-option${m === model ? " on" : ""}`} aria-pressed={m === model} onClick={() => onModel(m)}>
@@ -704,6 +854,14 @@ function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort
   );
 }
 
+// A conversation's title in its two parts where it has them, "kind: what" ("הגשה למשרה: linkedin.com"), so the
+// serious design can set the kind as a small label over the rest (serious.css); read as one line, it is the same.
+function TitleParts({ title }: { title: string }) {
+  const at = title.indexOf(": ");
+  if (at < 1) return <span className="chat-title-main">{title}</span>;
+  return <><span className="chat-title-kind">{title.slice(0, at)}<span className="chat-title-colon">: </span></span><span className="chat-title-main">{title.slice(at + 2)}</span></>;
+}
+
 // The list button, for a window too narrow to show the list beside the conversation.
 const ListButton = ({ onList }: { onList: () => void }) => {
   const { t } = useApp();
@@ -715,10 +873,12 @@ const ListButton = ({ onList }: { onList: () => void }) => {
 // the waving Pip that stood over it went). The name is set apart, so a Latin one keeps its own direction.
 const partOfDay = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "noon" : h >= 17 && h < 22 ? "evening" : "night");
 function Hello() {
-  const { s, t } = useApp();
+  const { s, t, look } = useApp();
   const [pick] = useState(() => ({ part: partOfDay(new Date().getHours()), at: Math.random() }));
   const name = String(s.settings.displayName ?? "").trim();
-  const lines = [...t(`chat.hello.${pick.part}`), ...t("chat.hello.any")].filter((line: string) => name || !line.includes("{name}"));
+  // The serious design's lines say the same with no one speaking ("על מה עובדים היום?").
+  const from = look === "serious" ? "serious.chat.hello" : "chat.hello";
+  const lines = [...t(`${from}.${pick.part}`), ...t(`${from}.any`)].filter((line: string) => name || !line.includes("{name}"));
   const [before, after] = String(lines[Math.floor(pick.at * lines.length)]).split("{name}");
   return <h1>{before}{after !== undefined && <><bdi>{name}</bdi>{after}</>}</h1>;
 }
@@ -737,7 +897,7 @@ function TemporaryToggle({ on, onChange }: { on: boolean; onChange: (v: boolean,
 // A new conversation. With ChatGPT first in the settings on a key alone it is a plain one: no access or model to pick,
 // and a line under the box says so; the starts and any message that is a command still go to Claude.
 function NewConversation({ onList }: { onList: () => void }) {
-  const { s, t, start, draft } = useApp();
+  const { s, t, start, draft, look } = useApp();
   const [text, setText] = useState(() => { const d = draft.current; draft.current = ""; return d; });
   const [model, setModel] = useState("");
   const [effort, setEffort] = useState("");
@@ -795,7 +955,7 @@ function NewConversation({ onList }: { onList: () => void }) {
           <div className="chat-new-face temp" aria-hidden={!temporary}><h1>{t("chat.temporary.title")}</h1><p className="chat-temp-note">{t("chat.temporary.note")}</p></div>
         </div>
         <Composer
-          text={text} setText={setText} onSend={(files) => { go(text.trim(), files)?.catch(() => {}); }} placeholder={t("chat.newPlaceholder")} input={input} autoFocus glow="halo" temporary={temporary}
+          text={text} setText={setText} onSend={(files) => { go(text.trim(), files)?.catch(() => {}); }} placeholder={t(look === "serious" ? "serious.chat.newPlaceholder" : "chat.newPlaceholder")} input={input} autoFocus glow="halo" temporary={temporary}
           tools={plain ? null : <>{!codex && <ModelMenu model={model} effort={effort} onModel={setModel} onEffort={setEffort} />}<AccessPicker value={access} onChange={setAccess} /></>}
           warn={plain ? "" : <FullWarn />} warnOn={access === "full"} hint={codex ? t("chat.ai.codex", MAKERS[first]) : plain ? t("chat.ai.plain", MAKERS[first]) : ""}
         />
@@ -897,8 +1057,12 @@ const Said = ({ text }: { text: string }) => (HEBREW.test(text) ? <Words text={t
 
 // Pip's questions, each with its options as rows to pick, and a line for an answer of your own; waiting the way a
 // request does, with the slow amber dot and a small round button. A question runs the way its language does.
+// In the serious design (Sean's pick, option o3) the options are the home page's colour cells, each with its number, a
+// ring that fills as it is picked and a white line drawing, and the answer of your own is a line under them; the answer
+// is sent from the end of the last one's line.
 function Question({ ev, sessionId }: { ev: Ev; sessionId: string }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  const serious = look === "serious";
   const [picked, setPicked] = useState<Record<number, string[]>>({});
   const [other, setOther] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
@@ -914,23 +1078,41 @@ function Question({ ev, sessionId }: { ev: Ev; sessionId: string }) {
     setBusy(true);
     api(`sessions/${sessionId}/respond`, { requestId: ev.requestId, answers: Object.fromEntries(answers) }).catch(() => setBusy(false));
   };
+  const last = ev.questions.length - 1;
+  const answer = <button type="submit" className="ask-btn yes" disabled={busy}><Icon name="check" />{t("chat.answer")}</button>;
   return (
     <form className="ask-card" onSubmit={submit}>
-      {ev.questions.map((q: any, qi: number) => (
-        <fieldset key={qi} className="ask-question">
-          <legend dir={HEBREW.test(q.question) ? "rtl" : "ltr"}><span className="ask-wait" aria-hidden="true" /><span><Words text={q.question} /></span></legend>
-          {q.options.map((o: any) => (
-            <label key={o.label} className="ask-option">
-              <input type={q.multiSelect ? "checkbox" : "radio"} name={`q${qi}`} checked={(picked[qi] ?? []).includes(o.label)} onChange={() => toggle(qi, o.label, q.multiSelect)} />
-              <span><strong><Said text={o.label} /></strong>{o.description && <small><Said text={o.description} /></small>}</span>
-            </label>
-          ))}
-          {/* Empty, the page's direction (as the box's), so the hint starts on the page's side; typed in, the words'. */}
-          <input type="text" placeholder={t("chat.other")} aria-label={t("chat.other")} dir={other[qi] ? "auto" : undefined} value={other[qi] ?? ""} onChange={(e) => setOther({ ...other, [qi]: e.target.value })} />
-        </fieldset>
-      ))}
+      {ev.questions.map((q: any, qi: number) => {
+        const options = q.options.map((o: any, oi: number) => {
+          const input = <input type={q.multiSelect ? "checkbox" : "radio"} name={`q${qi}`} checked={(picked[qi] ?? []).includes(o.label)} onChange={() => toggle(qi, o.label, q.multiSelect)} />;
+          const words = <span><strong><Said text={o.label} /></strong>{o.description && <small><Said text={o.description} /></small>}</span>;
+          if (!serious) return <label key={o.label} className="ask-option">{input}{words}</label>;
+          return (
+            <div key={o.label}>
+              <label className={`ask-option s-cell ${CHOICE_TONES[oi % CHOICE_TONES.length]}`}>
+                {input}
+                <span className="s-cell-top">
+                  <span className="s-label">{oi + 1}</span>
+                  <span className={`sch-ring${q.multiSelect ? " multi" : ""}`} aria-hidden="true"><Icon name="check" /></span>
+                </span>
+                <ChoiceDrawing n={oi} />
+                {words}
+              </label>
+            </div>
+          );
+        });
+        // Empty, the page's direction (as the box's), so the hint starts on the page's side; typed in, the words'.
+        const own = <input type="text" placeholder={t("chat.other")} aria-label={t("chat.other")} dir={other[qi] ? "auto" : undefined} value={other[qi] ?? ""} onChange={(e) => setOther({ ...other, [qi]: e.target.value })} />;
+        return (
+          <fieldset key={qi} className="ask-question" style={serious ? ({ "--n": Math.min(q.options.length, 4) } as React.CSSProperties) : undefined}>
+            <legend dir={HEBREW.test(q.question) ? "rtl" : "ltr"}><span className="ask-wait" aria-hidden="true" /><span><Words text={q.question} /></span></legend>
+            {serious ? <div className="s-cells sch-cells">{options}</div> : options}
+            {serious ? <div className="sch-answer">{own}{qi === last && answer}</div> : own}
+          </fieldset>
+        );
+      })}
       {error && <p className="error-line" role="alert">{error}</p>}
-      <div className="ask-acts"><button type="submit" className="ask-btn yes" disabled={busy}><Icon name="check" />{t("chat.answer")}</button></div>
+      {!serious && <div className="ask-acts">{answer}</div>}
     </form>
   );
 }
@@ -1017,8 +1199,11 @@ function stepTree(tools: Ev[]): StepRow[] {
 // aside: the step started a helper that is still at work in the background, so it shows at work though it answered.
 // What agent.ts refuse() tells the agent in an unattended run; the step says it in the user's words.
 const UNATTENDED_REFUSED = /^This is an unattended run, so nobody can approve this/;
-function ToolLine({ ev, result, working, place = "", fresh = false, aside = false }: { ev: Ev; result?: Ev; working: boolean; place?: StepRow["place"]; fresh?: boolean; aside?: boolean }) {
-  const { t } = useApp();
+// In the serious design a step is a numbered row of a ledger (Sean 2026-11-28, the chat states board, option o2): its
+// number (n) in the margin, its icon and what it did, and how it went at the row's end, a tick, the flower turning while
+// it works, or a red cross that says it failed; what came back opens under it, a failed step's ruled in red.
+function ToolLine({ ev, result, working, place = "", fresh = false, aside = false, n = 0 }: { ev: Ev; result?: Ev; working: boolean; place?: StepRow["place"]; fresh?: boolean; aside?: boolean; n?: number }) {
+  const { t, look } = useApp();
   const label = useToolLabel();
   const [open, setOpen] = useState(false);
   const body = useId();
@@ -1026,7 +1211,10 @@ function ToolLine({ ev, result, working, place = "", fresh = false, aside = fals
   const mark = state === "working"
     ? <span className="steps-orb" aria-hidden="true"><AiSky orb /></span>
     : <span className={`step-state ${state}`}><Icon name={state === "failed" ? "close" : "check"} /></span>;
-  const row = <>{mark}<ToolMark ev={ev} /><span className="step-text">{label(ev)}</span></>;
+  const row = look === "serious" ? <>
+    <span className="tool-no" aria-hidden="true">{String(n).padStart(2, "0")}</span><ToolMark ev={ev} /><span className="step-text">{label(ev)}</span>
+    <span className={`tool-end ${state}`}>{state === "working" ? <Turning /> : <Icon name={state === "failed" ? "close" : "check"} />}{state === "failed" && <span>{t("serious.chat.failed")}</span>}</span>
+  </> : <>{mark}<ToolMark ev={ev} /><span className="step-text">{label(ev)}</span></>;
   return (
     <li className={`tool ${state} ${place}${fresh ? " fresh" : ""}`}>
       <div className="tool-in">
@@ -1060,8 +1248,9 @@ function dealWord(n: number) {
 type Shown = { n: number; k: number; light: string };
 const shownNow = (n: number, k: number): Shown => ({ n, k, light: `${-(performance.now() % 1800)}ms` });
 function WorkWord({ className }: { className: string }) {
-  const { t } = useApp();
-  const words: string[] = t("chat.musing");
+  const { t, look } = useApp();
+  // The serious design has no one at work, so its words name the work alone ("בבדיקה…").
+  const words: string[] = t(look === "serious" ? "serious.chat.musing" : "chat.musing");
   // The word shown and, for the moment they cross, the one leaving (Sean's pick of four sketches: the old word blurs
   // away as the new one sharpens in its place).
   const [shown, setShown] = useState<{ now: Shown; gone?: Shown }>(() => ({ now: shownNow(0, dealWord(words.length)) }));
@@ -1098,8 +1287,14 @@ type Aside = { id: string; what: string; kind: string; tool?: string };
 const NONE = new Set<string>();
 
 // aside: the steps whose helpers are still at work in the background; with none under way, the line names the last.
+// In the serious design (Sean 2026-11-28, the chat states board, option o2 "יומן עם שוליים"), at work it is a ledger's
+// entry: in the margin the flower turning and where the step under way stands ("צעד 4 מתוך 7"), beside it the step lit
+// by the passing light and under that one cell for each step, the done in ink, a failed one red, the one under way
+// filling with green; with no step under way, the margin says it is at work and one work word stands large beside it.
+// Shut once done, the steps that failed say so in red at the line's end; opened, the steps are numbered rows (ToolLine).
 function ToolSteps({ tools, results, working, musing = false, took, aside = NONE }: { tools: Ev[]; results: Map<string, Ev>; working: boolean; musing?: boolean; took?: number; aside?: Set<string> }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  const serious = look === "serious";
   const label = useToolLabel();
   const duration = useDuration();
   const [open, setOpen] = useState(false);
@@ -1115,30 +1310,47 @@ function ToolSteps({ tools, results, working, musing = false, took, aside = NONE
   const lit = Boolean(now) || musing;
   const failed = tools.some((x) => results.get(x.id)?.isError);
   const kinds = [...new Map(tools.map((x) => [toolIcon(x), x])).values()].slice(0, 4);
+  // The serious design numbers the steps as they are shown, and says where the one under way stands among them.
+  const nowAt = now ? tree.findIndex((r) => r.ev.id === now.id) : -1;
+  const fails = serious && !lit ? tools.filter((x) => results.get(x.id)?.isError).length : 0;
+  const cell = (ev: Ev) => (aside.has(ev.id) || ev.id === now?.id ? "now" : results.get(ev.id)?.isError ? "no" : results.has(ev.id) ? "ok" : "");
   return (
     <div className={`steps${lit ? " working" : ""}${failed ? " failed" : ""}`}>
-      <button type="button" className="steps-head" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
-        {lit
-          ? <span className="steps-orb" aria-hidden="true"><AiSky orb /></span>
-          : <span className="steps-stack" aria-hidden="true">{kinds.map((x) => <ToolMark key={x.id} ev={x} />)}</span>}
-        <span className="steps-title">
-          {now
-            ? <span className="steps-now">{label(now)}</span>
-            : musing
-              ? <WorkWord className="steps-now" />
-              : <><strong>{top === 1 ? t("chat.step") : t("chat.steps", { n: top })}</strong>{took ? <span>, {duration(took)}</span> : null}</>}
-        </span>
-        {now && <span className="steps-count">{t("chat.stepN", { n: tools.indexOf(now) + 1 })}</span>}
-        {failed && !lit && <Icon name="warn" />}
-        <Icon name="down" />
-      </button>
+      {serious && lit ? (
+        <button type="button" className="steps-head sch-ln run sch-steps-ln" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
+          <span className="sch-ln-k"><Turning /><span>{now ? t("serious.chat.stepOf", { n: nowAt + 1, of: tree.length }) : t("serious.chat.ledger.working")}</span></span>
+          <span className="sch-ln-w">
+            {now ? <>
+              <span className="steps-now">{label(now)}</span>
+              <span className="sch-seg" aria-hidden="true" style={{ "--n": tree.length } as React.CSSProperties}>{tree.map((r) => <i key={r.ev.id} className={cell(r.ev)} />)}</span>
+            </> : <span className="sch-big"><WorkWord className="sch-word" /></span>}
+          </span>
+          <Icon name="down" />
+        </button>
+      ) : (
+        <button type="button" className="steps-head" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
+          {lit
+            ? <span className="steps-orb" aria-hidden="true"><AiSky orb /></span>
+            : <span className="steps-stack" aria-hidden="true">{kinds.map((x) => <ToolMark key={x.id} ev={x} />)}</span>}
+          <span className="steps-title">
+            {now
+              ? <span className="steps-now">{label(now)}</span>
+              : musing
+                ? <WorkWord className="steps-now" />
+                : <><strong>{top === 1 ? t("chat.step") : t("chat.steps", { n: top })}</strong>{took ? <span>, {duration(took)}</span> : null}</>}
+          </span>
+          {now && <span className="steps-count">{t("chat.stepN", { n: tools.indexOf(now) + 1 })}</span>}
+          {fails > 0 ? <span className="sch-fails">{fails === 1 ? t("serious.chat.failedOne") : t("serious.chat.failedMany", { n: fails })}</span> : failed && !lit && <Icon name="warn" />}
+          <Icon name="down" />
+        </button>
+      )}
       {/* Every step shown, however many: the list grows with them, never a scroll of its own. */}
       <div className={`fold${open ? " open" : ""}`} id={body}>
         <div className="steps-body">
-          <ol>{tree.map((r) => <ToolLine key={r.ev.id} ev={r.ev} result={results.get(r.ev.id)} working={working} place={r.place} fresh={!known.has(r.ev.id)} aside={aside.has(r.ev.id)} />)}</ol>
+          <ol>{tree.map((r, k) => <ToolLine key={r.ev.id} ev={r.ev} result={results.get(r.ev.id)} working={working} place={r.place} fresh={!known.has(r.ev.id)} aside={aside.has(r.ev.id)} n={k + 1} />)}</ol>
         </div>
       </div>
-      {lit && <span className="steps-bar" aria-hidden="true" />}
+      {lit && !serious && <span className="steps-bar" aria-hidden="true" />}
     </div>
   );
 }
@@ -1168,11 +1380,13 @@ function DocPage({ kind, owner, live }: { kind: DocKind; owner: string; live: bo
 // when it belongs to an application, and buttons to open it or save it. ghost: one being written now, its page still
 // filling, with nothing to open yet.
 function DocCard({ doc, ghost }: { doc?: Doc; ghost?: DocKind }) {
-  const { s, t } = useApp();
+  const { s, t, look } = useApp();
   const kind = ghost ?? docKind(doc!.path, doc!.name);
   const slug = doc ? docSlug(doc.path) : "";
   const app = slug ? s.applications.find((a) => docPath(String(a.cv_file ?? "")).includes(`/main_${slug}.`)) : undefined;
-  const about = app ? [app.role, app.company].filter(Boolean).join(", ") : "";
+  // The serious design shows a job's title as its lists do, the role alone (job-title.ts).
+  const role = app && look === "serious" ? shortTitle(app.role, app) : app?.role;
+  const about = app ? [role, app.company].filter(Boolean).join(", ") : "";
   const owner = doc ? docOwner(doc.name) : "";
   const href = doc ? `/file?path=${encodeURIComponent(doc.path)}` : "";
   return (
@@ -1253,8 +1467,9 @@ const SIGN_IN_CODES = new Set(["claude_login", "openai_login", "no_agent"]);
 const CLAUDE_LIMIT = /^You've hit your [^\n]*limit(?:\s*·\s*resets ([^\n]+))?$/i;
 type Login = "claude" | "openai";
 const LOGIN_NAMES: Record<Login, string> = { claude: "Claude", openai: "ChatGPT" };
+// In the serious design it is a ledger's entry (Ledger), named in the margin, the way to sign in a pill under its words.
 function AgentLogin({ code }: { code: "claude_login" | "openai_login" | "no_agent" }) {
-  const { s, t, err } = useApp();
+  const { s, t, err, look } = useApp();
   const chosen: Login = s.settings?.aiPrimary === "openai" ? "openai" : "claude";
   const which: Login = code === "openai_login" ? "openai" : code === "claude_login" && chosen === "claude" ? "claude" : chosen;
   const expired = (code === "claude_login" && which === "claude") || code === "openai_login";
@@ -1266,6 +1481,14 @@ function AgentLogin({ code }: { code: "claude_login" | "openai_login" | "no_agen
     setError("");
     api("ai-login", { provider: which }).then(() => setOpened(true), (x) => setError(err(x)));
   };
+  if (look === "serious") return (
+    <Ledger kind={t("serious.chat.ledger.login")} tone={ready ? "ok" : "need"} role="alert">
+      <p>{t(ready ? "chat.errors.agent_ready" : expired ? "chat.errors.login_expired" : "chat.errors.no_agent", { name })}</p>
+      {!ready && (opened ? <p className="sch-ln-sub">{t("chat.loginOpened")}</p>
+        : <button type="button" className="s-pill sch-ln-pill" onClick={open}><Icon name="login" />{t(expired ? "chat.loginAgain" : "chat.loginTo", { name })}</button>)}
+      {error && <p className="sch-ln-sub bad" dir="auto">{error}</p>}
+    </Ledger>
+  );
   return (
     <div className="chat-login" role="alert">
       {/* What happened in a calm line, not an alarm: a sign-in to make is no fault of the user's. The way to make it is a
@@ -1278,8 +1501,12 @@ function AgentLogin({ code }: { code: "claude_login" | "openai_login" | "no_agen
   );
 }
 
+// The serious design's marks under the title, and the words of the one that says how it stands (serious.chat.status).
+const STATUS_CHIPS: Record<string, string> = { waiting: "wait", running: "run", error: "stop" };
+
 export function Conversation({ id, onList, bare = false }: { id: string; onList?: () => void; bare?: boolean }) {
-  const { s, t, refresh } = useApp();
+  const { s, t, refresh, look } = useApp();
+  const serious = look === "serious";
   const session = s.sessions.find((c) => c.id === id);
   const [events, setEvents] = useState<Ev[]>([]);
   const [live, setLive] = useState("");
@@ -1415,23 +1642,48 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
       case "text": {
         if (CLAUDE_REFUSED.test(e.text)) return <AgentLogin key={key} code="claude_login" />;
         const limit = String(e.text).trim().match(CLAUDE_LIMIT);
-        if (limit) return <p key={key} className="switched-line" dir="auto"><Icon name="warn" />{t("chat.claudeLimit")}{limit[1] ? <> {t("chat.claudeResets")} <bdi>{limit[1]}</bdi></> : null}</p>;
+        const resets = limit?.[1] ? <> {t("chat.claudeResets")} <bdi className="sch-ln-t">{limit[1]}</bdi></> : null;
+        if (limit) return serious ? <Ledger key={key} kind={t("serious.chat.ledger.limit")}>{t("chat.claudeLimit")}{resets}</Ledger>
+          : <p key={key} className="switched-line" dir="auto"><Icon name="warn" />{t("chat.claudeLimit")}{resets}</p>;
         return <Answer key={key} src={e.text} />;
       }
-      case "permission": return resolved.has(e.requestId) ? settled(e) : <Permission key={key} ev={e} sessionId={id} />;
-      case "question": return resolved.has(e.requestId) ? settled(e) : <Question key={key} ev={e} sessionId={id} />;
+      // In the serious design an answered card fades and folds away before its line takes its place (Settle).
+      case "permission": return serious ? <Settle key={key} done={resolved.has(e.requestId)} then={() => settled(e)}><Permission ev={e} sessionId={id} /></Settle>
+        : resolved.has(e.requestId) ? settled(e) : <Permission key={key} ev={e} sessionId={id} />;
+      case "question": return serious ? <Settle key={key} done={resolved.has(e.requestId)} then={() => settled(e)}><Question ev={e} sessionId={id} /></Settle>
+        : resolved.has(e.requestId) ? settled(e) : <Question key={key} ev={e} sessionId={id} />;
       // A run's end is said only when it has something to say: that it failed, or what it cost on a key.
       // A run that ended on a sign-in to make has said so in the sign-in block above it.
-      case "result": return !e.ok && endedOnSignIn(key) ? null : !e.ok || e.cost >= 0.01
-        ? <p key={key} className="done-line">{e.ok ? t("chat.done") : t("chat.doneError")}{e.cost >= 0.01 ? t("chat.cost", { cost: e.cost.toFixed(2) }) : ""}</p> : null;
+      case "result": {
+        if ((!e.ok && endedOnSignIn(key)) || (e.ok && !(e.cost >= 0.01))) return null;
+        const end = <>{e.ok ? t("chat.done") : t("chat.doneError")}{e.cost >= 0.01 ? t("chat.cost", { cost: e.cost.toFixed(2) }) : ""}</>;
+        return serious ? <Ledger key={key} kind={t("serious.chat.ledger.done")} tone="done">{end}</Ledger> : <p key={key} className="done-line">{end}</p>;
+      }
       // A step refused in an unattended run is said in the step itself (ToolLine), not as a red line for each.
-      case "error": return String(e.code ?? "").startsWith("unattended_") ? null
-        : e.code === "claude_login" || e.code === "openai_login" || e.code === "no_agent" ? <AgentLogin key={key} code={e.code} />
-        : <p key={key} className="error-line" role="alert" dir="auto">{e.code ? t(`chat.errors.${e.code}`, { detail: e.text ?? "" }) : e.text}</p>;
-      case "switched": return <p key={key} className="switched-line" dir="auto"><Icon name="warn" />{t("chat.switched", { from: e.from, to: e.to })}</p>;
+      case "error": {
+        if (String(e.code ?? "").startsWith("unattended_")) return null;
+        if (e.code === "claude_login" || e.code === "openai_login" || e.code === "no_agent") return <AgentLogin key={key} code={e.code} />;
+        // The server's own words, when they come with no code, are set apart, as they may be in another language.
+        const said = e.code ? t(`chat.errors.${e.code}`, { detail: e.text ?? "" }) : serious ? <bdi>{e.text}</bdi> : e.text;
+        return serious ? <Ledger key={key} kind={t("serious.chat.ledger.error")} tone="bad" role="alert">{said}</Ledger>
+          : <p key={key} className="error-line" role="alert" dir="auto">{said}</p>;
+      }
+      case "switched": return serious ? <Ledger key={key} kind={t("serious.chat.ledger.switched")} tone="swap">{t("chat.switched", { from: e.from, to: e.to })}</Ledger>
+        : <p key={key} className="switched-line" dir="auto"><Icon name="warn" />{t("chat.switched", { from: e.from, to: e.to })}</p>;
       default: return null;
     }
   };
+
+  const engine = (plain || (session?.agent && session.agent !== "claude")) && session?.engine ? String(session.engine) : "";
+  // The serious design's marks under the title (Sean's pick, option o3): the project it is in, the AI that answered a
+  // plain one, the documents it made, and how it stands while it isn't done.
+  const project = (s.projects ?? []).find((p) => p.id === session?.project)?.name ?? "";
+  const chips: Chip[] = !serious ? [] : [
+    ...(project && !session?.temporary ? [{ key: "project", text: project, name: true }] : []),
+    ...(engine ? [{ key: "engine", text: engine, name: true }] : []),
+    ...(files.length ? [{ key: "docs", text: files.length === 1 ? t("serious.chat.docsOne") : t("serious.chat.docs", { n: files.length }) }] : []),
+    ...(STATUS_CHIPS[status] ? [{ key: status, text: t(`serious.chat.status.${status}`), dot: STATUS_CHIPS[status] }] : []),
+  ];
 
   return (
     <div className="convo" ref={root}>
@@ -1441,8 +1693,8 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
           {/* A temporary conversation has no title of its own (agent.ts): it says what it is, with its dashed bubble. */}
           {session?.temporary
             ? <h1 className="chat-title chat-title-temp"><Icon name="temporary" />{t("chat.temporary.title")}</h1>
-            : <h1 className="chat-title" dir="auto">{session ? friendlyTitle(session.title, t) : ""}</h1>}
-          {(plain || (session?.agent && session.agent !== "claude")) && session?.engine && <span className="chat-model"><bdi>{session.engine}</bdi></span>}
+            : <h1 className="chat-title" dir="auto">{session ? <TitleParts title={friendlyTitle(session.title, t)} /> : ""}</h1>}
+          {serious ? <TitleChips chips={chips} /> : engine ? <span className="chat-model"><bdi>{engine}</bdi></span> : null}
           <ThemePicker />
         </header>
       )}
@@ -1460,30 +1712,59 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
               )))}
             {writing && <DocCard ghost={writing} />}
             {live && <div className="msg-pip live"><Markdown src={live} className="md msg-text" dir={answerDir(live)} chat /></div>}
-            {!live && status === "running" && (stopping || items[items.length - 1]?.kind !== "tools") && (
+            {/* In the serious design these two are a ledger's entries too (Ledger): at work, its one word large beside the
+                margin; the helpers, how many and, quieter under it, what they are doing. */}
+            {!live && status === "running" && (stopping || items[items.length - 1]?.kind !== "tools") && (serious ? (
+              <Ledger kind={t("serious.chat.ledger.working")} tone="run" mark={<Turning />}>
+                <span className="sch-big">{stopping ? <span className="sch-word">{t("serious.chat.stopping")}</span> : <WorkWord className="sch-word" />}</span>
+              </Ledger>
+            ) : (
               <div className="working-line">
                 <span className="steps-orb" aria-hidden="true"><AiSky orb /></span>
                 {stopping ? <span className="typing-text">{t("session.stopping")}</span> : <WorkWord className="typing-text" />}
               </div>
-            )}
+            ))}
             {/* Pip done, his helpers not: how many are still at work in the background, and what each is doing. */}
-            {!live && status !== "running" && status !== "waiting" && background.length > 0 && (
+            {!live && status !== "running" && status !== "waiting" && background.length > 0 && (serious ? (
+              <Ledger kind={t("serious.chat.ledger.aside")} tone="run" mark={<Turning />}>
+                {background.length === 1 ? t("chat.aside.one") : t("chat.aside.many", { n: background.length })}
+                <small className="sch-ln-sub"><bdi><Steered text={background.map((x) => x.what).filter(Boolean).join(", ")} /></bdi></small>
+              </Ledger>
+            ) : (
               <div className="working-line aside-line">
                 <span className="steps-orb" aria-hidden="true"><AiSky orb /></span>
                 <span className="typing-text">{background.length === 1 ? t("chat.aside.one") : t("chat.aside.many", { n: background.length })}</span>
                 <span className="aside-what"><bdi><Steered text={background.map((x) => x.what).filter(Boolean).join(", ")} /></bdi></span>
               </div>
-            )}
+            ))}
             {placed.end.map((d) => <DocCard key={d.path} doc={d} />)}
           </div>
         </div>
-        <ThinBar target={log} />
+        {/* A tick on the bar at each of your messages (ThinBar's marks). */}
+        <ThinBar target={log} marks=".msg-user" />
       </div>
       <Composer
-        text={text} setText={setText} onSend={send} onStop={stop} working={working || background.length > 0} placeholder={t("chat.message")} temporary={Boolean(session?.temporary)}
+        text={text} setText={setText} onSend={send} onStop={stop} working={working || background.length > 0} placeholder={t(serious ? "serious.chat.message" : "chat.message")} temporary={Boolean(session?.temporary)}
         tools={plain ? null : <AccessPicker value={access} onChange={changeAccess} />}
         warn={plain ? "" : <FullWarn />} warnOn={access === "full"}
       />
+    </div>
+  );
+}
+
+// A conversation that isn't there, in the serious design: a ledger's entry in red at the column's top, saying so large
+// and thin, what may have happened, and the way to a new one as a green link with its arrow (Sean 2026-11-28, the
+// chat states board, option o2).
+const ARROW = <svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7 H24 M18 1.5 L24.5 7 L18 12.5" /></svg>;
+function Missing() {
+  const { t } = useApp();
+  return (
+    <div className="sch-missing">
+      <Ledger kind={t("serious.chat.ledger.missing")} tone="bad">
+        <h2>{t("serious.chat.missing.title")}</h2>
+        <p>{t("serious.chat.missing.note")}</p>
+        <a className="s-next" href="/chat/new">{t("serious.chat.missing.go")}{ARROW}</a>
+      </Ledger>
     </div>
   );
 }
@@ -1505,7 +1786,7 @@ function useNarrow() {
 }
 
 export function Chat({ id }: { id: string }) {
-  const { s, t, loaded } = useApp();
+  const { s, t, loaded, look } = useApp();
   const [lists, setLists] = useState(false);
   const isNarrow = useNarrow();
   // The list hidden beside the conversation (its button at the list's top), remembered on this computer: folded to a
@@ -1522,6 +1803,10 @@ export function Chat({ id }: { id: string }) {
   const open = () => { if (narrow()) setLists(true); else hide(false); };
   // The scene behind the chat and the colours that go with it (chat-theme.tsx), the plain chat by default.
   const [theme] = useChatTheme();
+  // In a wide window the serious design keeps the list open at the window's left edge, under the header's rule
+  // (useSideList); a narrow one keeps its button.
+  const edge = look === "serious" && !isNarrow;
+  useSideList(edge);
   return (
     <div className={`chat ${lists ? "lists-open" : ""} ${hidden ? "threads-hidden" : ""}`} data-chat-theme={theme}>
       <div className="chat-main">
@@ -1529,9 +1814,11 @@ export function Chat({ id }: { id: string }) {
         {!loaded ? null
           : id === "new" || !s.sessions.length ? <NewConversation onList={open} />
           : exists ? <Conversation key={id} id={id} onList={open} />
+          : look === "serious" ? <Missing />
           : <div className="empty">{t("chat.notFound")}</div>}
       </div>
-      <Threads id={id} onPick={() => setLists(false)} onHide={() => { if (narrow()) setLists(false); else hide(true); }} folded={hidden && !isNarrow} onOpen={() => hide(false)} />
+      <Threads id={id} onPick={() => setLists(false)} onHide={() => { if (narrow()) setLists(false); else hide(true); }} folded={hidden && !isNarrow && look !== "serious"} onOpen={() => hide(false)}
+        atEdge={edge} />
       {lists && <button type="button" className="threads-shade" aria-label={t("chat.closeList")} onClick={() => setLists(false)} />}
     </div>
   );

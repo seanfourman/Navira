@@ -14,21 +14,22 @@ import { Pip, type Mood } from "../pip";
 import { dirOf, parseProfile, parts, profileDir, profileHealth, type Profile, type Role } from "../profile-parse";
 import { DocumentCard, ViaChat, type Doc } from "./docs";
 import { Initial, Sky, tint } from "./jobs";
+import { ProfileSerious } from "./profile-serious";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 type Health = ReturnType<typeof profileHealth>;
 type Dir = "ltr" | "rtl";
 
 // A card shows this many of a list before "show more".
-const SKILLS_SHOWN = 14;
-const BULLETS_SHOWN = 3;
+export const SKILLS_SHOWN = 14;
+export const BULLETS_SHOWN = 3;
 
 // The part of the file each card edits, by its heading there (the template's), and what to call it when the file
 // has no such part yet.
-const PART = { who: "Identity", skills: "Technical Skills", roles: "Professional Experience", education: "Education", projects: "Independent Projects", awards: "Awards", publications: "Publications", references: "References" };
+export const PART ={ who: "Identity", skills: "Technical Skills", roles: "Professional Experience", education: "Education", projects: "Independent Projects", awards: "Awards", publications: "Publications", references: "References" };
 
 // How long a role lasted, in words: 4 months, a year and 4 months, two years.
-function lasted(months: number, t: T) {
+export function lasted(months: number, t: T) {
   const y = Math.floor(months / 12);
   const m = months % 12;
   const year = y === 0 ? "" : y === 1 ? t("profile.dur.year") : y === 2 ? t("profile.dur.twoYears") : t("profile.dur.years", { n: y });
@@ -42,10 +43,10 @@ const dates = (start: string, end: string) => [start, end].filter(Boolean).join(
 const period = (text: string) => text.trim().replace(/\s*[-–—]\s*/g, " – ");
 // The way a line on its own runs: a Hebrew one from the right, an English one from the left.
 const lineDir = (text: string) => dirOf(text) ?? undefined;
-const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+export const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 // A profile's address without its "https://" and "www.", as people write it: linkedin.com/in/name.
-const short = (value: string) => value.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
-const href = (value: string) => (/^https?:\/\//i.test(value) ? value : /^[\w.-]+\.[a-z]{2,}\//i.test(value) ? `https://${value}` : "");
+export const short = (value: string) => value.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+export const href = (value: string) => (/^https?:\/\//i.test(value) ? value : /^[\w.-]+\.[a-z]{2,}\//i.test(value) ? `https://${value}` : "");
 
 // A person's initials on a round tile in their forest colour: the first letters of their first and last names.
 function Avatar({ name }: { name: string }) {
@@ -125,7 +126,7 @@ function HealthCard({ health }: { health: Health }) {
 
 // A card's part of the file as text, each change saving itself a moment later into the whole file, in place of the
 // part it was (found again by its heading, which may change), from the version last saved.
-function PartEditor({ part, doc, onSaved, onDone }: { part: string; doc: Doc; onSaved: (doc: Doc) => void; onDone: () => void }) {
+export function PartEditor({ part, doc, onSaved, onDone }: { part: string; doc: Doc; onSaved: (doc: Doc) => void; onDone: () => void }) {
   const { t } = useApp();
   const at = parts(doc.text).find((p) => p.title === part);
   const [text, setText] = useState(() => (at ? doc.text.slice(at.start, at.end).replace(/\s+$/, "") : `## ${part}\n`));
@@ -394,7 +395,13 @@ function Others({ p, edit }: { p: Profile; edit: Edit }) {
 
 // ---------- the page ----------
 
+// The serious design has its own (views/profile-serious.tsx).
 export function ProfilePage() {
+  const { look } = useApp();
+  return look === "serious" ? <ProfileSerious /> : <ProfileCards />;
+}
+
+function ProfileCards() {
   const { t, err, lang } = useApp();
   const [doc, setDoc] = useState<Doc | null>(null);
   const [error, setError] = useState("");

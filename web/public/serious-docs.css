@@ -1,0 +1,406 @@
+/* Navira: the tools, the CV rules, the files and the CV and letter editor (Sean 2026-11-28, the remaining pages board: tools option ג, rules option ב, files option ג, editor option ד). */
+/* views/docs-serious.tsx. Loaded after serious.css; every class here is these pages' own (sd-, and sdt- the tools,
+   sdr- the rules, sdf- the files, sde- the editor). The board's parts that serious.css doesn't have (the thin heading,
+   the underlined field, the round button, the code on paper) are drawn here under these pages' names. */
+
+.sd { --sd-soft: #d9d6cf; --sd-ease: cubic-bezier(0.2, 0.8, 0.3, 1); max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); color: var(--ink); }
+/* The resets weigh nothing (:where), so each part's own class always wins. */
+:where(.sd) :where(h1, h2, h3, h4, p) { margin: 0; }
+:where(.sd) :where(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.sd button { font-family: inherit; }
+.sd .s-pill { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, scale 0.15s ease; }
+.sd .s-pill.sm { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.sd .s-pill:disabled { opacity: 0.55; cursor: default; }
+.sd .s-pill:active:not(:disabled) { scale: 0.97; }
+.sd .s-pill .sd-ico { width: 16px; height: 16px; }
+.sd a.s-next { text-decoration: none; }
+.sd .s-next.sm { gap: 10px; font-size: 18px; }
+.sd .s-next.sm svg { width: 22px; height: 12px; }
+.sd-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* The board draws its arrows and chevrons for a page read from the right; read from the left they turn round. */
+[dir="ltr"] .sd .sd-flip { scale: -1 1; }
+.sd-kicker { display: inline-block; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
+.sd-text { max-width: 680px; margin-top: 12px !important; color: var(--ink-2); font: 400 15px/1.6 var(--s-sans); }
+.sd-error { margin-top: 18px !important; color: var(--bad); font: 400 15px/1.5 var(--s-sans); }
+.sd-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 24px 0 22px; }
+.sd-sec h2 { font: 300 40px/1.1 var(--s-head); }
+
+/* What came in fades up into place; what goes fades and sinks a little first (useSwap's ms). */
+.sd-in { animation: sd-in 0.32s var(--sd-ease) backwards; }
+@keyframes sd-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes sd-fade { from { opacity: 0; } }
+.sd .out { opacity: 0; translate: 0 6px; transition: opacity 0.17s ease, translate 0.17s ease; pointer-events: none; }
+
+/* A state in a word: a dot, green with a soft ring when all is well, red when not. */
+.sd-state { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font: 400 13px/1.2 var(--s-mono); white-space: nowrap; }
+.sd-state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.sd-state.on { color: var(--primary); }
+.sd-state.on::before { background: var(--primary); box-shadow: 0 0 0 4px var(--good-soft); }
+.sd-state.bad { color: var(--bad); white-space: normal; }
+.sd-state.bad::before { background: var(--bad); box-shadow: 0 0 0 4px #f6dcd8; }
+/* A note with its mark: plain, a warning in amber, a failure in red. */
+.sd-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--ink-2); font: 400 14.5px/1.55 var(--s-sans); }
+.sd-note > .sd-ico { margin-top: 2px; }
+.sd-note.warn { color: var(--warn); }
+.sd-note.bad { color: var(--bad); }
+
+/* A field: a thin line under it that turns to ink under the pointer and while typing; no box. */
+.sd .sd-line { display: block; width: 100%; min-height: 40px; margin: 0; padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 15px/1.3 var(--s-sans); transition: border-color 0.2s ease; }
+.sd .sd-line::placeholder { color: var(--ink-3); opacity: 1; }
+.sd .sd-line:hover, .sd .sd-line:focus { border-color: var(--line); border-bottom-color: var(--ink); box-shadow: none; outline: none; }
+
+/* A round button in a thin ring that fills with ink under the pointer. */
+.sd-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
+.sd-round:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.sd-round:active:not(:disabled) { scale: 0.92; }
+.sd-round:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.sd-round:disabled { opacity: 0.3; cursor: default; }
+.sd-round.sm { width: 32px; height: 32px; }
+.sd-round.sm .sd-ico { width: 15px; height: 15px; }
+
+/* While something loads: the flower, then grey bars where its lines will be. */
+.sd-wait { display: grid; gap: 22px; margin-top: 28px; animation: sd-fade 0.3s ease 0.12s backwards; }
+.sd-bars { display: grid; gap: 12px; }
+.sd-bars i { display: block; height: 10px; border-radius: 2px; background: var(--sd-soft); }
+/* A blank page with lines, for what isn't there yet. */
+.sd-blank { width: 56px; height: 56px; fill: none; stroke: var(--ink-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- the top of each page ---------- */
+.sd-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding: 88px 0 56px; }
+.sd-hero-main { min-width: 0; }
+.sd-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ink-2); font: 400 13px/1.2 var(--s-mono); }
+.sd-crumb i { font-style: normal; color: var(--ink-3); }
+.sd-crumb a { padding-bottom: 2px; color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; transition: background-size 0.35s var(--sd-ease), color 0.2s ease; }
+[dir="rtl"] .sd-crumb a { background-position: 100% 100%; }
+.sd-crumb a:hover { color: var(--ink); background-size: 100% 1px; }
+.sd-hero h1 { margin-top: 22px; color: var(--ink); font: 300 84px/1.08 var(--s-head); letter-spacing: -0.01em; text-wrap: balance; animation: s-rise 0.6s var(--sd-ease) both; }
+.sd-hero-text { max-width: 640px; margin-top: 18px !important; color: var(--ink-2); font: 400 18px/1.6 var(--s-sans); }
+.sd-hero-side { flex: none; padding-bottom: 6px; }
+
+/* ---------- code on paper: numbered lines, its marks in colour, under a see through text box ---------- */
+.sd-box { border: 1px solid var(--ink); background: var(--paper); }
+.sd-box.ro { border-color: var(--line); background: var(--soft); }
+.sd-code { position: relative; font: 400 13px/1.75 var(--s-mono); text-align: left; tab-size: 4; }
+.sd .sd-lines { margin: 0; padding: 14px 0; counter-reset: ln; color: var(--ink); }
+.sd-box.ro .sd-lines { color: var(--ink-2); }
+.sd-lines li { position: relative; counter-increment: ln; padding-inline: 58px 18px; white-space: pre-wrap; overflow-wrap: break-word; transition: background-color 0.2s ease; }
+.sd-lines li::before { content: counter(ln); position: absolute; left: 0; width: 40px; color: var(--ink-3); font-size: 11.5px; text-align: right; }
+.sd-lines li.cur { background: color-mix(in srgb, var(--s-bright) 10%, transparent); }
+.sd-lines .cc { color: var(--primary); }
+.sd-lines :is(.cb, .cm) { color: var(--ink-3); }
+.sd-lines :is(.ch, .cs, .cv) { color: var(--ink); }
+.sd-box.ro .sd-lines :is(.ch, .cs, .cv) { color: var(--ink-2); }
+.sd-lines .cq { color: #006d96; }
+.sd .sd-ta { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 14px 18px 14px 58px; border: 0; border-radius: 0; outline: 0; resize: none; overflow: hidden; background: transparent; box-shadow: none; color: transparent; caret-color: var(--ink); font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 4; text-align: left; }
+.sd .sd-ta:hover, .sd .sd-ta:focus { border: 0; box-shadow: none; }
+.sd .sd-ta:read-only { caret-color: transparent; }
+.sd .sd-ta::selection { background: color-mix(in srgb, var(--s-bright) 28%, transparent); color: transparent; }
+
+/* ---------- the tools: a colour cell per group, its tools in a list beside it ---------- */
+.sdt .sd-hero { padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+.sdt-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; color: var(--ink-2); font: 400 13px/1.4 var(--s-mono); }
+.sdt-legend { display: flex; flex-wrap: wrap; gap: 18px; }
+.sdt-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.sdt-legend i { width: 12px; height: 12px; }
+.sdt-band { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 40px; padding: 32px 0; border-bottom: 1px solid var(--line); }
+.sdt .s-cell { min-height: 220px; height: 100%; padding: 22px 24px 24px; }
+.sdt .sdt-outline { border: 1px solid var(--ink); background: none; color: var(--ink); }
+.sdt .s-cell h2 { font: 300 34px/1.15 var(--s-head); }
+.sdt-cnt { font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
+.sdt .s-draw { position: static; width: 64px; height: 64px; }
+.sdt .s-draw path { stroke-width: 2.2; }
+.sdt-cmds { margin-top: 10px !important; font: 400 12.5px/1.6 var(--s-mono); word-spacing: 6px; opacity: 0.8; }
+[dir="rtl"] .sdt-cmds { text-align: right; }
+/* Under the pointer each group's drawing makes a small move of its own, once: the sun rises and its rays spread, the
+   line climbs, the picture's sun hops, the link tilts, the sliders slide. */
+.sdt-draw-link { transform-origin: 50% 50%; }
+.sdt-band:hover .sdt-draw-sun path:nth-child(2) { animation: sdt-rise 0.9s var(--sd-ease); }
+.sdt-band:hover .sdt-draw-sun path:nth-child(3) { animation: sdt-rays 0.9s var(--sd-ease); }
+.sdt-band:hover .sdt-draw-chart path:nth-child(n + 2) { animation: sdt-climb 0.9s var(--sd-ease); }
+.sdt-band:hover .sdt-draw-picture path:nth-child(3) { animation: sdt-hop 0.8s ease; }
+.sdt-band:hover .sdt-draw-link { animation: sdt-tilt 0.9s var(--sd-ease); }
+.sdt-band:hover .sdt-draw-sliders path:nth-child(2) { --sdt-by: 10px; animation: sdt-slide 0.9s var(--sd-ease); }
+.sdt-band:hover .sdt-draw-sliders path:nth-child(3) { --sdt-by: -10px; animation: sdt-slide 0.9s var(--sd-ease) 0.06s; }
+.sdt-band:hover .sdt-draw-sliders path:nth-child(4) { --sdt-by: 12px; animation: sdt-slide 0.9s var(--sd-ease) 0.12s; }
+@keyframes sdt-rise { 40% { translate: 0 -3px; } }
+@keyframes sdt-rays { 40% { scale: 1.2; } }
+@keyframes sdt-climb { 40% { translate: 3px -4px; } }
+@keyframes sdt-hop { 35% { translate: 0 -6px; } 65% { translate: 0 1px; } }
+@keyframes sdt-tilt { 40% { rotate: -16deg; } }
+@keyframes sdt-slide { 45% { translate: var(--sdt-by) 0; } }
+/* A tool: its name, command and line, its field or that it needs none, and the round button that runs it. Under the
+   pointer the row moves in a little, the button fills with ink, and a small ink label says what it does. */
+.sdt-list { align-self: start; border-top: 1px solid var(--line); }
+.sdt-it { display: grid; grid-template-columns: minmax(0, 1fr) 280px 44px; align-items: center; gap: 28px; margin: 0; padding-block: 18px; padding-inline: 4px 0; border-bottom: 1px solid var(--line); transition: padding 0.35s var(--sd-ease); }
+.sdt-it:last-child { border-bottom: 0; }
+.sdt-it:is(:hover, :focus-within) { padding-inline-start: 14px; }
+.sdt-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.sdt-t b { font: 400 21px/1.3 var(--s-head); }
+.sdt-t code { color: var(--ink-2); font: 400 13px/1 var(--s-mono); }
+.sdt-what p { margin-top: 6px; color: var(--ink-2); font: 400 15px/1.5 var(--s-sans); }
+.sdt-none { color: var(--ink-3); font: 400 12px/1.4 var(--s-mono); }
+.sdt-run { position: relative; width: 44px; height: 44px; }
+.sdt-it:is(:hover, :focus-within) .sdt-run { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.sdt-run::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; padding: 5px 10px; background: var(--ink); color: var(--bg); font: 400 12px/1 var(--s-mono); white-space: nowrap; opacity: 0; translate: -50% 4px; pointer-events: none; transition: opacity 0.2s ease, translate 0.25s var(--sd-ease); }
+.sdt-it:hover .sdt-run::after, .sdt-run:focus-visible::after { opacity: 1; translate: -50% 0; transition-delay: 0.3s; }
+/* Deleting data stays clearly dangerous: its name in red, a bin in a red ring that fills red. */
+.sdt-it.danger b { color: var(--bad); }
+.sdt-it.danger .sdt-run { border-color: var(--bad); color: var(--bad); }
+.sdt-it.danger:is(:hover, :focus-within) .sdt-run, .sdt-it.danger .sdt-run:hover { border-color: var(--bad); background: var(--bad); color: #fff; }
+.sdt-it.danger .sdt-run::after { background: var(--bad); color: #fff; }
+
+/* ---------- the rules: the parts in an index at the side ---------- */
+.sdr .sd-hero { border-bottom: 1px solid var(--line); }
+.sdr-body { display: grid; grid-template-columns: 288px minmax(0, 1fr); align-items: start; }
+/* The index stays in sight while the page scrolls, under the header. */
+.sdr-idx { position: sticky; top: var(--s-head-h); padding-block: 56px; padding-inline-end: 36px; }
+.sdr-idx ol { margin-top: 16px; border-top: 1px solid var(--ink); }
+.sdr-idx a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 15px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font: 400 17px/1.3 var(--s-sans); text-decoration: none; transition: color 0.2s ease, padding 0.35s var(--sd-ease); }
+.sdr-idx a:hover { padding-inline-start: 6px; color: var(--ink); }
+.sdr-idx li.on a { color: var(--ink); }
+.sdr-n, .sdr-c { color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+/* The part being read: a highlighter's stroke drawn behind its name, as the header marks the page you are on. */
+.sdr-w { position: relative; isolation: isolate; justify-self: start; }
+.sdr-w svg { position: absolute; z-index: -1; top: 0.62em; inset-inline: -0.2em; width: calc(100% + 0.4em); height: 0.9em; overflow: visible; }
+[dir="rtl"] .sdr-w svg { scale: -1 1; }
+.sdr-w path { fill: none; stroke: color-mix(in srgb, var(--s-bright) 30%, transparent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 100 102; stroke-dashoffset: 101; transition: stroke-dashoffset 0.55s var(--sd-ease); }
+.sdr-idx a:hover .sdr-w path, .sdr-idx li.on .sdr-w path { stroke-dashoffset: 0; }
+.sdr-saved { margin-top: 20px; animation: sd-fade 0.3s ease backwards; }
+.sdr-saved .save-note { font: 400 13px/1.4 var(--s-mono); }
+.sdr-chat { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sdr-chat p { margin: 10px 0 16px; color: var(--ink-2); font: 400 14.5px/1.6 var(--s-sans); }
+.sdr-content { min-width: 0; padding-bottom: 24px; padding-inline-start: 64px; border-inline-start: 1px solid var(--line); }
+.sdr-sec { padding-top: 64px; scroll-margin-top: var(--s-head-h); }
+.sdr-head { display: flex; align-items: baseline; gap: 18px; }
+.sdr-head .sd-kicker { color: var(--ink-3); }
+.sdr-head h2 { font: 300 40px/1.1 var(--s-head); }
+.sdr-head .sdr-fold { margin-inline-start: auto; align-self: center; }
+/* The limits: fields on a line, the number large, its range and a step down and up. */
+.sdr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 56px; margin-top: 32px; }
+.sdr-field { display: flex; flex-direction: column; gap: 8px; }
+.sdr-field label { color: var(--ink-2); font: 400 12px/1.3 var(--s-mono); letter-spacing: 0.06em; transition: color 0.2s ease; }
+.sdr-field:focus-within label { color: var(--ink); }
+.sdr-input { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; border-bottom: 1px solid var(--line); transition: border-color 0.2s ease; }
+.sdr-input:hover, .sdr-field:focus-within .sdr-input { border-bottom-color: var(--ink); }
+.sd .sdr-input input[type="number"] { flex: none; width: 2.6em; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--ink); font: 300 40px/1.2 var(--s-head); -moz-appearance: textfield; appearance: textfield; }
+.sdr-input input::-webkit-inner-spin-button, .sdr-input input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.sdr-range { color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+.sdr-step { display: inline-flex; gap: 10px; }
+/* The banned phrases: a group per reason, its phrases as tags that leave with a fade, a field to add one. */
+.sdr-grp { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sdr-grp h3 { font: 300 23px/1.3 var(--s-head); }
+[dir="rtl"] .sdr-grp h3 { text-align: right; }
+.sdr-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.sdr-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 4px 3px 14px; border: 1px solid var(--line); border-radius: 50px; direction: ltr; font: 400 14px/1 var(--s-sans); white-space: nowrap; animation: sdr-pop 0.3s var(--sd-ease) backwards; transition: border-color 0.2s ease, opacity 0.18s ease, scale 0.18s ease; }
+.sdr-tag:hover { border-color: var(--ink); }
+.sd .sdr-tag.out { opacity: 0; scale: 0.85; translate: none; }
+@keyframes sdr-pop { from { opacity: 0; scale: 0.85; } }
+.sdr-x { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.35s var(--sd-ease); }
+.sdr-x .sd-ico { width: 12px; height: 12px; stroke-width: 1.8; }
+.sdr-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); rotate: 90deg; }
+.sdr-add { display: flex; align-items: center; gap: 14px; max-width: 460px; margin-top: 16px; }
+.sdr-add .sd-line { flex: 1; min-height: 42px; }
+/* A phrase is typed left to right, but stays at the page's side, where the hint was. */
+[dir="rtl"] .sdr-add .sd-line { text-align: right; }
+/* The ATS terms, open; folding them closes the list as a sheet rolls up. */
+.sdr-fold .sd-down { transition: rotate 0.35s var(--sd-ease); }
+.sdr-fold[aria-expanded="false"] .sd-down { rotate: 180deg; }
+.sdr-open { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s var(--sd-ease), opacity 0.3s ease; }
+.sdr-open.on { grid-template-rows: 1fr; opacity: 1; }
+.sdr-open > div { min-height: 0; overflow: hidden; }
+.sdr-open-in { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--ink); }
+.sdr-open-in > .sd-text { margin-top: 0 !important; }
+.sdr-terms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sdr-term { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 11px; border: 1px solid var(--sd-soft); border-radius: 50px; color: var(--ink-2); font: 400 12.5px/1 var(--s-mono); white-space: nowrap; transition: border-color 0.2s ease, color 0.2s ease; }
+.sdr-term:hover { border-color: var(--ink); color: var(--ink); }
+/* The document: read as a page, or its text in place, saving itself. */
+.sdr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px; }
+.sdr-bar .save-note { font: 400 13px/1.3 var(--s-mono); }
+.sdr-path { margin-inline-start: auto; color: var(--ink-3); font: 400 12.5px/1 var(--s-mono); }
+.sdr-src { margin-top: 18px; }
+.sd .sd-doc { margin-top: 28px; color: var(--ink); font: 400 16px/1.7 var(--s-sans); text-align: left; }
+.sd .sd-doc > * + * { margin-top: 16px; }
+.sd .sd-doc h2 { margin: 0; font: 300 44px/1.1 var(--s-head); }
+.sd .sd-doc h3 { margin-top: 44px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 300 26px/1.2 var(--s-head); }
+.sd .sd-doc h4 { margin-top: 28px; font: 300 20px/1.3 var(--s-head); }
+.sd .sd-doc p { color: var(--ink-2); }
+.sd .sd-doc :is(ul, ol) { margin-block: 14px 0; padding: 0; }
+.sd .sd-doc ul { list-style: none; }
+.sd .sd-doc ul > li { position: relative; padding-left: 22px; }
+.sd .sd-doc ul > li::before { content: ""; position: absolute; left: 2px; top: 0.82em; width: 9px; height: 1px; background: var(--ink); }
+.sd .sd-doc ol { padding-left: 34px; list-style: decimal-leading-zero; }
+.sd .sd-doc ol > li::marker { color: var(--ink-3); font: 400 12px var(--s-mono); }
+.sd .sd-doc li { margin-top: 8px; color: var(--ink-2); }
+.sd .sd-doc strong { color: var(--ink); font-weight: 500; }
+.sd .sd-doc code { padding: 1px 6px; border-radius: 0; background: var(--soft); color: var(--ink); font: 400 13px/1 var(--s-mono); }
+.sd .sd-doc pre { border-radius: 0; background: var(--soft); font: 400 13px/1.6 var(--s-mono); }
+.sd .sd-doc pre code { padding: 0; background: none; }
+
+/* ---------- the files: a table of documents, the workspace as a tree, the open file ---------- */
+.sdf-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 520px; }
+.sdf .sd-sec.sdf-two { padding-top: 96px; }
+.sdf-tbl { border-top: 1px solid var(--ink); }
+.sdf-th, .sdf-tr { display: grid; grid-template-columns: minmax(0, 1fr) 200px 200px 150px 120px; align-items: center; gap: 24px; padding: 0 4px; }
+.sdf-th { padding-block: 14px; border-bottom: 1px solid var(--line); color: var(--ink-3); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
+.sdf-tr { min-height: 62px; border-bottom: 1px solid var(--sd-soft); transition: background-color 0.2s ease; }
+.sdf-tr:hover { background: var(--hover); }
+.sdf-name { justify-self: start; min-width: 0; overflow-wrap: anywhere; font: 400 17px/1.3 var(--s-mono); }
+.sdf-name i { font-style: normal; color: var(--ink-3); }
+.sdf-no { color: var(--ink-3); font: 400 13px/1.3 var(--s-mono); }
+.sdf-yes { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font: 400 13px/1 var(--s-mono); }
+.sdf-yes .sd-ico { width: 15px; height: 15px; color: var(--primary); }
+.sdf-d { color: var(--ink-2); font: 400 13px/1 var(--s-mono); }
+.sdf-empty, .sdf-pick, .sde-nopdf { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; color: var(--ink-2); font: 400 16px/1.5 var(--s-sans); }
+.sdf-empty { padding: 36px 4px; border-bottom: 1px solid var(--line); }
+.sdf-pick { padding-top: 6px; }
+.sdf-work { display: grid; grid-template-columns: 400px minmax(0, 1fr); align-items: start; gap: 56px; padding-top: 28px; border-top: 1px solid var(--ink); }
+.sdf-tree { min-width: 0; font: 400 14.5px/1.3 var(--s-mono); }
+.sdf-root { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; color: var(--ink-2); font: 400 12.5px/1.3 var(--s-mono); letter-spacing: 0.06em; }
+.sdf-root .sd-ico { width: 16px; height: 16px; color: var(--ink-3); }
+/* A group: its chevron, name and count, its files under it on thin lines, opening and closing as a sheet rolls. */
+.sdf-node { position: relative; padding-inline-start: 22px; }
+.sdf-node::before { content: ""; position: absolute; inset-inline-start: 7px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.sdf-node:last-child::before { bottom: auto; height: 19px; }
+.sdf-n { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 0; border: 0; background: none; color: var(--ink); font: 400 16px/1.3 var(--s-sans); text-align: start; cursor: pointer; transition: color 0.2s ease; }
+.sdf-n::before { content: ""; position: absolute; inset-inline-start: -15px; top: 50%; width: 11px; height: 1px; background: var(--line); }
+.sdf-n:hover .sdf-g { text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--line); }
+.sdf-c { margin-inline-start: auto; color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+.sd-chev { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.3s var(--sd-ease); }
+.sdf-node.open > .sdf-n .sd-chev { rotate: -90deg; }
+[dir="ltr"] .sdf-node.open > .sdf-n .sd-chev { rotate: 90deg; }
+.sdf-kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s var(--sd-ease); }
+.sdf-node.open > .sdf-kids { grid-template-rows: 1fr; }
+.sdf-kids > div { min-height: 0; overflow: hidden; }
+.sdf-kids-in { position: relative; margin-inline-start: 7px; padding-bottom: 4px; opacity: 0; transition: opacity 0.3s ease; }
+.sdf-node.open .sdf-kids-in { opacity: 1; }
+.sdf-kids-in::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 16px; width: 1px; background: var(--line); }
+.sdf-leaf { position: relative; display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 0; margin-inline-start: 16px; padding-block: 6px; padding-inline: 10px 0; border: 0; background: none; color: var(--ink); font: 400 14.5px/1.3 var(--s-mono); text-align: start; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.sdf-leaf::before { content: ""; position: absolute; inset-inline-start: -16px; top: 50%; width: 12px; height: 1px; background: var(--line); }
+.sdf-leaf:hover { background: var(--hover); }
+.sdf-leaf.on { background: var(--ink); color: var(--bg); }
+.sdf-leaf:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.sdf-leaf bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdf-fi { display: inline-flex; color: var(--ink-3); transition: color 0.2s ease; }
+.sdf-fi .sd-ico { width: 16px; height: 16px; }
+.sdf-leaf.on .sdf-fi { color: var(--bg); }
+/* The open file: its path, read only or saving, the notes over it, its text. */
+.sdf-ed { min-width: 0; transition: opacity 0.17s ease, translate 0.17s ease; }
+.sdf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.sdf-path { min-width: 0; overflow-wrap: anywhere; font: 400 22px/1.3 var(--s-mono); }
+.sdf-path i { font-style: normal; color: var(--ink-3); }
+.sdf-head .save-note { flex: none; font: 400 13px/1.3 var(--s-mono); }
+.sdf-ro { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 50px; color: var(--ink-2); font: 400 12px/1.2 var(--s-mono); animation: sd-fade 0.3s ease backwards; }
+.sdf-ro .sd-ico { width: 13px; height: 13px; }
+.sdf-notes { display: grid; gap: 10px; margin-top: 18px; }
+.sdf-box { max-height: 760px; margin-top: 20px; overflow: auto; }
+
+/* ---------- the editor: the build as steps, all it said, the source and the PDF ---------- */
+.sde-acts { display: flex; align-items: center; gap: 28px; }
+.sde-back { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font: 400 16px/1 var(--s-sans); text-decoration: none; }
+.sde-back .sd-ico { width: 20px; height: 20px; transition: translate 0.25s ease; }
+.sde-back:hover .sd-ico { translate: 4px 0; }
+[dir="ltr"] .sde-back:hover .sd-ico { translate: -4px 0; }
+.sde-back span { padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; transition: background-size 0.35s var(--sd-ease); }
+[dir="rtl"] .sde-back span { background-position: 100% 100%; }
+.sde-back:hover span { background-size: 100% 1px; }
+.sd .sde-build { min-height: 52px; padding-inline: 32px; font-size: 18px; }
+.sde-build .sd-ico { width: 20px; height: 20px; transition: rotate 0.6s var(--sd-ease); }
+.sd .sde-build:hover:not(:disabled) { border-color: var(--primary-edge); background: var(--primary-edge); }
+.sde-build:hover:not(:disabled) .sd-ico { rotate: -180deg; }
+.sde-meta { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 40px; padding-bottom: 18px; }
+.sde-fname { font: 400 18px/1.2 var(--s-mono); }
+.sde-state { animation: sd-fade 0.3s ease backwards; }
+.sde .sd-state { font-size: 14px; }
+.sde-busy .fl-label { font-size: 15px; }
+/* The steps: thin uprights between, the number and a mark at each one's top, its name and what it did. A build's
+   answer comes in as a run of marks, one after another, each tick drawing itself; the score counts up. */
+.sde-road { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); border-block: 1px solid var(--ink); transition: opacity 0.3s ease; }
+.sde-road.busy { opacity: 0.45; }
+.sde-st { position: relative; min-width: 0; padding: 24px 20px 26px; border-inline-start: 1px solid var(--line); }
+.sde-st:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.sde-st::after { content: ""; position: absolute; bottom: -1px; inset-inline: 0; height: 3px; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--sd-ease); }
+[dir="rtl"] .sde-st::after { transform-origin: right; }
+.sde-st:hover::after { transform: scaleX(1); }
+.sde-st.fail::after { background: var(--bad); }
+.sde-top { display: flex; align-items: center; justify-content: space-between; }
+.sde-num { color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+.sde-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; color: #fff; }
+.sde-st:is(.open, .skip) .sde-mark { border-style: dashed; }
+.sde-st.done .sde-mark { border-color: var(--primary); background: var(--primary); animation: sde-pop 0.4s var(--sd-ease) calc(var(--i, 0) * 110ms) backwards; }
+.sde-st.fail .sde-mark { border-color: var(--bad); background: var(--bad); animation: sde-pop 0.4s var(--sd-ease) calc(var(--i, 0) * 110ms) backwards; }
+.sde-mark .sd-ico { width: 15px; height: 15px; stroke-width: 2; }
+.sde-st.done .sd-tick path { stroke-dasharray: 1; animation: sde-draw 0.45s ease calc(var(--i, 0) * 110ms + 180ms) backwards; }
+@keyframes sde-pop { from { opacity: 0; scale: 0.4; } }
+@keyframes sde-draw { from { stroke-dashoffset: 1; } }
+.sde-st h3 { margin-top: 22px; font: 300 24px/1.2 var(--s-head); }
+.sde-st:is(.open, .skip) h3 { color: var(--ink-2); }
+.sde-st.fail h3 { color: var(--bad); }
+.sde-st p { margin-top: 8px; color: var(--ink-2); font: 400 14.5px/1.5 var(--s-sans); overflow-wrap: anywhere; animation: sd-fade 0.4s ease calc(var(--i, 0) * 110ms) backwards; }
+.sde-mono { color: var(--ink); font: 400 13px/1.4 var(--s-mono); }
+.sde-st.big h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.sde-st.big h3 b { color: var(--primary); font: 300 56px/0.8 var(--s-head); }
+.sde-st.big h3 b.was { color: var(--ink-3); }
+.sde-why { margin-top: 18px !important; animation: s-rise 0.35s var(--sd-ease) both; }
+.sde-full { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.sde-full .sd-kicker { padding-top: 18px; }
+.sde-out { min-width: 0; margin: 0; padding: 16px 0; color: var(--ink); font: 400 13px/1.8 var(--s-mono); white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+.sde-out .bad { color: var(--bad); }
+.sde-split { display: grid; grid-template-columns: minmax(0, 1fr) 640px; align-items: start; gap: 40px; margin-top: 48px; }
+.sde-pane-h { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 46px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.04em; }
+.sde-pane-h b { color: var(--ink); font-weight: 400; }
+.sde-scroll { max-height: 905px; overflow: auto; }
+.sde-paper { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sde-lbl { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--ink-2); font: 400 12px/1 var(--s-mono); }
+/* The PDF on a white sheet of A4's shape; while it builds the sheet dims and the flower turns over it. */
+.sde-sheet { position: relative; aspect-ratio: 595.5 / 842.25; border: 1px solid var(--line); background: #fff; box-shadow: 0 1px 2px rgb(27 25 23 / 6%); }
+.sde-sheet iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity 0.35s ease; }
+.sde-paper.busy .sde-sheet iframe { opacity: 0.35; }
+.sde-sheet-fl { position: absolute; top: 100px; inset-inline-end: 62px; animation: sd-fade 0.3s ease backwards; }
+.sde-nopdf { padding: 28px 4px; }
+.sde-gone { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 48px 0 0; border-top: 1px solid var(--ink); }
+.sde-gone h2 { font: 300 34px/1.2 var(--s-head); }
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1239px) {
+  .sdt-band { grid-template-columns: 260px minmax(0, 1fr); gap: 28px; }
+  .sdt-it { grid-template-columns: minmax(0, 1fr) 220px 44px; gap: 20px; }
+  .sdr-body { grid-template-columns: 240px minmax(0, 1fr); }
+  .sdr-content { padding-inline-start: 40px; }
+  .sdf-th, .sdf-tr { grid-template-columns: minmax(0, 1fr) 130px 130px 130px 64px; gap: 16px; }
+  .sdf-work { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
+  .sde-split { grid-template-columns: minmax(0, 1fr) 460px; }
+  .sde-road { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .sde-st:first-child { padding-inline-start: 20px; }
+}
+@media (max-width: 1023px) {
+  .sd-hero { flex-direction: column; align-items: flex-start; gap: 28px; padding-top: 64px; }
+  .sd-hero h1 { font-size: 64px; }
+  .sdt-side { align-items: flex-start; }
+  .sdf-links { justify-content: flex-start; }
+  .sdt-band { grid-template-columns: minmax(0, 1fr); }
+  .sdt .s-cell { min-height: 180px; }
+  .sdr-body { grid-template-columns: minmax(0, 1fr); }
+  .sdr-idx { position: static; padding-block: 32px 0; padding-inline-end: 0; }
+  .sdr-content { padding-inline-start: 0; border-inline-start: 0; }
+  .sdr-grid { grid-template-columns: minmax(0, 1fr); }
+  .sdf-work, .sde-split, .sde-full { grid-template-columns: minmax(0, 1fr); }
+  .sde-full { gap: 0; }
+}
+@media (max-width: 767px) {
+  .sd-hero h1 { font-size: 48px; }
+  .sdt-it { grid-template-columns: minmax(0, 1fr) 44px; }
+  .sdt-arg { grid-row: 2; grid-column: 1 / -1; }
+  .sdf-th { display: none; }
+  .sdf-tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding-block: 12px; }
+  .sdf-name { grid-column: 1 / -1; }
+  .sde-acts { flex-wrap: wrap; gap: 16px; }
+  /* The steps one under another, a thin rule between. */
+  .sde-road { grid-template-columns: minmax(0, 1fr); }
+  .sde-st, .sde-st:first-child { padding: 18px 0 20px; border-inline-start: 0; }
+  .sde-st + .sde-st { border-top: 1px solid var(--line); }
+  .sde-st h3 { margin-top: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd *, .sd *::before, .sd *::after { animation: none !important; transition: none !important; }
+}

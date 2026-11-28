@@ -27,10 +27,17 @@ const SEARCH_FROM = 12;
 // grows in and out (styles.css).
 //
 // compact makes the box a round button with only the choice's icon, named by the label and the choice.
+//
+// In Navira (Sean's pick of 2026-11-28, "דיו, ממשיך את התיבה"): the box turns to ink as it opens and the list hangs
+// from it as one block of ink, right at its edge (no gap, but under a round button), unrolling from it; the choice in
+// use in bright green, a short green bar beside the option the pointer or the keys are on (serious-parts.css). A box
+// whose ink reaches past its sides (--reach in the CSS, an underlined field whose words start at its edge) gets a list
+// as much wider.
 export function Select({ value, options, onChange, label, placeholder, className = "", disabled, compact = false }: {
   value: string; options: Option[]; onChange: (value: string) => void; label?: string; placeholder?: string; className?: string; disabled?: boolean; compact?: boolean;
 }) {
-  const { t } = useApp();
+  const { t, look } = useApp();
+  const gap = look === "serious" && !compact ? 0 : GAP;
   const id = useId();
   const box = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -86,19 +93,23 @@ export function Select({ value, options, onChange, label, placeholder, className
     const el = box.current, pop = panel.current;
     if (!el || !pop || disabled) return;
     const rect = el.getBoundingClientRect();
-    const below = innerHeight - rect.bottom - GAP - 8, above = rect.top - GAP - 8;
+    const below = innerHeight - rect.bottom - gap - 8, above = rect.top - gap - 8;
     const upward = below < Math.min(TALLEST, 220) && above > below;
     // Level with the box's start; a round button's list is wider than it, so it lines up with the button's end
     // instead and opens over what the button sits at the end of.
-    const rtl = getComputedStyle(el).direction === "rtl";
+    const style = getComputedStyle(el);
+    const rtl = style.direction === "rtl";
+    const reach = parseFloat(style.getPropertyValue("--reach")) || 0;
     const width = document.documentElement.clientWidth;
     const fromLeft = rtl === compact;
     Object.assign(pop.style, {
-      top: upward ? "auto" : `${rect.bottom + GAP}px`, bottom: upward ? `${innerHeight - rect.top + GAP}px` : "auto",
-      left: fromLeft ? `${rect.left}px` : "auto", right: fromLeft ? "auto" : `${width - rect.right}px`, minWidth: `${rect.width}px`,
+      top: upward ? "auto" : `${rect.bottom + gap}px`, bottom: upward ? `${innerHeight - rect.top + gap}px` : "auto",
+      left: fromLeft ? `${rect.left - reach}px` : "auto", right: fromLeft ? "auto" : `${width - rect.right - reach}px`, minWidth: `${rect.width + 2 * reach}px`,
     });
     pop.style.setProperty("--room", `${Math.min(TALLEST, upward ? above : below)}px`);
     pop.dataset.side = upward ? "up" : "down";
+    // The box knows the side too, so its ink can open toward the list.
+    el.dataset.side = pop.dataset.side;
     const at = Math.max(0, options.findIndex((o) => o.value === value));
     setActive(at);
     pop.showPopover();
@@ -181,7 +192,7 @@ export function Select({ value, options, onChange, label, placeholder, className
                 {!shown.length && <p className="select-empty">{t("common.noMatch")}</p>}
               </div>
             </div>
-            {open && <ThinBar target={list} />}
+            {open && <ThinBar target={list} ruler={false} />}
           </div>
         </div>,
         home,

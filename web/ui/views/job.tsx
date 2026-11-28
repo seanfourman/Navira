@@ -6,16 +6,18 @@ import { useApp } from "../app";
 import { AiSky, api, goTo, Icon, safeUrl, Spaced, Words } from "../kit";
 import { Pip } from "../pip";
 import { JOB_ID, jobId } from "../jobid";
+import { tidyTitle } from "../job-title";
 import { roleLabel } from "../../roles";
 import { AiAction, bandOf, daysTo, Initial, JobActions, postedAgo, Sky, useSave } from "./jobs";
+import { JobPageSerious } from "./job-serious";
 
 export type Basics = { url: string; title: string; company: string; location: string; date?: string };
 type Section = { title: string; from: number; to: number; list: boolean };
-type Skill = { name: string; must: boolean; have: boolean };
-type Salary = { text?: string; min?: number; max?: number; currency?: string; unit?: string };
+export type Skill = { name: string; must: boolean; have: boolean };
+export type Salary = { text?: string; min?: number; max?: number; currency?: string; unit?: string };
 type Facts = { employment?: string; workMode?: string; officeDays?: number; experience?: [number | null, number | null]; level?: string; posted?: string; deadline?: string; salary?: Salary; jobNumber?: string };
 // The automatic score (match.ts): from 0 to 100, and its four parts, each from 0 to 1.
-type Auto = {
+export type Auto = {
   score: number; basis: "posting" | "title"; parts: { skills: number; years: number; role: number; place: number };
   skills: { have: number; of: number; mustHave: number; mustOf: number } | null; years: number | null; role: { id?: string; label: string } | null; tier: string;
 };
@@ -35,11 +37,11 @@ type T = (key: string, params?: Record<string, string | number>) => string;
 // While the job is being read, the page asks how it stands this often.
 const POLL_MS = 1200;
 // A page that isn't read by the AI shows this many of its lines until asked for all of them.
-const RAW_LINES = 14;
+export const RAW_LINES = 14;
 
 // Jobs opened on this visit: what their list knew of them (a page loaded again asks by its id alone), and the last
 // answer, so a job opened again shows at once while it is asked again.
-const basicsOf = new Map<string, Basics>();
+export const basicsOf = new Map<string, Basics>();
 const views = new Map<string, View>();
 
 // The list page a job's page was opened from, and how far down it was, to go back to.
@@ -63,7 +65,7 @@ export function sendOpen(job: Basics) {
 
 // The job's page as the server has it: opened (read if it needs to be, with no AI), then asked again while it is read.
 // again reads a page that wouldn't open again; analyze has the AI read the job, only when the user asks.
-function useJobView(id: string) {
+export function useJobView(id: string) {
   const { err } = useApp();
   const [view, setView] = useState<View | null>(() => views.get(id) ?? null);
   const [error, setError] = useState("");
@@ -99,21 +101,21 @@ function useJobView(id: string) {
   return { view, error, outdated, again: () => setRound((r) => ({ n: r.n + 1, what: "again" })), analyze: () => setRound((r) => ({ n: r.n + 1, what: "ai" })) };
 }
 
-const fullDate = (iso: string | undefined, lang: string) => {
+export const fullDate = (iso: string | undefined, lang: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
   if (!m) return "";
   const date = new Date(+m[1], +m[2] - 1, +m[3]);
   return new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "long", ...(date.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }).format(date);
 };
 
-function experienceText([min, max]: [number | null, number | null], t: T) {
+export function experienceText([min, max]: [number | null, number | null], t: T) {
   if (!min && !max) return t("job.experience.none");
   if (min !== null && max !== null) return min === max ? t("job.experience.exact", { n: min }) : t("job.experience.range", { min, max });
   if (min !== null) return min === 1 ? t("job.experience.oneUp") : t("job.experience.min", { min });
   return t("job.experience.max", { max: max ?? 0 });
 }
 
-const CURRENCY: Record<string, string> = { ILS: "₪", NIS: "₪", USD: "$", EUR: "€", GBP: "£" };
+export const CURRENCY: Record<string, string> = { ILS: "₪", NIS: "₪", USD: "$", EUR: "€", GBP: "£" };
 function salaryText(s: Salary, t: T, lang: string) {
   if (s.text) return s.text;
   const n = (v: number) => new Intl.NumberFormat(lang === "he" ? "he-IL" : "en-GB").format(v);
@@ -126,7 +128,7 @@ function salaryText(s: Salary, t: T, lang: string) {
 
 // Where Pip found the job: the job site's name, or the employer's own site.
 const SITES: Record<string, string> = { "linkedin-search": "LinkedIn", "alljobs-search": "AllJobs", "jobmaster-search": "JobMaster", "freehire-search": "freehire", "drushim-search": "drushim" };
-function sourceName(portal: string, url: string, t: T) {
+export function sourceName(portal: string, url: string, t: T) {
   if (portal === "drushim-search") return t("job.sites.drushim");
   if (SITES[portal]) return SITES[portal];
   if (portal.startsWith("telegram")) return t("job.sites.telegram");
@@ -147,7 +149,7 @@ function Head({ view, basics, actions = true }: { view: View | null; basics?: Ba
     <header className="job-head">
       <Initial name={job.company || job.title || "?"} />
       <div className="job-head-text">
-        <h1 className="job-title" dir="auto">{job.title}</h1>
+        <h1 className="job-title" dir="auto">{tidyTitle(job.title)}</h1>
         <p className="result-meta"><Spaced parts={[job.company, job.location].filter(Boolean)} /></p>
         <div className="result-chips">
           {days !== null && days >= 0 && days <= 7 && (
@@ -201,12 +203,17 @@ function Applied({ applied }: { applied: NonNullable<View["applied"]> }) {
 // language checks when one didn't pass, why it fits and what's missing. Not scored by the AI yet, its automatic score
 // (AutoMatch), with the AI's button under it that has the AI read the job: the page itself is read with no AI, and the
 // AI only when asked.
+// Why the AI's last try at a job gave no score, in words, or nothing when it didn't fail.
+export function aiFailed(view: View, t: T) {
+  const said = view.aiError ? t(`job.aiErrors.${view.aiError}`) : "";
+  return said && !said.startsWith("job.") ? said : view.aiError ? t("job.aiErrors.other") : "";
+}
+
 function Match({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
   const { t } = useApp();
   const m = view.match;
   if (!m) {
-    const said = view.aiError ? t(`job.aiErrors.${view.aiError}`) : "";
-    const why = said && !said.startsWith("job.") ? said : view.aiError ? t("job.aiErrors.other") : "";
+    const why = aiFailed(view, t);
     const ask = <AiAction title={t(view.aiError ? "job.match.again" : "job.match.rank")} note={why || t("job.match.rankNote")} onClick={onAnalyze} />;
     return view.auto ? <AutoMatch auto={view.auto}>{ask}</AutoMatch> : <section className="job-match none">{ask}</section>;
   }
@@ -245,18 +252,26 @@ function Match({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
 // list's tile, its band in words, and what makes it, each with a short bar: the skills it names that the profile shows,
 // the years it asks against the level searched for, its title against the roles, and its area. Under them, children:
 // the AI's button, for the AI's own score with its reasons.
-function AutoMatch({ auto, children }: { auto: Auto; children: React.ReactNode }) {
-  const { t, s, lang } = useApp();
-  const band = bandOf(auto.score);
+// The automatic score's four parts, each its name, what it says, and how much of it there is (0 to 1); areas is whether
+// the user has chosen areas, without which the area says so.
+export function autoParts(auto: Auto, t: T, lang: "he" | "en", areas: boolean): [string, string, number][] {
   const k = auto.skills;
   const role = auto.role ? roleLabel({ id: auto.role.id, label: auto.role.label, query: auto.role.label }, lang) : "";
-  const rows: [string, string, number][] = [
+  return [
     [t("job.auto.skills"), !k ? t("job.auto.skillsNone") : k.mustOf && k.mustOf < k.of ? t("job.auto.skillsMust", { have: k.have, of: k.of, mustHave: k.mustHave, mustOf: k.mustOf }) : t("job.auto.skillsHave", { have: k.have, of: k.of }), auto.parts.skills],
     [t("job.auto.years"), auto.years === null ? t("job.auto.yearsNone") : experienceText([auto.years, null], t), auto.parts.years],
     [t("job.auto.role"), role ? t(auto.parts.role >= 0.99 ? "job.auto.roleFits" : "job.auto.roleNear", { role }) : t(auto.parts.role >= 0.4 ? "job.auto.roleField" : "job.auto.roleNone"), auto.parts.role],
-    [t("job.auto.place"), t(s.settings.areas?.length ? `tiers.${auto.tier}` : "tiers.unset"), auto.parts.place],
+    [t("job.auto.place"), t(areas ? `tiers.${auto.tier}` : "tiers.unset"), auto.parts.place],
   ];
-  const tone = (n: number) => (n >= 0.75 ? "good" : n >= 0.45 ? "fair" : "low");
+}
+// A part's tone, for the colour of its bar.
+export const partTone = (n: number) => (n >= 0.75 ? "good" : n >= 0.45 ? "fair" : "low");
+
+function AutoMatch({ auto, children }: { auto: Auto; children: React.ReactNode }) {
+  const { t, s, lang } = useApp();
+  const band = bandOf(auto.score);
+  const rows = autoParts(auto, t, lang, Boolean(s.settings.areas?.length));
+  const tone = partTone;
   return (
     <section className={`job-match auto ${band}`} aria-label={t("job.match.title")}>
       <div className="match-top">
@@ -333,7 +348,7 @@ function Linked({ text }: { text: string }) {
 // Lines as the page has them: a "## " line a heading, "• " lines a list (every line, in a part that is a list), the
 // rest a paragraph each. A heading or paragraph takes its own direction; a list keeps the posting's, so its bullets
 // stay on one side.
-function Blocks({ lines, list = false }: { lines: string[]; list?: boolean }) {
+export function Blocks({ lines, list = false }: { lines: string[]; list?: boolean }) {
   const out: React.ReactNode[] = [];
   let items: string[] = [];
   const flush = (at: number) => {
@@ -353,6 +368,14 @@ function Blocks({ lines, list = false }: { lines: string[]; list?: boolean }) {
 // The posting in its own words: its parts as the AI found them, each under its heading. Before the AI has read it,
 // the page's words as they came: so many lines, fading out, then the rest on asking, by a quiet link under them in the
 // accent colour, as the profile's "show more" is.
+// The posting in its own language's direction, its lists' bullets on their side; a line in the other language keeps
+// its own (dir="auto").
+export function postingDir({ lines, sections }: View["posting"]) {
+  const words = sections.length ? sections.flatMap((s) => lines.slice(s.from, s.to + 1)) : lines;
+  const first = words.join(" ").match(/[A-Za-z֐-׿؀-ۿ]/)?.[0] ?? "";
+  return /[A-Za-z]/.test(first) ? "ltr" : first ? "rtl" : undefined;
+}
+
 function Description({ posting }: { posting: View["posting"] }) {
   const { t } = useApp();
   const [all, setAll] = useState(false);
@@ -361,11 +384,7 @@ function Description({ posting }: { posting: View["posting"] }) {
   const raw = !sections.length && posting.source === "page";
   const cut = raw && !all && lines.length > RAW_LINES;
   const shown = cut ? lines.slice(0, RAW_LINES) : lines;
-  // The posting in its own language's direction, its lists' bullets on their side; a line in the other language
-  // keeps its own (dir="auto").
-  const words = sections.length ? sections.flatMap((s) => lines.slice(s.from, s.to + 1)) : lines;
-  const first = words.join(" ").match(/[A-Za-z֐-׿؀-ۿ]/)?.[0] ?? "";
-  const dir = /[A-Za-z]/.test(first) ? "ltr" : first ? "rtl" : undefined;
+  const dir = postingDir(posting);
   return (
     <section className="job-desc">
       <h2 className="job-part-title">{t("job.about")}</h2>
@@ -402,13 +421,18 @@ function Reading({ stage }: { stage: "page" | "ai" }) {
   );
 }
 
+// Why a posting couldn't be read, in words, when it says (none for one that is closed).
+export function notReadWhy(view: View, t: T) {
+  const error = view.posting.error;
+  const code = /HTTP (\d{3})/.exec(error)?.[1];
+  return view.posting.status === "expired" ? "" : /robots/i.test(error) ? t("job.notRead.robots") : code ? t("job.notRead.http", { code }) : /no text|no posting/i.test(error) ? t("job.notRead.empty") : "";
+}
+
 // A posting that couldn't be read, or is closed: why, the way to its page on its site, and a try again.
 function NotRead({ view, onAgain }: { view: View; onAgain: () => void }) {
   const { t } = useApp();
   const closed = view.posting.status === "expired";
-  const error = view.posting.error;
-  const code = /HTTP (\d{3})/.exec(error)?.[1];
-  const why = closed ? "" : /robots/i.test(error) ? t("job.notRead.robots") : code ? t("job.notRead.http", { code }) : /no text|no posting/i.test(error) ? t("job.notRead.empty") : "";
+  const why = notReadWhy(view, t);
   return (
     <section className="job-notread">
       <Pip mood={closed ? "sad" : "confused"} className="job-notread-pip" />
@@ -456,28 +480,37 @@ function Above({ level }: { level: View["level"] }) {
   return <p className="job-above" role="note"><Icon name="minus" />{level.why === "senior" ? t("job.above.senior") : t("job.above.years", { n: level.years ?? 3 })}</p>;
 }
 
+// Whether the job's page is read and done with.
+export const isRead = (view: View | null) => Boolean(view && !view.reading && view.posting.status === "read");
+// Closed on its site, with its words kept from before: they show, under a note that it is closed, and nothing to
+// apply with (Sean 2026-11-27: "אם שמרת ב CACHE את המידע על המשרה אתה יכול להראות אותו ולעשות הערה כזאת שכאילו
+// המשרה סגורה").
+export const isClosedKept = (view: View | null) => Boolean(view && !view.reading && view.posting.status === "expired" && view.posting.lines.length);
+
 // The page's body: the job, then each part as it comes. Read, its skills and words in the main column, and beside them
 // how well it fits, its buttons and its facts, which come first on a narrow screen.
 function JobView({ id }: { id: string }) {
+  const { t } = useApp();
   const { view, error, outdated, again, analyze } = useJobView(id);
   const basics = basicsOf.get(id);
   if (!view && !basics) return error ? <Missing /> : <Reading stage="page" />;
-  const read = Boolean(view && !view.reading && view.posting.status === "read");
+  const read = isRead(view);
+  const closed = isClosedKept(view);
   const job = view ? { ...view.job, date: basics?.date ?? view.posting.facts.posted ?? "" } : null;
   return (
     <article className="job-view" aria-busy={!view || Boolean(view.reading)}>
-      <Head view={view} basics={basics} actions={!read} />
+      <Head view={view} basics={basics} actions={!read && !closed} />
       {view?.applied && <Applied applied={view.applied} />}
       {!view && outdated ? <Outdated url={basics?.url ?? ""} />
         : !view || view.reading ? <Reading stage={view?.reading ?? "page"} />
-        : view.posting.status !== "read" ? <NotRead view={view} onAgain={again} />
+        : view.posting.status !== "read" && !closed ? <NotRead view={view} onAgain={again} />
         : (
           <div className="job-body">
-            <Above level={view.level} />
+            {closed ? <p className="job-above job-closed" role="note"><Icon name="minus" />{t("job.closedNote")}</p> : <Above level={view.level} />}
             <div className="job-layout">
               <aside className="job-side">
-                <Match view={view} onAnalyze={analyze} />
-                {job && <SideActions job={job} />}
+                {!closed && <Match view={view} onAnalyze={analyze} />}
+                {job && !closed && <SideActions job={job} />}
                 <FactsGrid view={view} />
               </aside>
               <div className="job-main">
@@ -495,7 +528,7 @@ function JobView({ id }: { id: string }) {
 // The page at /job/<id>, under the jobs' moving sky, with the way back to the list it was opened from, as far down as
 // it was.
 export function JobPage() {
-  const { arg, t } = useApp();
+  const { arg, t, look } = useApp();
   const id = arg && JOB_ID.test(arg) ? arg : "";
   useLayoutEffect(() => { document.getElementById("main")?.scrollTo({ top: 0 }); }, [id]);
   const back = () => {
@@ -506,6 +539,8 @@ export function JobPage() {
     // The list draws its rows again first.
     setTimeout(() => document.getElementById("main")?.scrollTo({ top: to.top }), 60);
   };
+  // The serious design draws the page its own way (views/job-serious.tsx), with the same way back.
+  if (look === "serious") return <JobPageSerious id={id} onBack={back} />;
   return (
     <div className="page job-page">
       <div className="job-page-top">

@@ -4,6 +4,7 @@ import path from "node:path";
 import { INDUSTRIES, INDUSTRY_IDS, portalById, webPortals, type OwnPortal, type PortalSettings } from "./portals";
 import { fromList, listedRole, matchListed, type Role } from "./roles";
 import { HOME_JOBS, homeJobsFrom, type HomeJobs } from "./ui/home-jobs";
+import { HEBREW_PLACES } from "./ui/places";
 import { APP_DIR } from "./user";
 
 export type Tier = "near" | "ok" | "edge" | "far";
@@ -84,25 +85,8 @@ export const REGION_PRESETS: Record<string, { name: string; places: string[] }[]
 // The Israeli boards (boards.ts) name places in Hebrew, the areas above in English: each Hebrew name stands for the
 // English one the areas use, so a posting in "פתח תקווה" falls in the area with "petah". "קריית" is written "קרית"
 // and "תקוה" "תקווה" before they are looked up. Ben Gurion Airport (נתב"ג, where IAI's head office is) stands for
-// Lod, the town beside it.
-export const HEBREW_PLACES: [string, string][] = [
-  ["תל אביב", "tel aviv"], ["רמת גן", "ramat gan"], ["גבעתיים", "givatayim"], ["בני ברק", "bnei brak"], ["פתח תקווה", "petah tikva"],
-  ["ראש העין", "rosh haayin"], ["חולון", "holon"], ["בת ים", "bat yam"], ["ראשון לציון", "rishon lezion"], ["רחובות", "rehovot"],
-  ["נס ציונה", "ness ziona"], ["יהוד", "yehud"], ["איירפורט סיטי", "airport city"], ["לוד", "lod"], ["רמלה", "ramla"],
-  ["קרית אונו", "kiryat ono"], ["אור יהודה", "or yehuda"], ["גבעת שמואל", "givat shmuel"], ["שוהם", "shoham"], ["יבנה", "yavne"],
-  ["נתניה", "netanya"], ["חדרה", "hadera"], ["אבן יהודה", "even yehuda"], ["קדימה", "kadima"], ["תל מונד", "tel mond"],
-  ["כפר סבא", "kfar saba"], ["רעננה", "raanana"], ["הרצליה", "herzliya"], ["הוד השרון", "hod hasharon"], ["רמת השרון", "ramat hasharon"],
-  ["כפר יונה", "kfar yona"], ["פרדס חנה", "pardes hanna"], ["אור עקיבא", "or akiva"], ["זכרון יעקב", "zichron"], ["בנימינה", "binyamina"],
-  ["חיפה", "haifa"], ["יקנעם", "yokneam"], ["קיסריה", "caesarea"], ["טירת כרמל", "tirat carmel"], ["נשר", "nesher"],
-  ["מגדל העמק", "migdal haemek"], ["עפולה", "afula"], ["נצרת", "nazareth"], ["נוף הגליל", "nof hagalil"], ["כרמיאל", "karmiel"],
-  ["בית שאן", "beit shean"], ["קרית ביאליק", "kiryat bialik"], ["קרית אתא", "kiryat ata"], ["קרית מוצקין", "kiryat motzkin"],
-  ["קרית ים", "kiryat yam"], ["קרית חיים", "kiryat haim"], ["קרית טבעון", "kiryat tivon"], ["קרית שמונה", "kiryat shmona"],
-  ["עכו", "akko"], ["נהריה", "nahariya"], ["טבריה", "tiberias"], ["צפת", "safed"],
-  ["מודיעין", "modiin"], ["ירושלים", "jerusalem"], ["בית שמש", "beit shemesh"], ["מבשרת ציון", "mevaseret"], ["מעלה אדומים", "maale adumim"],
-  ["אשדוד", "ashdod"], ["אשקלון", "ashkelon"], ["קרית גת", "kiryat gat"], ["קרית מלאכי", "kiryat malakhi"], ["באר שבע", "beer sheva"],
-  ["ירוחם", "yeruham"], ["דימונה", "dimona"], ["ערד", "arad"], ["אילת", "eilat"], ["שדרות", "sderot"], ["נתיבות", "netivot"], ["אופקים", "ofakim"],
-  ["גדרה", "gedera"], ["אריאל", "ariel"], ["נתב\"ג", "lod"], ["נתב״ג", "lod"],
-];
+// Lod, the town beside it. The list is in ui/places.ts, which the pages use too, to show a job's place.
+export { HEBREW_PLACES };
 export function inEnglish(place: string) {
   const he = place.replace(/קריית/g, "קרית").replace(/תקוה/g, "תקווה");
   return HEBREW_PLACES.filter(([h]) => he.includes(h)).map(([, en]) => en).join(", ");
