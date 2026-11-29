@@ -237,9 +237,10 @@
 .sen-dlg-acts { display: flex; gap: 10px; }
 
 /* ---------- the offline screen (app.tsx, Offline in Navira): one line on ink ---------- */
-/* Over everything, dark, in Navira's own colours (in the dark theme the ink is the light one, so it is light there,
-   its words dark). It fades in; grown out of the loading screen (from-boot), only once that has had its moment. */
+/* Over everything, dark in both themes: the light theme's ink and paper are fixed here, so a dark theme never turns it
+   into a sudden light screen. It fades in; grown out of the loading screen (from-boot), only once that has had its moment. */
 :root[data-look="navira"] .offline.sof {
+  --ink: #1b1917; --bg: #fbf7f0; --s-ink-green: #00a071;
   --primary: #007354; --primary-ink: #ffffff; --primary-edge: #005a42; --accent: #007354; --good: #007354;
   --sof-line: color-mix(in srgb, var(--bg) 55%, var(--ink));
   position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; justify-content: flex-start; align-content: normal; align-items: stretch; justify-items: normal; gap: 0;
