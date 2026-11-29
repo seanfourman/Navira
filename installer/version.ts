@@ -1,7 +1,7 @@
 // A build's version, for updates: a fingerprint of the program's staged files (app), and of each system's installer
 // with them: Windows' (its launcher, the installer's script, the code of its pictures) and a Mac's (its install
 // script). build.ts writes them into the staged program as VERSION.json; deploy.ts puts them on the site as
-// version.json, with the SHA-256 of each download; an installed Pip compares the two and updates itself when they
+// version.json, with the SHA-256 of each download; an installed Navira compares the two and updates itself when they
 // differ (launcher.cs on Windows, the update.sh install-mac.sh writes on a Mac).
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";

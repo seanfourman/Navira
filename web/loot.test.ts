@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { homeArea } from "./data";
 import { GOLD_MAX, treasure, whereFound, type LootJob } from "./ui/loot";
-import { GROUND, PEAK, pourFrame, ROOMS, vaultPixels, vaultScene, WALL } from "./ui/vault";
 
 const now = new Date(2026, 10, 20, 15, 0);
 type J = LootJob & { s: number | null };
@@ -11,7 +10,7 @@ const job = (title: string, company: string, s: number | null, more: Partial<J> 
 const score = (j: J) => j.s;
 const titles = (list: J[]) => list.map((j) => j.title);
 
-describe("Pip's treasure", () => {
+describe("the collections", () => {
   test("where a job was found: LinkedIn, another big board, the employer's own site, a channel, or a site few read", () => {
     expect(whereFound("linkedin-search")).toBe("linkedin");
     expect(whereFound("alljobs-search")).toBe("board");
@@ -95,7 +94,7 @@ describe("Pip's treasure", () => {
     expect(titles(piles.defense)).toEqual(["Data Engineer"]);
   });
 
-  test("the vault's rooms: the gold, high-tech and outside it, a company's next jobs put further down", () => {
+  test("the rooms: the gold, high-tech and outside it, a company's next jobs put further down", () => {
     const jobs = [
       ...Array.from({ length: 8 }, (_, i) => job(`Acme Developer ${i}`, "Acme", 95 - i)),
       job("Other Developer", "Globex", 70),
@@ -111,61 +110,6 @@ describe("Pip's treasure", () => {
       "Acme Developer 0", "Acme Developer 1", "Defense Developer", "Other Developer", "Acme Developer 2", "Acme Developer 3",
       "Acme Developer 4", "Acme Developer 5", "Acme Developer 6", "Acme Developer 7",
     ]);
-  });
-
-  test("the vault's rooms are painted whole, the same each time, the doors kept clear of coins and a hill under Pip", () => {
-    const plan = { width: 200, height: 120, floor: 40, clear: [[20, 40]] as [number, number][], quiet: [[150, 195, 4, 20]] as [number, number, number, number][], pip: 100 };
-    const coinish = (px: Uint8ClampedArray, x: number, y: number) => { const i = (y * plan.width + x) * 4; return px[i] > 150 && px[i + 2] < 50; };
-    for (const room of ROOMS) {
-      const px = vaultPixels(room, plan);
-      expect(px.length).toBe(200 * 120 * 4);
-      expect(px.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true);
-      expect(vaultPixels(room, plan)).toEqual(px);
-      expect(coinish(px, 30, 34)).toBe(false);
-      expect(coinish(px, 100, 40 - PEAK + 2) || coinish(px, 101, 40 - PEAK + 2)).toBe(true);
-      expect(coinish(px, 170, 8)).toBe(false);
-    }
-    // Under the jobs the coins thin out: whole at first, fewer and fewer, and none past the last row.
-    const thinned = vaultPixels("gold", { ...plan, thin: [70, 110] });
-    const opaque = (y0: number, y1: number) => {
-      let n = 0;
-      for (let y = y0; y < y1; y++) for (let x = 0; x < 200; x++) if (thinned[(y * 200 + x) * 4 + 3] === 255) n++;
-      return n / ((y1 - y0) * 200);
-    };
-    expect(opaque(50, 68)).toBe(1);
-    expect(opaque(72, 80)).toBeGreaterThan(opaque(95, 105));
-    expect(opaque(95, 105)).toBeGreaterThan(0);
-    expect(opaque(112, 120)).toBe(0);
-  });
-
-  test("the coins pour in, each falling into its place, and fall away again", () => {
-    const plan = { width: 160, height: 110, floor: 40, clear: [], quiet: [[60, 100, 10, 30]] as [number, number, number, number][], pip: null, thin: [48, 108] as [number, number] };
-    for (const room of ROOMS) {
-      const s = vaultScene(room, plan);
-      expect(s.pixels).toEqual(vaultPixels(room, plan));
-      // Every pixel belongs to the wall, the ground or one coin, each coin's pixels listed once.
-      expect(s.order.length).toBe(s.owner.filter((k) => k >= 0).length);
-      expect([...s.owner].every((k) => k === WALL || k === GROUND || (k >= 0 && k < s.ys.length))).toBe(true);
-      const frame = new Uint8ClampedArray(s.pixels.length);
-      const alpha = (f: Uint8ClampedArray) => { let n = 0; for (let i = 3; i < f.length; i += 4) n += f[i]; return n; };
-      pourFrame(s, 0, frame);
-      expect(alpha(frame)).toBe(0);
-      pourFrame(s, 0.5, frame);
-      const half = alpha(frame);
-      expect(half).toBeGreaterThan(0);
-      expect(half).toBeLessThan(alpha(s.pixels));
-      // Before its coins are in, the wall shows whole behind the heap.
-      pourFrame(s, 0.31, frame);
-      for (let x = 0; x < 160; x++) expect(frame[((39 * 160) + x) * 4 + 3]).toBe(255);
-      pourFrame(s, 1, frame);
-      // Poured in, it is the room, pixel for pixel (where nothing shows, whatever colour).
-      const seen = (f: Uint8ClampedArray) => f.map((v, i) => (f[i - (i % 4) + 3] ? v : 0));
-      expect(seen(frame)).toEqual(seen(s.pixels));
-      pourFrame(s, 0.5, frame, true);
-      expect(alpha(frame)).toBeLessThan(alpha(s.pixels));
-      pourFrame(s, 1, frame, true);
-      expect(alpha(frame)).toBe(0);
-    }
   });
 
   test("why a job is there: its score, how new, when it closes, home, its industry, where found, a graduate track", () => {

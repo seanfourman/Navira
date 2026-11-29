@@ -1,4 +1,4 @@
-// The settings page in the serious design (Sean 2026-11-27, option o5 "משפטים" of the boards in
+// The settings page (Sean 2026-11-27, option o5 "משפטים" of the boards in
 // user/mockups/navira-redesign: "really loved it, not 100% there yet"). Every setting is a plain sentence, and what can
 // be changed in it is a green word: a click opens a small popover of its choices under the word, anchored to it by a
 // little point. Areas are marked in the colour of their rating, words switched off are struck through, and switches
@@ -10,8 +10,7 @@
 // changed is green (names and states that are only shown are ink, connected states small marks); and the popovers have
 // room, a title, and a line on what the choice does.
 //
-// The draft and its saving are the cute screen's (useSettingsDraft in settings.tsx), the daily run's state its
-// useAutomation, and every change goes into the same settings in the same way, so the two screens keep the same data.
+// The draft and its saving are useSettingsDraft's (settings.tsx), the daily run's state useAutomation's.
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGES_ON, THEMES_ON, useApp } from "../app";
 import type { SaveState } from "../autosave";
@@ -305,7 +304,7 @@ function MarketPop({ name, onRemove }: { name: string; onRemove: () => void }) {
   );
 }
 
-// Another market, as the cute screen's MarketsEditor adds one: remote work in one press, or a country found by its name
+// Another market, as MarketsEditor (settings.tsx) adds one: remote work in one press, or a country found by its name
 // in either language or its code, with a city or not. With MAX_MARKETS chosen, it says that is the most.
 function AddMarket({ draft, update }: { draft: any; update: Props["update"] }) {
   const { t, lang } = useApp();
@@ -429,7 +428,7 @@ function TierPop({ area, name, onPick, onRemove }: { area: Area; name: string; o
   );
 }
 
-// A new area, as the cute screen's AreasEditor adds one: its name as the postings write it, and its rating.
+// A new area, as AreasEditor (settings.tsx) adds one: its name as the postings write it, and its rating.
 function AddArea({ update }: { update: Props["update"] }) {
   const { t } = useApp();
   const T = useT();
@@ -693,7 +692,7 @@ function SalaryPop({ draft, set, focus }: { draft: any; set: Props["set"]; focus
   );
 }
 
-// The grade sheet (transcript.ts), kept here for the jobs that ask for one, as the cute screen's TranscriptRow keeps it.
+// The grade sheet (transcript.ts), kept here for the jobs that ask for one.
 function TranscriptBlock() {
   const { s, t, err, refresh } = useApp();
   const T = useT();
@@ -1112,7 +1111,7 @@ function SendingPara({ auto, setAutoInfo }: Props) {
 
 // ---------- 08 phone access ----------
 
-// Turned on with the site's address (remote.ts), as the cute screen's RemoteRows does; on, where and as whom, and a
+// Turned on with the site's address (remote.ts); on, where and as whom, and a
 // quiet link to turn it off.
 function PhonePop() {
   const { s, t, err, refresh } = useApp();
@@ -1219,18 +1218,16 @@ function HomePara({ draft, update }: Props) {
 }
 
 function DisplayPara({ draft, set }: Props) {
-  const { t, lang, setLang, theme, setTheme, look, setLook } = useApp();
+  const { t, lang, setLang, theme, setTheme } = useApp();
   const T = useT();
   const name = String(draft.displayName ?? "").trim();
   const namePop = () => <TextPop kicker={t("settings.displayName")} value={draft.displayName} onChange={(v) => set("displayName", v)} />;
   const langName = (l: string) => (l === "he" ? "עברית" : "English");
   const themeKey = theme === "dark" ? "themeDark" : theme === "light" ? "themeLight" : "themeSystem";
-  const looks = ["cute", "serious"] as const;
   return (
     <Para id="general" n={10} name={T("names.display")} side={
       <>
         <p>{T("displaySide")}</p>
-        <p>{looks.map((l) => <React.Fragment key={l}><b className="sset-ink">{t(l === "cute" ? "settings.lookCute" : "settings.lookSerious")}</b>: {T(`lookHints.${l}`)} </React.Fragment>)}</p>
         {(!LANGUAGES_ON || !THEMES_ON) && <p>{T("soonSide")}</p>}
       </>
     }>
@@ -1243,12 +1240,6 @@ function DisplayPara({ draft, set }: Props) {
           theme: THEMES_ON
             ? <Word id="theme" label={t("settings.uiTheme")} value={t(`settings.${themeKey}`)} pop={() => <Choices kicker={t("settings.uiTheme")} value={theme} options={[["light", "themeLight"], ["dark", "themeDark"], ["", "themeSystem"]].map(([v, k]) => ({ value: v, label: t(`settings.${k}`) }))} onPick={setTheme} />}>{t(`settings.${themeKey}`)}</Word>
             : <span className="sset-fixed">{t(`settings.${themeKey}`)}<Soon /></span>,
-          look: (
-            <Word id="look" label={t("settings.uiLook")} value={t(look === "cute" ? "settings.lookCute" : "settings.lookSerious")}
-              pop={() => <Choices kicker={t("settings.uiLook")} value={look} options={looks.map((l) => ({ value: l, label: t(l === "cute" ? "settings.lookCute" : "settings.lookSerious") }))} onPick={(l) => setLook(l as typeof look)} note={T(`lookHints.${look}`)} />}>
-              {t(look === "cute" ? "settings.lookCute" : "settings.lookSerious")}
-            </Word>
-          ),
         })}
       </p>
     </Para>
@@ -1257,8 +1248,7 @@ function DisplayPara({ draft, set }: Props) {
 
 // ---------- the page ----------
 
-// The cute screen's topics in the address (#daily), and the home page's link to its jobs (#home-jobs), come to their
-// paragraph here.
+// A topic in the address (#daily), and the home page's link to its jobs (#home-jobs), come to their paragraph here.
 const HASH: Record<string, string> = { place: "place", roles: "roles", applying: "applying", daily: "daily", alerts: "alerts", connections: "connections", general: "general", "home-jobs": "home-jobs" };
 
 export function SettingsSerious() {

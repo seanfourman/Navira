@@ -1,11 +1,9 @@
-// Pip's emails as pages (Sean 2026-11-20: "אתה יכול לעצב את המיילים שנשלחים בצורה הרבה יותר טובה?"), sent beside their
-// plain words (send_mail.py), which a mail program without pages shows instead. In the site's look: a white card on a
-// pale ground, Pip in his pixel blocks at its top beside his name, a big line saying what came, the jobs as cards with
-// their place and day and a round mint button to open each, and a quiet line at the foot. Mail programs keep only
-// simple markup, so it is tables with the styles written on each element, no pictures to load (Pip is a table of
-// coloured cells), and no scripts. Everything that comes from a job or the agent is escaped, and a link is kept only
-// when it is a web page's.
-import { ICON, ICON_COLORS } from "./ui/pip";
+// Navira's emails as pages (Sean 2026-11-20: "אתה יכול לעצב את המיילים שנשלחים בצורה הרבה יותר טובה?"), sent beside
+// their plain words (send_mail.py), which a mail program without pages shows instead. In the site's look: a white card
+// on a pale ground, the name Navira at its top with the kind of email under it, a big line saying what came, the jobs
+// as cards with their place and day and a round mint button to open each, and a quiet line at the foot. Mail programs
+// keep only simple markup, so it is tables with the styles written on each element, no pictures to load, and no
+// scripts. Everything that comes from a job or the agent is escaped, and a link is kept only when it is a web page's.
 
 export type Lang = "he" | "en";
 
@@ -36,15 +34,6 @@ const isRtl = (text: string, lang: Lang) => {
 };
 const flow = (text: string, lang: Lang) => (isRtl(text, lang) ? `dir="rtl"` : `dir="ltr"`);
 const along = (text: string, lang: Lang) => `text-align:${isRtl(text, lang) ? "right" : "left"};`;
-
-// Pip as his icon's blocks, each a cell of its colour, a dot an empty one.
-function pip(block = 5) {
-  const rows = ICON.map((row) => `<tr>${[...row].map((key) => {
-    const color = ICON_COLORS[key];
-    return `<td width="${block}" height="${block}" style="width:${block}px;height:${block}px;padding:0;font-size:0;line-height:0;${color ? `background:${color};` : ""}"${color ? ` bgcolor="${color}"` : ""}></td>`;
-  }).join("")}</tr>`).join("");
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="ltr" style="border-collapse:collapse;">${rows}</table>`;
-}
 
 // A round mint button, as the site's main buttons are, its words and arrow pointing on in the page's direction.
 export function button(label: string, url: string, lang: Lang) {
@@ -104,13 +93,13 @@ export function agentWords(text: string) {
   return { text, html };
 }
 
-// The whole page: the ground, the card with Pip and his name and the kind of email, the big line and the one under
+// The whole page: the ground, the card with the name and the kind of email, the big line and the one under
 // it, the parts (rows of the card's table, from the helpers above), a link at the card's foot, and the quiet line
 // under the card. preheader is what a mail list shows after the subject.
 export function mailPage(o: { lang: Lang; kind: string; title: string; lead?: string; parts?: string[]; link?: { label: string; url: string }; footer: string; preheader?: string }) {
   const dir = o.lang === "he" ? "rtl" : "ltr";
   const s = side(o.lang);
-  const name = o.lang === "he" ? "פיפ" : "Pip";
+  const name = "Navira";
   const link = o.link && (webLink(o.link.url) || /^http:\/\/(localhost|127\.0\.0\.1)/.test(o.link.url))
     ? `<tr><td style="padding:22px 28px 0;text-align:${s};font-family:${FONT};font-size:14px;"><a href="${esc(o.link.url)}" style="color:${ACCENT};font-weight:600;text-decoration:none;">${esc(o.link.label)}</a></td></tr>` : "";
   return `<!doctype html><html lang="${o.lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(o.title)}</title></head>`
@@ -119,8 +108,7 @@ export function mailPage(o: { lang: Lang; kind: string; title: string; lead?: st
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${GROUND}" style="background:${GROUND};"><tr><td align="center" style="padding:28px 12px;">`
     + `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" dir="${dir}" style="width:100%;max-width:600px;border-collapse:separate;background:#ffffff;border-radius:18px;" bgcolor="#ffffff">`
     + `<tr><td style="padding:24px 28px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="${dir}"><tr>`
-    + `<td style="vertical-align:middle;">${pip()}</td>`
-    + `<td style="vertical-align:middle;padding-${s}:12px;text-align:${s};font-family:${FONT};"><div style="font-size:18px;font-weight:800;color:${INK};line-height:1.2;">${name}</div><div style="font-size:13px;color:${INK_3};line-height:1.4;">${esc(o.kind)}</div></td>`
+    + `<td style="vertical-align:middle;text-align:${s};font-family:${FONT};"><div style="font-size:18px;font-weight:800;color:${INK};line-height:1.2;">${name}</div><div style="font-size:13px;color:${INK_3};line-height:1.4;">${esc(o.kind)}</div></td>`
     + `</tr></table></td></tr>`
     + `<tr><td style="padding:22px 28px 0;text-align:${s};font-family:${FONT};font-size:26px;font-weight:700;line-height:1.25;color:${INK};">${esc(o.title)}</td></tr>`
     + (o.lead ? `<tr><td style="padding:8px 28px 10px;text-align:${s};font-family:${FONT};font-size:15px;line-height:1.6;color:${INK_2};">${esc(o.lead)}</td></tr>` : "")

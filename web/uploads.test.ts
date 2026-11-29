@@ -52,7 +52,7 @@ describe("uploads", () => {
 
   test("unpacks a zip beside it for the agent, with a list of what it holds, every file kept inside its folder", () => {
     const up = saveUpload("project.zip", zip({
-      "project/README.md": "# Pip",
+      "project/README.md": "# Navira",
       "project/src/main.ts": "console.log(1);",
       "project/דוח.txt": "שלום",
       "project/logo.bin": "\u0000\u0001",
@@ -69,7 +69,7 @@ describe("uploads", () => {
     const list = uploadText(kept);
     expect(list).toStartWith("project.zip holds 4 files:");
     expect(list).toContain("../escape.txt: its name leads outside the zip");
-    expect(list).toContain("--- project/README.md ---\n# Pip");
+    expect(list).toContain("--- project/README.md ---\n# Navira");
     expect(list).not.toContain("--- project/logo.bin");
     expect(uploadNote(kept)).toContain("unpacked into ");
     expect(uploadNote(kept)).toContain("project.zip.files/");
@@ -79,10 +79,10 @@ describe("uploads", () => {
 
   test("takes Word, Excel and PowerPoint files, keeping their words beside them for the agent", () => {
     const word = getUpload(saveUpload("קורות חיים.docx", zip({
-      "word/document.xml": `<w:document><w:body><w:p><w:r><w:t>Sean &amp; Pip</w:t></w:r></w:p><w:p><w:r><w:t>Junior</w:t><w:tab/><w:t>2026</w:t></w:r></w:p></w:body></w:document>`,
+      "word/document.xml": `<w:document><w:body><w:p><w:r><w:t>Sean &amp; Navira</w:t></w:r></w:p><w:p><w:r><w:t>Junior</w:t><w:tab/><w:t>2026</w:t></w:r></w:p></w:body></w:document>`,
     }), dir).id, dir)!;
     expect(word).toMatchObject({ kind: "office", name: "קורות חיים.docx" });
-    expect(uploadText(word)).toBe("Sean & Pip\nJunior\t2026");
+    expect(uploadText(word)).toBe("Sean & Navira\nJunior\t2026");
     expect(uploadNote(word)).toContain(", its words as text: ");
     expect(attachmentContent("", [word])).toContain("קורות חיים.docx.txt");
 

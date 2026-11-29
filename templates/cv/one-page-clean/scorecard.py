@@ -7,8 +7,9 @@ Each lens is a checklist drawn from one employer's published advice (the sources
 its checks the CV passes. No employer has seen the CV: a lens measures it against what that employer
 publishes, nothing more. Workday's lens grades A to D the way its HiredScore documentation defines the grades,
 from the posting's tools and skills only. The hiring systems' lens checks what Greenhouse, iCIMS and SAP
-SuccessFactors document as unreadable (14-hiring-systems.md). Pip's lens is the final check of
-10-cv-best-practices.md. Same files in, same scores out.
+SuccessFactors document as unreadable (14-hiring-systems.md). Navira's lens is the final check of
+10-cv-best-practices.md; its id stays "pip", as the scorecards saved before Navira name it. Same files in, same
+scores out.
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ VERBS = {"built", "led", "ran", "won", "cut", "made", "wrote", "set", "drove", "
 LEVEL_WORDS = {"junior", "jr", "senior", "sr", "intern", "internship", "student", "entry", "level", "mid", "graduate", "trainee", "i", "ii",
                "iii", "the", "a", "an", "of", "and", "for", "with", "hybrid", "remote", "part", "time", "position", "role"}
 NAMES = {"google": "Google", "amazon": "Amazon", "meta": "Meta", "microsoft": "Microsoft", "nvidia": "Nvidia", "ibm": "IBM", "deloitte": "Deloitte",
-         "workday": "Workday", "systems": "Hiring systems", "ats": "ATS", "pip": "Pip"}
+         "workday": "Workday", "systems": "Hiring systems", "ats": "ATS", "pip": "Navira"}
 
 
 def groups(tex: str, at: int, count: int) -> list[str]:

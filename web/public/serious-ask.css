@@ -1,12 +1,10 @@
 /* Navira: asking before something is done, a bubble beside what was pressed (Sean 2026-11-28, the popups board, "לשאול לפני" option ב). */
 /* The bubble (ui/ask.tsx): a sheet of the paper in a fine ink rule with a soft shadow under it, beside the control that
    was pressed, its point at it, the page behind it left as it is. The question large and thin in the headings'
-   letters, what it is about under it, a quieter line on what follows, and two pills: the action, green, and Cancel in
-   an ink ring, ringed again while it holds the focus. Something that can't be taken back has a red edge along the top
-   (and the point, when it is there) and its pill red. It drops a little out of where it points from as it opens and
-   fades back that way, quicker, as it goes; it is a popover, so it stays shown while it goes (overlay, display). It
-   is the one way of asking in both designs, so its colours fall back to the cute design's where Navira's are not set.
-   Rules start at :root so they beat a menu's rows (.more-menu button) when it opens out of one. */
+   letters, what it is about under it, a quieter line on what follows, and two square buttons: the action, green, and
+   Cancel in an ink rule, outlined again while it holds the focus. Something that can't be taken back has a red edge along the top
+   (and the point, when it is there) and its button red. It drops a little out of where it points from as it opens and
+   fades back that way, quicker, as it goes; it is a popover, so it stays shown while it goes (overlay, display). Rules start at :root so they beat a menu's rows (.more-menu button) when it opens out of one. */
 :root .ask-bubble {
   --ask-paper: var(--paper, var(--surface)); --ask-go: var(--primary, var(--accent)); --ask-from: 0 -6px;
   position: fixed; inset: auto; z-index: auto; box-sizing: border-box; width: 330px; max-width: calc(100vw - 24px); margin: 0; padding: 18px 20px; overflow: visible;
@@ -40,11 +38,11 @@
 :root .ask-bubble .ask-what bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .ask-bubble .ask-note { margin: 6px 0 0; color: var(--ink-2); font: 400 13.5px/1.55 var(--s-sans, inherit); }
 
-/* The two pills. */
+/* The two buttons, square. */
 :root .ask-bubble .ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 :root .ask-bubble .ask-acts > .ask-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 32px; margin: 0; padding: 4px 14px;
-  border: 1px solid var(--line); border-radius: 50px; background: none; color: var(--ink); font: 400 13px/1 var(--s-sans, inherit); white-space: nowrap;
+  border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13px/1 var(--s-sans, inherit); white-space: nowrap;
   cursor: pointer; animation: none; outline: 2px solid transparent; outline-offset: 3px;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, outline-color 0.2s ease, scale 0.15s ease;
 }
@@ -57,10 +55,10 @@
 :root .ask-bubble .ask-acts > .ask-go:focus-visible { outline-color: var(--ink); }
 :root .ask-bubble .ask-acts > .ask-no { border-color: var(--ink); }
 :root .ask-bubble .ask-acts > .ask-no:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-/* Cancel holds the focus as it opens, so its ring says what Enter would do. */
+/* Cancel holds the focus as it opens, so its outline says what Enter would do. */
 :root .ask-bubble .ask-acts > .ask-no:focus { outline-color: var(--ink); }
 
-/* A pill that asked stays ringed while it asks, as the board's "run now" does. */
+/* A button that asked stays outlined while it asks, as the board's "run now" does. */
 :root[data-look="serious"] .s-pill[aria-haspopup="dialog"][aria-expanded="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* What it would remove, struck through in red while it asks, the line drawing in. */

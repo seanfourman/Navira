@@ -1,7 +1,7 @@
-// The site: where Pip is used, from the computer it runs on and from anywhere else. Each computer keeps a connection
+// The site: where Navira is used, from the computer it runs on and from anywhere else. Each computer keeps a connection
 // open to here (web/remote.ts), so nothing at home is opened to the internet, and the site passes the requests of a
 // browser tied to that computer along it (relay.ts): all the account holds comes from the computer, its login guarding
-// it as it does there, and only the interface's own files come from here, the newest the site has. An installed Pip
+// it as it does there, and only the interface's own files come from here, the newest the site has. An installed Navira
 // pairs as soon as it starts, before it has an account, and opens itself here
 // by a one-time code that ties the browser it opens to it; once its owner makes the account (here), the computer takes
 // the account's name, and any other browser, a phone's, signs in with that name and password, which the computer
@@ -16,10 +16,10 @@ import type { Server } from "bun";
 import { createRelay, Offline, type Link } from "./relay";
 import { NAME_RULE, openStore } from "./store";
 
-// The computer a browser is tied to, by its id; and that it was tied by Pip there, opening it on that very computer.
+// The computer a browser is tied to, by its id; and that it was tied by Navira there, opening it on that very computer.
 const COMPUTER_COOKIE = "pip_pc";
 const HERE_COOKIE = "pip_here";
-// How long a page of Pip on its own computer counts as open after it last asked anything: it asks every few seconds,
+// How long a page of Navira on its own computer counts as open after it last asked anything: it asks every few seconds,
 // but a tab out of sight for a while is let ask only once a minute.
 const PAGE_SEEN_MS = 75_000;
 const BODY_MAX = 40 * 1024 * 1024;
@@ -39,6 +39,11 @@ const PASSED_HEADERS = ["content-type", "accept", "range"];
 // computer, and its screen for a computer that is off. Deployed, it is a copy beside this file (deploy.ts); run from
 // the repository, the app's own.
 const APP_DIRS = [path.join(import.meta.dir, "app"), path.join(import.meta.dir, "..", "web", "public")];
+// The Windows installer, and the name it had before Navira, which the launchers installed before then download their
+// updates from (installer/launcher.cs) and the pages they left open link to: the same file at both, saved under its
+// new name by a browser.
+const SETUP = "NaviraSetup.exe";
+const OLD_SETUP = "PipSetup.exe";
 // The Mac's install script as text, so a browser shows what it does and curl takes it as it is.
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -67,11 +72,11 @@ export function startSite({ port = 4180, dataFile = path.join(import.meta.dir, "
   const failed = (...keys: string[]) => { for (const k of keys) failures.set(k, [...tries(k), Date.now()]); };
   // The computers' one-time codes, kept in memory only: one lost to a restart is just asked for again.
   const codes = new Map<string, { computer: string; until: number }>();
-  // When a page that Pip opened on its own computer last asked anything, by computer, so Pip opening there again
-  // knows that one is open still (its offline screen too, which goes on by itself once Pip is back).
+  // When a page that Navira opened on its own computer last asked anything, by computer, so Navira opening there again
+  // knows that one is open still (its offline screen too, which goes on by itself once Navira is back).
   const seenHere = new Map<string, number>();
   const appRoot = path.resolve(appDir);
-  download ||= existsSync(path.join(appRoot, "PipSetup.exe")) ? "/PipSetup.exe" : "";
+  download ||= existsSync(path.join(appRoot, SETUP)) ? `/${SETUP}` : existsSync(path.join(appRoot, OLD_SETUP)) ? `/${OLD_SETUP}` : "";
   // A Mac's install, by the command that runs install.sh, once deploy.ts has put it beside the interface.
   const mac = existsSync(path.join(appRoot, "install.sh"));
 
@@ -93,13 +98,18 @@ export function startSite({ port = 4180, dataFile = path.join(import.meta.dir, "
   const appFile = (req: Request, pathname: string, forest = false) => {
     let rel: string;
     try { rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1)); } catch { return null; }
-    let abs = path.join(appRoot, rel);
+    // The installer at its name from before Navira: the file at its new name, which a browser saves under that.
+    const renamed = rel === OLD_SETUP && existsSync(path.join(appRoot, SETUP));
+    let abs = path.join(appRoot, renamed ? SETUP : rel);
     if (!abs.startsWith(appRoot + path.sep)) return null;
     if (!existsSync(abs) || !statSync(abs).isFile()) {
       if (!/\btext\/html\b/.test(req.headers.get("accept") ?? "")) return null;
       abs = path.join(appRoot, "index.html");
     }
-    const headers = { ...SECURITY, "Content-Type": MIME[path.extname(abs)] ?? "application/octet-stream", "Content-Security-Policy": PAGE_POLICY };
+    const headers = {
+      ...SECURITY, "Content-Type": MIME[path.extname(abs)] ?? "application/octet-stream", "Content-Security-Policy": PAGE_POLICY,
+      ...(renamed ? { "Content-Disposition": `attachment; filename="${SETUP}"` } : {}),
+    };
     if (forest && abs === path.join(appRoot, "index.html")) {
       const page = readFileSync(abs, "utf8").replace(/<html\b([^>]*)>/, (tag: string, attrs: string) => (/\bclass=/.test(attrs) ? tag : `<html${attrs} class="forest">`));
       return new Response(page, { headers });
@@ -173,7 +183,7 @@ export function startSite({ port = 4180, dataFile = path.join(import.meta.dir, "
       const url = new URL(req.url);
       if (url.pathname === "/health") return new Response("ok");
 
-      // A computer. Pairing (an installed Pip, before its account) or linking (from the settings, by the account's
+      // A computer. Pairing (an installed Navira, before its account) or linking (from the settings, by the account's
       // name) gives the key that opens its connection; with the key it asks for one-time codes, and takes its name.
       if (url.pathname === "/connect") {
         const machine = store.byKey(bearer(req));
@@ -290,7 +300,7 @@ export function startSite({ port = 4180, dataFile = path.join(import.meta.dir, "
       }
       // Tied to a computer: the interface's own files (the page, its code, styles and fonts) still from here, the newest
       // the site has, whatever the computer's copy is, so a change to them shows as soon as the site has it, without
-      // Pip on the computer installed again; what the account holds (its API, its documents) from the computer.
+      // Navira on the computer installed again; what the account holds (its API, its documents) from the computer.
       if (!api && reading) {
         const own = appFile(req, url.pathname);
         if (own) return own;
@@ -320,5 +330,5 @@ if (import.meta.main) {
   const site = startSite({
     port: Number(process.env.PORT ?? 4180), dataFile: process.env.DATA_DIR ? path.join(process.env.DATA_DIR, "site.db") : undefined, download: process.env.PIP_DOWNLOAD,
   });
-  console.log(`Pip site: http://127.0.0.1:${site.server.port}`);
+  console.log(`Navira site: http://127.0.0.1:${site.server.port}`);
 }

@@ -1,4 +1,4 @@
-// How Pip's agent writes in the chat page, Claude's (agent.ts, after Claude Code's own instructions) and ChatGPT's in
+// How Navira's agent writes in the chat page, Claude's (agent.ts, after Claude Code's own instructions) and ChatGPT's in
 // Codex (codex.ts) alike. The page formats its words, names its steps by their descriptions and shows the documents it
 // made as cards, so a terminal's habits (paths, file names, raw tool output, English step names) only clutter it
 // (Sean 2026-11-17: "דברים שהוא כותב שהוא לא אמור לכתוב או שלא נראים טוב בכלל"). Saved answers had them by the
@@ -13,7 +13,7 @@
 export function chatStyle(lang: "he" | "en") {
   const name = lang === "en" ? "English" : "Hebrew";
   return [
-    "You are working inside Pip's web app. The user reads your messages on a chat page that formats them, not in a terminal, and sees each tool call as a step named by its description.",
+    "You are working inside Navira's web app. The user reads your messages on a chat page that formats them, not in a terminal, and sees each tool call as a step named by its description.",
     `- Write every message to the user in ${name}, the conversation's language. That holds whatever language these instructions, a handed-over account of the conversation, a posting, a file or a tool's output are in, and when the user's message is short or asks about an English word. CVs and other application documents keep their own language rules.`,
     `- That includes the short notes you write between steps, a status line while you work, and whatever you write right after a helper (Agent) reports back or a background task ends, even when that report, a skill's instructions or the files you just read are in English: every one of them in ${name}.`,
     "- Speak to the user directly, as \"you\". Never call them by name in the third person, as the profile and the instruction files do (not \"Sean chose...\", but \"you chose...\").",

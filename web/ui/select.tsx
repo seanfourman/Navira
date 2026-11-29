@@ -10,13 +10,14 @@ import { Icon, ThinBar } from "./kit";
 export type Option = { value: string; label: string; keywords?: string; icon?: string; tone?: string; note?: string };
 const Dot = ({ tone }: { tone?: string }) => (tone ? <span className={`select-dot dot-${tone}`} aria-hidden="true" /> : null);
 
-// The panel's gap from the box and its tallest; a list longer than SEARCH_FROM gets a search box on top.
+// The panel's gap from a round button (a box's list hangs right at its edge) and its tallest; a list longer than
+// SEARCH_FROM gets a search box on top.
 const GAP = 6;
 const TALLEST = 320;
 const SEARCH_FROM = 12;
 
-// A box like the text boxes showing the choice, with a chevron that turns as it opens, and a round panel of the
-// options under it, the one in use ticked, scrolling with the slim bar. A long list has a search box on top that
+// A box like the text boxes showing the choice, with a chevron that turns as it opens, and a panel of the options
+// under it, scrolling with the slim bar. A long list has a search box on top that
 // finds a name in either language (keywords). The options go by with the arrow keys and Enter.
 //
 // The panel is a popover: it stands above everything, a window it is in too, and Escape or a click outside closes
@@ -28,7 +29,7 @@ const SEARCH_FROM = 12;
 //
 // compact makes the box a round button with only the choice's icon, named by the label and the choice.
 //
-// In Navira (Sean's pick of 2026-11-28, "דיו, ממשיך את התיבה"): the box turns to ink as it opens and the list hangs
+// (Sean's pick of 2026-11-28, "דיו, ממשיך את התיבה") The box turns to ink as it opens and the list hangs
 // from it as one block of ink, right at its edge (no gap, but under a round button), unrolling from it; the choice in
 // use in bright green, a short green bar beside the option the pointer or the keys are on (serious-parts.css). A box
 // whose ink reaches past its sides (--reach in the CSS, an underlined field whose words start at its edge) gets a list
@@ -36,8 +37,8 @@ const SEARCH_FROM = 12;
 export function Select({ value, options, onChange, label, placeholder, className = "", disabled, compact = false }: {
   value: string; options: Option[]; onChange: (value: string) => void; label?: string; placeholder?: string; className?: string; disabled?: boolean; compact?: boolean;
 }) {
-  const { t, look } = useApp();
-  const gap = look === "serious" && !compact ? 0 : GAP;
+  const { t } = useApp();
+  const gap = compact ? GAP : 0;
   const id = useId();
   const box = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);

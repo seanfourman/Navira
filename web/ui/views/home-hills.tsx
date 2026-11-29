@@ -1,4 +1,4 @@
-// The end of the serious home page (Sean 2026-11-27, "גבעות פורחות", variation "שלושה זרים" of the boards in
+// The end of the home page (Sean 2026-11-27, "גבעות פורחות", variation "שלושה זרים" of the boards in
 // user/mockups/navira-redesign, with the clouds up by the sun): "the way so far" and the footer as one scene. Soft
 // green hills rise under a pale sun with two clouds drifting by it; a cream path climbs them from stage to stage, the
 // stage reached last green with a ring going out from it; three small bunches of Navira flowers sway on the front

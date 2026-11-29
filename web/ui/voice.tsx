@@ -1,17 +1,14 @@
-// Voice typing in the chat's box: a round button in the AI's colours by the box's other buttons. A tap and it
-// listens, and what is said is written into the box as it is heard, after whatever is already there, to read over,
-// fix and send like anything typed. While it listens, a glow in the AI's colours behind the box swells gently with the
-// voice, a faint grain in it (VoiceGlow); the button's microphone turns into round-ended bars that move with the
-// voice, and the language it listens in (עב or EN) shows beside it, a tap switching it. A second tap on the button
-// stops it, and so do sending, any other change to the box, and half a minute with nothing said. The listening is the
-// browser's own speech recognition, which Chrome and Edge have and Brave and Firefox don't: there, and for anything
-// else that stops it, Pip says why from his peek (say), as he says everything else.
-// In the serious design (Sean 2026-11-28, the voice board, option o1 "דיו שקט") the button is a plain round one that
-// fills green while it listens, and in the glow's place the box's rule turns green with a pale green ring round it.
+// Voice typing in the chat's box: a round button by the box's other buttons. A tap and it listens, and what is said
+// is written into the box as it is heard, after whatever is already there, to read over, fix and send like anything
+// typed. While it listens (Sean 2026-11-28, the voice board, option o1 "דיו שקט") the button fills green and its
+// microphone turns into round-ended bars that move with the voice, the box's rule turns green with a pale green ring
+// round it (VoiceGlow), and the language it listens in (עב or EN) shows beside it, a tap switching it. A second tap on
+// the button stops it, and so do sending, any other change to the box, and half a minute with nothing said. The
+// listening is the browser's own speech recognition, which Chrome and Edge have and Brave and Firefox don't: there, and
+// for anything else that stops it, the app's notice says why (say).
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app";
-import type { Mood } from "./pip";
-import { ActLabel, AiSky, Icon } from "./kit";
+import { ActLabel, Icon } from "./kit";
 import { LISTEN_LANG, withSaid, type SpokenLang } from "./voice-text";
 
 // The browser ends its listening every so often; it starts again this long after.
@@ -20,7 +17,7 @@ const RESTART_MS = 250;
 const QUIET_MS = 30_000;
 const LANG_KEY = "pip-voice-lang";
 // How the voice's loudness is eased, in seconds to follow most of a change: for the bars, quickly up and a little
-// slower down; for the glow, from the bars' level again, up within a moment and down more slowly, so it follows the
+// slower down; for the ring, from the bars' level again, up within a moment and down more slowly, so it follows the
 // voice without jumping.
 const QUICK_UP = 0.06;
 const QUICK_DOWN = 0.18;
@@ -35,19 +32,14 @@ const ease = (now: number, target: number, dt: number, tau: number) => now + (ta
 const recognition = () => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 // Brave has the recognition's name but not the service behind it.
 const isBrave = () => Boolean((navigator as any).brave);
-// A phone's recognition wants the microphone to itself, and its keyboard would cover the box: there the glow follows
+// A phone's recognition wants the microphone to itself, and its keyboard would cover the box: there the ring follows
 // the words as they come in, and the box isn't focused.
 const finePointer = () => !matchMedia("(pointer: coarse)").matches;
 const stillMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-// Pip's face for each thing he says about voice typing.
-const NOTE_MOODS: Record<string, Mood> = {
-  "voice.unsupported": "confused", "voice.micDenied": "worried", "voice.noMic": "confused",
-  "voice.network": "worried", "voice.langUnsupported": "confused", "voice.failed": "confused",
-};
 
 export type VoiceTyping = {
   on: boolean; lang: SpokenLang;
-  // How loud the voice is now, from 0 to 1, eased slowly (for the glow).
+  // How loud the voice is now, from 0 to 1, eased slowly (for the ring).
   level: () => number;
   toggle: () => void; stop: () => void; setLang: (l: SpokenLang) => void;
   // The button, whose bars (--b0 to --b3) the voice moves.
@@ -147,7 +139,7 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
     };
 
     // How loud the voice is, frame by frame and by the time passed, eased twice: for the bars (quick), each bar
-    // following it at its own pace, and again for the glow (level), gradually, so it never jumps. The microphone's
+    // following it at its own pace, and again for the ring (level), gradually, so it never jumps. The microphone's
     // loudness on a computer, a beat on each word heard on a phone.
     const meter = (analyser: AnalyserNode | null) => {
       const data = analyser ? new Uint8Array(analyser.fftSize) : null;
@@ -218,17 +210,17 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
       halt(settle);
       release();
     };
-    // Why it stopped, said by Pip from his peek with the face it calls for.
+    // Why it stopped, said in the app's notice.
     const fail = (key: string, detail = "") => {
       end(false);
-      s.say(s.t(key, { detail }), NOTE_MOODS[key] ?? "confused");
+      s.say(s.t(key, { detail }));
     };
     const stop = () => end(true);
     // On a computer the box gets the focus, so Enter sends and the keys type.
     const focus = () => { if (finePointer()) box.current?.focus(); };
 
     const start = async () => {
-      if (!recognition() || isBrave()) return s.say(s.t("voice.unsupported"), NOTE_MOODS["voice.unsupported"]);
+      if (!recognition() || isBrave()) return s.say(s.t("voice.unsupported"));
       // A round still bringing its last words ends here: the box already shows them.
       halt(false);
       s.on = true;
@@ -290,13 +282,12 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
   }), [ctl, on, lang]);
 }
 
-// The round button by the box: the AI's colours with a white microphone, which turns into four round-ended bars that
-// move with the voice while it listens; before it then, the language it listens in. Each says what it does in the
-// page's own floating label (.act-label). In the serious design (Sean 2026-11-28, the voice board, option o1 "דיו
-// שקט") it is a round button in a fine ring like the box's others, filling green while it listens, its bars white, and
-// the language a round button of its own beside it (serious-chat.css).
+// The round button by the box, in a fine ring like the box's others (Sean 2026-11-28, the voice board, option o1 "דיו
+// שקט"): a microphone, which turns into four round-ended bars that move with the voice while it listens, the button
+// filling green and its bars white; before it then, the language it listens in, a round button of its own. Each says
+// what it does in the page's own floating label (.act-label); their look is in serious-chat.css.
 export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const other: SpokenLang = v.lang === "he" ? "en" : "he";
   const langLabel = t("voice.lang", { lang: t(`voice.langNames.${v.lang}`) });
   const label = t(v.on ? "voice.stop" : "voice.start");
@@ -308,7 +299,6 @@ export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
         </button>
       )}
       <button ref={v.button} type="button" className={`voice-go ${v.on ? "on" : ""}`} aria-pressed={v.on} aria-label={label} onClick={v.toggle}>
-        {look !== "serious" && <AiSky orb />}
         {v.on ? <span className="voice-bars" aria-hidden="true"><i /><i /><i /><i /></span> : <Icon name="mic" />}
         <ActLabel>{label}</ActLabel>
       </button>
@@ -316,66 +306,17 @@ export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
   );
 }
 
-type Rgb = [number, number, number];
-const rgb = (hex: string): Rgb => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  const n = m ? parseInt(m[1], 16) : 0x6cbcf0;
-  return [n >> 16, (n >> 8) & 255, n & 255];
-};
-const rgba = ([r, g, b]: Rgb, a: number) => `rgba(${r},${g},${b},${Math.max(0, a).toFixed(3)})`;
-// The AI's colours round the glow's middle, in the order the apply button's rim has them (.apply-rim), from the page's
-// own (--sky-*), so day and night each have theirs. Each way out from the middle keeps its own colour, so they never
-// muddy into grey where they meet.
-const GLOW_COLOURS = ["--sky-3", "--sky-6", "--sky-5", "--sky-4", "--sky-1", "--sky-2"];
-
-// A tile of fine grain, as the noise in Claude's glow: half its pixels clear, the rest a faint white or, now and
-// then, a faint dark, seen when looked for but never in the way. Made once, and still.
-const GRAIN = 160;
-let grain: HTMLCanvasElement | null = null;
-function grainTile() {
-  if (grain) return grain;
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = GRAIN;
-  const g = tile.getContext("2d");
-  if (g) {
-    const img = g.createImageData(GRAIN, GRAIN);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random();
-      if (v < 0.5) continue;
-      const light = Math.random() < 0.75;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = light ? 255 : 20;
-      img.data[i + 3] = Math.round(((v - 0.5) / 0.5) * (light ? 74 : 32));
-    }
-    g.putImageData(img, 0, 0);
-  }
-  return (grain = tile);
-}
-
-// Behind the box while it listens, as in Claude's voice mode: a soft glow in the AI's colours, turning slowly, with a
-// faint grain over it, growing and brightening with the voice (the eased level): small and soft while nothing
-// is said, reaching far only when the voice is loud. In a new conversation, whose box sits in the middle of the page,
-// it is a halo round the box; in a conversation, whose box is at the foot, it rises straight up from the box, no wider
-// than the box and never beside or under it. It fades in as listening starts and out as it stops (about a third of a
-// second, never in the way), follows the box as it grows, and draws nothing in between. A canvas over the
-// conversation's whole area, under everything in it (.voice-glow).
-// In the serious design there is no glow (Sean 2026-11-28, the voice board, option o1 "דיו שקט"): the box's rule turns
-// green while it listens, and a pale green ring round the box swells with the voice and breathes slowly while nothing
-// is said, fading in as listening starts and out as it stops. The ring is the box's own shadow, set frame by frame;
-// the rule's green is data-listening on the box (serious-chat.css), which React, keeping the box's classes, never
-// touches.
-export function VoiceGlow({ v, shape, box }: { v: VoiceTyping; shape: "halo" | "rise"; box: React.RefObject<HTMLElement> }) {
-  const { dark, look } = useApp();
-  const ring = look === "serious";
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const g = useRef({ on: v.on, dark, running: false, frame: 0 }).current;
-  g.on = v.on;
-  g.dark = dark;
+// While it listens (Sean 2026-11-28, the voice board, option o1 "דיו שקט"), the box's rule turns green, and a pale
+// green ring round the box swells with the voice and breathes slowly while nothing is said, fading in as listening
+// starts and out as it stops. The ring is the box's own shadow, set frame by frame; the
+// rule's green is data-listening on the box (serious-chat.css), which React, keeping the box's classes, never touches.
+export function VoiceGlow({ v, box }: { v: VoiceTyping; box: React.RefObject<HTMLElement> }) {
   const level = v.level;
   const r = useRef({ on: v.on, running: false, frame: 0 }).current;
   r.on = v.on;
   useEffect(() => {
     const el = box.current;
-    if (!ring || !v.on || r.running || !el) return;
+    if (!v.on || r.running || !el) return;
     r.running = true;
     const still = stillMotion();
     let fade = 0;
@@ -403,106 +344,12 @@ export function VoiceGlow({ v, shape, box }: { v: VoiceTyping; shape: "halo" | "
       r.frame = requestAnimationFrame(draw);
     };
     r.frame = requestAnimationFrame(draw);
-  }, [v.on, ring]);
+  }, [v.on]);
   useEffect(() => () => {
     cancelAnimationFrame(r.frame);
     r.running = false;
     box.current?.removeAttribute("data-listening");
     box.current?.style.removeProperty("box-shadow");
   }, []);
-  useEffect(() => {
-    if (ring || !v.on || g.running) return;
-    const c = canvas.current;
-    const ctx = c?.getContext("2d");
-    if (!c || !ctx) return;
-    g.running = true;
-    const still = stillMotion();
-    const style = getComputedStyle(document.documentElement);
-    const colours = GLOW_COLOURS.map((name) => rgb(style.getPropertyValue(name)));
-    const noise = ctx.createPattern(grainTile(), "repeat");
-    let fade = 0;
-    let last = performance.now();
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      fade = ease(fade, g.on ? 1 : 0, dt, 0.12);
-      const el = box.current;
-      if ((!g.on && fade < 0.01) || !el) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, c.width, c.height);
-        g.running = false;
-        return;
-      }
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
-      const w = c.clientWidth;
-      const h = c.clientHeight;
-      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-        c.width = Math.round(w * dpr);
-        c.height = Math.round(h * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.clearRect(0, 0, w, h);
-      // Where the box is now, within the canvas, and the glow round it, as far as the voice carries it: the halo's
-      // middle a little over the box's, reaching 48 to 228 pixels past its sides and 72 to 276 over and under it; the
-      // rising glow's just under the box's top edge, as wide as the box, 84 pixels high while nothing is said and up
-      // to 480 when the voice is loud. The rise grows faster than the voice (lift), so talking keeps it low and only a
-      // loud voice takes it far.
-      const cr = c.getBoundingClientRect();
-      const br = el.getBoundingClientRect();
-      const halo = shape === "halo";
-      const top = br.top - cr.top;
-      const lv = still ? 0.4 : level();
-      const time = still ? 0 : now / 1000;
-      const cx = br.left - cr.left + br.width / 2;
-      const cy = halo ? top + br.height / 2 - 16 : top + br.height * 0.3;
-      const rx = halo ? br.width / 2 + 48 + 180 * lv : br.width * 0.48;
-      const lift = lv * lv;
-      const ry = halo ? br.height / 2 + 72 + 204 * lv : Math.min(84 + 396 * lift, h * 0.75);
-      // The colours turning round the middle, then faded from the middle out (destination-in keeps them only as much
-      // as the fade is there); it breathes a little.
-      const grow = 1 + 0.02 * Math.sin(time * 0.7);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(rx * grow, ry * grow);
-      const cone = ctx.createConicGradient(time * 0.25, 0, 0);
-      colours.forEach((col, k) => cone.addColorStop(k / colours.length, rgba(col, 1)));
-      cone.addColorStop(1, rgba(colours[0], 1));
-      ctx.fillStyle = cone;
-      ctx.fillRect(-1, -1, 2, 2);
-      const peak = fade * (0.35 + 0.65 * lv) * (g.dark ? 0.75 : 0.66);
-      const fall = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      fall.addColorStop(0, `rgba(0,0,0,${peak.toFixed(3)})`);
-      fall.addColorStop(0.35, `rgba(0,0,0,${(peak * 0.72).toFixed(3)})`);
-      fall.addColorStop(0.7, `rgba(0,0,0,${(peak * 0.26).toFixed(3)})`);
-      fall.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalCompositeOperation = "destination-in";
-      ctx.fillStyle = fall;
-      ctx.fillRect(-1, -1, 2, 2);
-      ctx.restore();
-      // The grain, only where the glow is (source-atop), a grain to a pixel, still.
-      if (noise) {
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalCompositeOperation = "source-atop";
-        ctx.fillStyle = noise;
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.restore();
-      }
-      // Rising from the box: nothing beside or under it, fading out from a little under its top edge to its foot.
-      if (!halo) {
-        const cut = ctx.createLinearGradient(0, top + br.height * 0.2, 0, br.bottom - cr.top);
-        cut.addColorStop(0, "rgba(0,0,0,1)");
-        cut.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.globalCompositeOperation = "destination-in";
-        ctx.fillStyle = cut;
-        ctx.fillRect(0, 0, w, h);
-      }
-      ctx.globalCompositeOperation = "source-over";
-      g.frame = requestAnimationFrame(draw);
-    };
-    g.frame = requestAnimationFrame(draw);
-  }, [v.on, ring]);
-  useEffect(() => () => { cancelAnimationFrame(g.frame); g.running = false; }, []);
-  return ring ? null : <canvas ref={canvas} className="voice-glow" aria-hidden="true" />;
+  return null;
 }

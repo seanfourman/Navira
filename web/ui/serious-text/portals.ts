@@ -1,4 +1,4 @@
-// The serious design's words for its portals page (ui/serious-text.ts): t("serious.portals.<key>"). Hebrew is impersonal, with
+// The words for its portals page (ui/serious-text.ts): t("serious.portals.<key>"). Hebrew is impersonal, with
 // no maqaf and no dashes; English says the same.
 import type { PageText } from "../serious-text";
 

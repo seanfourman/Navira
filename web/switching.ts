@@ -1,4 +1,4 @@
-// Imported first by server.ts, before upgrade.ts and anything else that reads user/: the account asked for before Pip
+// Imported first by server.ts, before upgrade.ts and anything else that reads user/: the account asked for before Navira
 // stopped is opened (accounts.ts), the link to the site moves out of the account's folder to the computer's own files,
 // and the open account gets its id if it has none.
 import { applySwitch, ensureIds, moveComputerFiles } from "./accounts";

@@ -44,7 +44,7 @@ export function jobGroup(job: { portalId?: string; company?: string; url?: strin
   return "other";
 }
 
-// The industry of a job's employer (portals.ts), for Pip's treasure on the list of his finds (ui/loot.ts): the
+// The industry of a job's employer (portals.ts), for Navira's treasure on the list of his finds (ui/loot.ts): the
 // employer it was read for, or one on the portals page by its name; a job on a recruiting platform is high-tech's.
 // Empty when nothing tells.
 export function jobIndustry(job: { portalId?: string; company?: string; url?: string }, found: () => Portal[] = foundPortals): Industry | "" {

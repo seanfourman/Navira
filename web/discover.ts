@@ -1,4 +1,4 @@
-// The list that grows by itself: companies whose jobs Pip came upon on a recruiting platform (the job list's links,
+// The list that grows by itself: companies whose jobs Navira came upon on a recruiting platform (the job list's links,
 // most of them from the daily run's web search of the platforms' job pages, settings.ts) and that the portals page
 // doesn't have. The portals check (scraper.ts) reads each new board once, a few a day: one with a job in Israel joins
 // the employers it reads from then on, under the name its board gives; one without is tried again after a month.
@@ -21,8 +21,8 @@ const RETRY_DAYS = 30;
 
 const COMEET_ID = /^[0-9A-F]{2}\.[0-9A-F]{3}$/i;
 
-// The board a job's link is on, on one of the platforms Pip reads, or null. Greenhouse's European boards have an API
-// of their own, which Pip doesn't read.
+// The board a job's link is on, on one of the platforms Navira reads, or null. Greenhouse's European boards have an API
+// of their own, which Navira doesn't read.
 export function boardOf(link: string): Read | null {
   let url: URL;
   let parts: string[];
@@ -135,7 +135,7 @@ export async function discoverEmployers(o: Reading & { seen?: string; limit?: nu
 // The most boards one message's links have read.
 const PER_MESSAGE = 3;
 
-// The boards of the job links the user sends in the chat or opens to apply with (server.ts): each one Pip doesn't read
+// The boards of the job links the user sends in the chat or opens to apply with (server.ts): each one Navira doesn't read
 // yet is read now, even when a check tried it this past month, since the user just showed they want its jobs, and it
 // joins on the same terms as one the daily run came upon: when it has a job in Israel. Links to anything else are
 // left alone.

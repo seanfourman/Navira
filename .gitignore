@@ -122,7 +122,7 @@ company_research/*.json
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
 
-# Launch videos /brag-slim makes when run from Pip, which works in this folder: the user's own, never shipped.
+# Launch videos /brag-slim makes when run from Navira, which works in this folder: the user's own, never shipped.
 /brag-output*/
 
 # The user's own data: profile, rules, CVs, letters, applications, job list, tracker, research, reports, and
@@ -142,6 +142,6 @@ web/data/
 /site/data/
 # Bundled from web/ui/ on every start
 web/public/build/
-# The installer's build (installer/build.ts): the files it stages and the PipSetup.exe it makes
+# The installer's build (installer/build.ts): the files it stages and the NaviraSetup.exe it makes
 /installer/stage/
 /installer/out/

@@ -1,23 +1,11 @@
-// The installer's pictures, from Pip's own pixels (web/ui/pip.tsx): its icon, the fox as the page shows him at each
-// size Windows asks for (web/icon.ts); and the wizard's two bitmaps, him waving on the grass under the forest's
-// morning sky, and his icon small in the corner of its pages. drawArt(dir) writes pip.ico, wizard.bmp and
+// The installer's pictures, from Navira's flower (web/icon.ts): its icon, the flower on paper at each size Windows
+// asks for; and the wizard's two bitmaps, the flower in ink on the site's paper over a green band like the site's
+// footer, and the flower small in the corner of its pages. drawArt(dir) writes pip.ico, wizard.bmp and
 // wizard-small.bmp there. No library: a bitmap is simple enough to write as it is. (A Mac draws its own, from
 // web/icon.ts, as it installs.)
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { colour, foxIcon, ico, Picture } from "../web/icon";
-import { foxPixels } from "../web/ui/pip";
-
-// Pixels, as pip.tsx gives them, each drawn as a square of scale, the top left of the lot at (x, y).
-function draw(p: Picture, pixels: [number, number, string][], scale: number, x: number, y: number) {
-  const left = Math.min(...pixels.map((q) => q[0]));
-  const top = Math.min(...pixels.map((q) => q[1]));
-  for (const [i, j, c] of pixels) p.rect(x + (i - left) * scale, y + (j - top) * scale, scale, scale, colour(c));
-}
-const size = (pixels: [number, number, string][]) => [
-  Math.max(...pixels.map((q) => q[0])) - Math.min(...pixels.map((q) => q[0])) + 1,
-  Math.max(...pixels.map((q) => q[1])) - Math.min(...pixels.map((q) => q[1])) + 1,
-];
+import { appIcon, colour, drawFlower, flowerIcon, ico, PAPER, Picture } from "../web/icon";
 
 // A 24-bit bitmap, its rows from the bottom up, each to a whole number of four bytes.
 function bmp(p: Picture) {
@@ -46,22 +34,15 @@ function bmp(p: Picture) {
 
 export function drawArt(dir: string) {
   // Windows' small and big icons at 100% to 200% of their size, and the biggest, for a desktop's large icons.
-  writeFileSync(path.join(dir, "pip.ico"), ico([16, 20, 24, 32, 40, 48, 64, 256].map((s) => foxIcon(s))));
+  writeFileSync(path.join(dir, "pip.ico"), ico([16, 20, 24, 32, 40, 48, 64, 256].map((s) => appIcon(s))));
 
-  // The wizard's tall picture: the sky in the forest's two blues, a pale band of trees far off, the grass with its
-  // darker edge, and Pip on it waving hello.
-  const wizard = new Picture(164, 314, colour("#86c7e6"));
-  wizard.rect(0, 150, 164, 70, colour("#a9dcef"));
-  wizard.rect(0, 200, 164, 24, colour("#9fcfa8"));
-  wizard.rect(0, 224, 164, 90, colour("#5fae44"));
-  wizard.rect(0, 224, 164, 6, colour("#367a32"));
-  for (const [x, y] of [[14, 250], [120, 262], [52, 286], [140, 298], [92, 244]]) wizard.rect(x, y, 6, 6, colour("#ff9cbf"));
-  const fox = foxPixels("front", "wave") as [number, number, string][];
-  const [fw, fh] = size(fox);
-  const scale = 6;
-  draw(wizard, fox, scale, Math.floor((164 - fw * scale) / 2), 230 - fh * scale);
+  // The wizard's tall picture: the site's paper, the flower in ink above the middle, and at the foot a band of the
+  // site's green (public/serious.css --primary), as its pages end in their footer.
+  const wizard = new Picture(164, 314, PAPER);
+  drawFlower(wizard, 22, 70, 120);
+  wizard.rect(0, 262, 164, 52, colour("#007354"));
   writeFileSync(path.join(dir, "wizard.bmp"), bmp(wizard));
 
-  // The small one, in the corner of the pages between: his icon on the white they are.
-  writeFileSync(path.join(dir, "wizard-small.bmp"), bmp(foxIcon(55, colour("#ffffff"))));
+  // The small one, in the corner of the pages between: the flower on the white they are.
+  writeFileSync(path.join(dir, "wizard-small.bmp"), bmp(flowerIcon(55, colour("#ffffff"))));
 }

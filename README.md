@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="media/banner.png" alt="PIPeline: Pip the pixel-art fox in a pixel forest" width="100%">
+<img src="media/banner.png" alt="PIPeline: a pixel forest, from the app's design before Navira" width="100%">
 
 ### Find jobs. Rank them. Apply.
 
-PIPeline is a job-search app that runs on your own computer. Pip, a pixel-art
-fox, searches Israeli job boards, employers' career pages and Telegram channels,
-reads every posting, scores it against your profile, and writes a one-page CV
+PIPeline is the repository of Navira, a job-search app that runs on your own
+computer. Navira searches Israeli job boards, employers' career pages and
+Telegram channels, reads every posting, scores it against your profile, and writes a one-page CV
 for the jobs worth sending. You use it in Hebrew or English, on the computer or
 from your phone.
 
-<a href="https://pip-site-production-8fff.up.railway.app"><img src="https://img.shields.io/badge/%E2%96%B6%20Get%20Pip-Windows%20%7C%20macOS-1fa37f?style=for-the-badge" alt="Get Pip for Windows or macOS"></a>
+<a href="https://pip-site-production-8fff.up.railway.app"><img src="https://img.shields.io/badge/%E2%96%B6%20Get%20Navira-Windows%20%7C%20macOS-1fa37f?style=for-the-badge" alt="Get Navira for Windows or macOS"></a>
 
 <img src="https://img.shields.io/badge/Bun-1.4-000000?logo=bun&logoColor=white" alt="Bun 1.4">
 <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React 18">
@@ -20,7 +20,7 @@ from your phone.
 <img src="https://img.shields.io/badge/LaTeX-LuaLaTeX-008080?logo=latex&logoColor=white" alt="LuaLaTeX">
 <img src="https://img.shields.io/badge/tests-1%2C256-1fa37f" alt="1,256 tests">
 
-<img src="media/reel.gif" alt="Pip in motion: the home page's pixel forest, opening a job from My jobs, asking the AI to read it and the score arriving, then the profile's health ring" width="900">
+<img src="media/reel.gif" alt="The app in motion, in its design before Navira: the home page's pixel forest, opening a job from My jobs, asking the AI to read it and the score arriving, then the profile's health ring" width="900">
 
 <i>Recorded straight from the running app with made-up data: home, a job's own page, the AI's score arriving, the profile.</i>
 
@@ -36,7 +36,7 @@ committed, and talks to the AI through your own subscription: Claude through
 the **Claude Agent SDK**, or ChatGPT through OpenAI's Codex. Your data stays on
 your computer; even the phone-access site only passes requests along.
 
-Once a day Pip searches AllJobs, Drushim, JobMaster, LinkedIn and freehire,
+Once a day Navira searches AllJobs, Drushim, JobMaster, LinkedIn and freehire,
 9 Telegram channels of job posts, hundreds of employers' own job lists and the
 career pages it discovers on its own, all with no AI. It reads each posting the
 way a crawler would, leaves out what doesn't fit your search by plain rules,
@@ -44,7 +44,7 @@ and gives every job an automatic score from its words. For the best few it
 builds a CV in LaTeX with a few calls to the AI, checks that it fits one page,
 and emails it to you. The AI scores a job only when you ask, with one call.
 An installer for Windows and macOS sets everything up and updates itself, and
-a small site on Railway lets your phone reach Pip at home.
+a small site on Railway lets your phone reach Navira at home.
 
 The stack is TypeScript on Bun 1.4 throughout: React 18 on the front, a Bun
 HTTP server with server-sent events on the back, Python 3 tools for fetching,
@@ -56,14 +56,14 @@ installer with a C# tray launcher.
 <table>
 <tr>
 <td width="50%"><img src="media/jobs-search.png" alt="The jobs page: a search box under a moving sky, with the user's roles as chips below it"></td>
-<td width="50%"><img src="media/my-jobs.png" alt="My jobs: the jobs Pip found, each with its score on a round tile, grouped by how well they fit"></td>
+<td width="50%"><img src="media/my-jobs.png" alt="My jobs: the jobs Navira found, each with its score on a round tile, grouped by how well they fit"></td>
 </tr>
 <tr>
 <td align="center"><b>Search in plain words.</b> Type a role or pick one of
-yours, and Pip searches the boards and career pages for it. The sparkles
+yours, and Navira searches the boards and career pages for it. The sparkles
 button starts the smart search, where the AI looks further and judges what it
 finds.</td>
-<td align="center"><b>Everything Pip found, sorted by fit.</b> Scores from 0
+<td align="center"><b>Everything Navira found, sorted by fit.</b> Scores from 0
 to 100 in groups: the best fits, worth a look, less fitting, not scored yet,
 and filtered out for the place, the language or a level above yours.</td>
 </tr>
@@ -90,7 +90,7 @@ opening it again costs nothing.</td>
 <div align="center">
 <img src="media/job-too-senior.png" alt="A job asking for 4+ years, with a red note saying it is more than a junior search takes and so is not on the list" width="720">
 <br>
-<i>A junior search never shows a job asking for three years or more. Pip reads
+<i>A junior search never shows a job asking for three years or more. Navira reads
 the years from the posting itself, in English or Hebrew, and moves the job out
 of the list.</i>
 </div>
@@ -99,7 +99,7 @@ of the list.</i>
 
 <table>
 <tr>
-<td width="50%"><img src="media/profile.png" alt="The profile as cards: personal details, skills as chips, and a profile health ring at 100 with Pip peeking over it"></td>
+<td width="50%"><img src="media/profile.png" alt="The profile as cards: personal details, skills as chips, and a profile health ring at 100 with the old design's fox peeking over it"></td>
 <td width="50%"><img src="media/profile-edit.png" alt="The skills card open for editing as Markdown, the rest of the profile around it"></td>
 </tr>
 <tr>
@@ -116,23 +116,23 @@ typing.</td>
 
 <table>
 <tr>
-<td width="50%"><img src="media/home.png" alt="The home page: a pixel-art forest with a wooden board naming the best job and the next step, and a path of six stations Pip walks along"></td>
-<td width="50%"><img src="media/chat.png" alt="A conversation with Pip, with the voice typing button in the message box"></td>
+<td width="50%"><img src="media/home.png" alt="The home page: a pixel-art forest with a wooden board naming the best job and the next step, and a path of six stations a fox walks along"></td>
+<td width="50%"><img src="media/chat.png" alt="A conversation with Navira, with the voice typing button in the message box"></td>
 </tr>
 <tr>
 <td align="center"><b>The next step, on a pixel-art board.</b> The home page
-walks you along six stations, from setting up to an offer, with Pip standing
-where you are.</td>
-<td align="center"><b>Talk to Pip.</b> Conversations run the same Claude Code
+walks you along six stations, from setting up to an offer, marking where you
+are.</td>
+<td align="center"><b>Talk to Navira.</b> Conversations run the same Claude Code
 commands as the terminal (<code>/apply</code>, <code>/interview</code>,
 <code>/setup</code> and the rest), with voice typing in Hebrew or English.</td>
 </tr>
 </table>
 
 <div align="center">
-<img src="media/portfolio.png" alt="The portfolio page: projects Pip picked from GitHub and the computer, each with its media and a case study" width="720">
+<img src="media/portfolio.png" alt="The portfolio page: projects Navira picked from GitHub and the computer, each with its media and a case study" width="720">
 <br>
-<i>Pip scans your GitHub and your project folders, picks what is worth
+<i>Navira scans your GitHub and your project folders, picks what is worth
 showing, writes a case study for each, and can build a portfolio site.</i>
 </div>
 
@@ -272,10 +272,10 @@ posting ─▶ each line ─▶ skip the advantages ─▶ years asked ─▶ th
    student or intern.
 
 The ranking applies this before its AI call, and a job's page applies it when
-it opens. Pip also reads every listed posting in the background, one at a
+it opens. Navira also reads every listed posting in the background, one at a
 time, 1.5 seconds apart and at least 5 seconds between two pages of the same
 site, so the list knows each job's years and its automatic score. A site that
-turns Pip away rests for 6 hours. LinkedIn is never read in the background.
+turns Navira away rests for 6 hours. LinkedIn is never read in the background.
 
 **Worked example.** "4+ years of hands-on experience in machine/deep learning
 or computer vision." gives 4 years. On a junior search the job is written to
@@ -303,7 +303,7 @@ with the chip "דורשת 4+ שנות ניסיון", and costs no AI call.
 
 **Worked example.** A profile with a name, an email and a degree meets 3 of
 the 12 checks: `round(100 × 3 / 12) = 25`, shown in red. At 100 the ring turns
-a deep green and Pip's eyes turn to hearts.
+a deep green.
 
 </details>
 
@@ -312,10 +312,10 @@ a deep green and Pip's eyes turn to hearts.
 <br>
 
 ```text
-phone ─HTTPS─▶ site on Railway ─▶ the WebSocket your computer opened ─▶ Pip ─▶ user/
+phone ─HTTPS─▶ site on Railway ─▶ the WebSocket your computer opened ─▶ Navira ─▶ user/
 ```
 
-1. **The computer calls out.** Pip opens a connection to the site when it
+1. **The computer calls out.** Navira opens a connection to the site when it
    starts, so nothing at home is opened to the internet.
 2. **The site only passes requests along.** It keeps each computer's id, its
    account's name and a hash of the key it connects with, in SQLite, and
@@ -333,23 +333,23 @@ phone ─HTTPS─▶ site on Railway ─▶ the WebSocket your computer opened �
 <br>
 
 ```text
-PipSetup.exe ─▶ Bun 1.4.4, Python 3.14.9, MiKTeX 25.12 (each SHA-256 checked) ─▶ tray launcher ─▶ update check every 3 minutes
+NaviraSetup.exe ─▶ Bun 1.4.4, Python 3.14.9, MiKTeX 25.12 (each SHA-256 checked) ─▶ tray launcher ─▶ update check every 3 minutes
 ```
 
 1. **Per-user install.** Inno Setup installs into your own profile, then
    downloads Bun, Python and MiKTeX, each checked against a pinned SHA-256.
-2. **A tray launcher.** A small C# launcher starts Pip, opens it in your
-   browser and puts Pip's face in the tray.
+2. **A tray launcher.** A small C# launcher starts Navira, opens it in your
+   browser and puts Navira's icon in the tray.
 3. **Updates.** It checks the site 60 seconds after starting and every 3
-   minutes after that, waits until Pip isn't busy, checks the update's
+   minutes after that, waits until Navira isn't busy, checks the update's
    signature, verifies the download against it and installs it silently. A
    page open at the time hides the restart and carries on.
 4. **Signed.** The site's offer is signed with a key that never leaves the
-   computer Pip is built on (`installer/signing.ts`), and the launcher and the
+   computer Navira is built on (`installer/signing.ts`), and the launcher and the
    Mac's update check it, so whoever took over the site couldn't push a
    program of their own to installed copies.
 5. **macOS.** A one-line install script sets up the same pieces with launchd
-   agents and a menu-bar Pip.
+   agents and a menu-bar icon.
 
 </details>
 
@@ -393,7 +393,7 @@ route.
 | Variable | Default | What it sets |
 |---|---|---|
 | `JOB_WEB_PORT` | `4174` | Where the local server listens |
-| `PIP_SITE` | unset | The phone-access site to pair with; unset keeps Pip on the computer |
+| `PIP_SITE` | unset | The phone-access site to pair with; unset keeps Navira on the computer |
 
 Everything else (where to search, your areas, roles, salary, the daily run and
 its email) lives on the app's settings page, saved in `user/`.
@@ -402,18 +402,18 @@ its email) lives on the app's settings page, saved in `user/`.
 
 | Command | What it does |
 |---|---|
-| `start-web.cmd` | Installs the app's packages and starts Pip (Windows) |
+| `start-web.cmd` | Installs the app's packages and starts Navira (Windows) |
 | `cd web && bun run server.ts` | Starts the local server |
 | `cd web && bun test` | The app's tests |
 | `python -m pytest tests` | The tools' tests |
 | `python templates/cv/one-page-clean/build.py <company>_<role>` | Builds one CV, checks it fits one page, and saves the PDF |
-| `bun installer/build.ts` | Builds `PipSetup.exe` (needs Inno Setup 6) |
+| `bun installer/build.ts` | Builds `NaviraSetup.exe` (needs Inno Setup 6) |
 | `bun site/server.ts` | Runs the phone-access site locally, on port 4180 |
 | `bun site/deploy.ts --yes` | Deploys the site to Railway (needs the Railway CLI) |
 
 ## Commands
 
-The Claude Code commands work in a conversation with Pip or in a terminal
+The Claude Code commands work in a conversation with Navira or in a terminal
 opened in the repository.
 
 | Command | What it does |
@@ -436,12 +436,12 @@ opened in the repository.
 |---|---|
 | `/` | Home: the next step and the journey |
 | `/jobs` | Searching for jobs |
-| `/saved` | My jobs: what Pip found and what you saved |
+| `/saved` | My jobs: what Navira found and what you saved |
 | `/job/<id>` | A job's own page |
 | `/apps` | Your applications |
-| `/chat` | Conversations with Pip |
+| `/chat` | Conversations with Navira |
 | `/profile` | Your profile |
-| `/portals` | The boards and career pages Pip reads |
+| `/portals` | The boards and career pages Navira reads |
 | `/portfolio` | Your portfolio |
 | `/settings` | Search, AI, daily run, phone access |
 
@@ -455,7 +455,7 @@ State      state, settings, profile, rules, files, file, uploads
 Jobs       search, scrape, rank, saved, sources, portals
 A job      job/open, job/<id>, job/<id>/again, job/<id>/ai
 Applying   applications, ats-terms, checks, transcript
-Pip        sessions, automation, portfolio
+Navira     sessions, automation, portfolio
 Setup      intro, ai-login, remote
 ```
 
@@ -518,8 +518,8 @@ Setup      intro, ai-login, remote
   the evaluation framework, the job-list tools (`rank_state.py`,
   `scrape_state.py`, `posting_guard.py`, `fetch_page.py`), the LinkedIn,
   freehire and Danish job-board readers, the cover-letter template and most of
-  the Python tests. The name Pip comes from that project's courier-bird
-  mascot; this Pip is a fox drawn for this app. Its README is kept in
+  the Python tests. The app's name before Navira, Pip, came from that
+  project's courier-bird mascot. Its README is kept in
   [docs/framework-README.md](docs/framework-README.md).
 - **humanizer** by Siqi Chen (MIT), unchanged in `.claude/skills/humanizer/`.
 - **Fonts:** Rubik, Fredoka and Handjet (SIL Open Font License), through

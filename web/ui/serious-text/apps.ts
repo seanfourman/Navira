@@ -1,4 +1,4 @@
-// The serious design's words for its apps page (ui/serious-text.ts): t("serious.apps.<key>"). Hebrew is impersonal, with
+// The words for its apps page (ui/serious-text.ts): t("serious.apps.<key>"). Hebrew is impersonal, with
 // no maqaf and no dashes; English says the same.
 import type { PageText } from "../serious-text";
 

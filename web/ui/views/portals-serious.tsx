@@ -1,12 +1,12 @@
-// The portals page in the serious design (Sean 2026-11-27, option o2 of the boards in user/mockups/navira-redesign:
+// The portals page (Sean 2026-11-27, option o2 of the boards in user/mockups/navira-redesign:
 // "ארבעה תאים, מדף אחד"). It opens as the home page does: the date and the note that every change saves itself, a
 // very large thin heading, the counts in grey at one side and "check now" as the next step at the other. Under it,
 // four cells in flat colours, as on the home page, are the doors: job sites, recruiting platforms, employers, posts
 // and groups. A cell picked opens its shelf below, and only that one: the places as tiles between thin rules, each
 // with how it is covered, its last check, a link to open it and its switch. On the employers' shelf the list of
 // industries both chooses where to search (the circle) and moves between them (the row), under the setting for
-// employers outside high-tech. At the foot, always there, the user's own portals and the form to add one. The same
-// settings, calls and rules as the cute page (views/portals.tsx); its look is public/serious-portals.css.
+// employers outside high-tech. At the foot, always there, the user's own portals and the form to add one. Its look is
+// public/serious-portals.css.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { SaveNote, useAutoSave } from "../autosave";
@@ -249,7 +249,7 @@ export function PortalsSerious() {
       await refresh();
       goTo(`/chat/${session.id}`);
     } catch (e) {
-      say(err(e), "worried");
+      say(err(e));
       setBusy(false);
     }
   };

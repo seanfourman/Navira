@@ -125,7 +125,7 @@ describe("the login", () => {
     }
   });
 
-  test("a login outlasts the server starting again, as when Pip updates itself", async () => {
+  test("a login outlasts the server starting again, as when Navira updates itself", async () => {
     const file = accountFile();
     const id = await createAuth(file).create("dana", "a-long-secret");
     expect(createAuth(file).check(cookie(id))).toBe(true);
@@ -189,11 +189,11 @@ describe("the logins the browser keeps to this computer's other accounts", () =>
   });
 });
 
-describe("a page of Pip asked for by hand, let past the start link's cookie", () => {
+describe("a page of Navira asked for by hand, let past the start link's cookie", () => {
   const asked = (headers: Record<string, string>) => openedByHand(new Headers(headers));
   const page = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
 
-  test("its address typed or a bookmark opened, and a click on Pip's own page, are let in", () => {
+  test("its address typed or a bookmark opened, and a click on Navira's own page, are let in", () => {
     expect(asked({ ...page, "sec-fetch-site": "none", "sec-fetch-user": "?1" })).toBe(true);
     expect(asked({ ...page, "sec-fetch-site": "none" })).toBe(true);
     expect(asked({ ...page, "sec-fetch-site": "same-origin", "sec-fetch-user": "?1" })).toBe(true);

@@ -229,11 +229,11 @@ describe("the live alerts", () => {
       "הייטק וחברות מוכרות (1)", "• Junior Backend Developer · One Zero · Tel Aviv", "  https://jobs.example/Junior%20Backend%20Developer", "",
       "לואו טק וחברות לא מוכרות (1)", "• QA Engineer · Shefa · חדרה", "  https://jobs.example/QA%20Engineer",
     ]);
-    expect(he.headline).toBe("פיפ: 2 משרות חדשות");
+    expect(he.headline).toBe("Navira: 2 משרות חדשות");
     expect(he.open).toBe("http://localhost:4174/jobs");
     const one = alertText([jobs[1]], "en", "http://localhost:4174/jobs");
     expect(one.subject).toBe("New job: Junior Backend Developer, One Zero");
-    expect(one.headline).toBe("Pip: a new job at a high-tech or known company");
+    expect(one.headline).toBe("Navira: a new job at a high-tech or known company");
     expect(one.open).toBe("https://jobs.example/Junior%20Backend%20Developer");
   });
 
@@ -302,19 +302,19 @@ describe("the live alerts", () => {
   });
 
   test("the computer's notice keeps the job's words out of the command, and opens only a web address", async () => {
-    const win = noticeCommand('Pip: <script>"', "line one\nline two\nline three", "https://jobs.example/1", "win32")!;
+    const win = noticeCommand('Navira: <script>"', "line one\nline two\nline three", "https://jobs.example/1", "win32")!;
     expect(win.cmd.slice(0, 2)).toEqual(["powershell.exe", "-NoProfile"]);
     expect(win.cmd.join(" ")).not.toContain("script");
-    expect(win.env).toEqual({ PIP_NOTICE_TITLE: 'Pip: <script>"', PIP_NOTICE_BODY: "line one\nline two", PIP_NOTICE_OPEN: "https://jobs.example/1" });
+    expect(win.env).toEqual({ PIP_NOTICE_TITLE: 'Navira: <script>"', PIP_NOTICE_BODY: "line one\nline two", PIP_NOTICE_OPEN: "https://jobs.example/1" });
     const script = Buffer.from(win.cmd.at(-1)!, "base64").toString("utf16le");
     expect(script).toContain("SecurityElement]::Escape");
     expect(noticeCommand("t", "b", "javascript:alert(1)", "win32")!.env.PIP_NOTICE_OPEN).toBe("");
-    const mac = noticeCommand("Pip", "a\nb", "https://jobs.example/1", "darwin")!;
-    expect(mac.cmd.slice(-2)).toEqual(["Pip", "a · b"]);
+    const mac = noticeCommand("Navira", "a\nb", "https://jobs.example/1", "darwin")!;
+    expect(mac.cmd.slice(-2)).toEqual(["Navira", "a · b"]);
     const ran: string[][] = [];
-    expect(await desktopNotice("Pip", "a", "", { platform: "linux", spawn: async (cmd) => (ran.push(cmd), 0) })).toBe(true);
-    expect(ran).toEqual([["notify-send", "Pip", "a"]]);
-    expect(await desktopNotice("Pip", "a", "", { platform: "linux", spawn: async () => { throw new Error("none"); } })).toBe(false);
+    expect(await desktopNotice("Navira", "a", "", { platform: "linux", spawn: async (cmd) => (ran.push(cmd), 0) })).toBe(true);
+    expect(ran).toEqual([["notify-send", "Navira", "a"]]);
+    expect(await desktopNotice("Navira", "a", "", { platform: "linux", spawn: async () => { throw new Error("none"); } })).toBe(false);
   });
 });
 

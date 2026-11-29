@@ -3,7 +3,7 @@
 // password itself. The name is the same name in any case, as on the site. Forgetting the password: deleting
 // user/app/account.json lets the next visit make the account again, with nothing else lost.
 // A login outlasts the server: kept in user/app/sessions.json by a hash of its id (the id itself is only in the
-// browser's cookie), with when it was last used, for SESSION_MS. So Pip starting again, as it does when it updates
+// browser's cookie), with when it was last used, for SESSION_MS. So Navira starting again, as it does when it updates
 // itself, doesn't ask for the login again. Logins belong to the account they were made for: an account made again
 // starts with none. The account also has an id and a salt (accounts.ts), and wherever its password is typed, the key
 // its computers seal what they send each other with is made from them and kept (synckey.ts).
@@ -157,13 +157,13 @@ export function createAuth(file = ACCOUNT_FILE) {
 export const sessionCookie = (id: string) => `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Strict; Path=/`;
 export const clearedCookie = `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
 
-// A page of Pip asked for by the person at the browser, not by another site: its address typed, a bookmark, or a link
-// opened from another program such as a mail app (all Sec-Fetch-Site: none), or a click on Pip's own page
+// A page of Navira asked for by the person at the browser, not by another site: its address typed, a bookmark, or a link
+// opened from another program such as a mail app (all Sec-Fetch-Site: none), or a click on Navira's own page
 // (same-origin, with the user's click: Sec-Fetch-User). The browser sets these itself and no page can fake them.
 // Another site's link, a page on another of this computer's ports (same-site: a site ignores the port), a script's
 // request, a frame, or a program that sends none of these (curl) never pass. Such a browser is let past the start
 // link's cookie (server.ts), on to the login, where the account's password is still asked for. Sean chose this on
-// 2026-11-09, so that Pip opens in Edge or Chrome as well as in the browser its shortcut opens.
+// 2026-11-09, so that Navira opens in Edge or Chrome as well as in the browser its shortcut opens.
 export function openedByHand(headers: Headers): boolean {
   if (headers.get("sec-fetch-mode") !== "navigate" || headers.get("sec-fetch-dest") !== "document") return false;
   const site = headers.get("sec-fetch-site");

@@ -1,4 +1,4 @@
-// The serious design's words for the intro screens picked on 2026-11-28 (the entry board in user/mockups/navira-redesign):
+// The words for the intro screens picked on 2026-11-28 (the entry board in user/mockups/navira-redesign):
 // t("serious.intro.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says the same.
 import type { PageText } from "../serious-text";
 

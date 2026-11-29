@@ -1,4 +1,4 @@
-// The serious design's words for asking before something is done (ui/ask.tsx, Sean 2026-11-28: the popups board,
+// The words for asking before something is done (ui/ask.tsx, Sean 2026-11-28: the popups board,
 // "לשאול לפני" option ב): t("serious.ask.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
 // the same. Each ask is its question (q), a line on what follows (note) and the action's pill (go); what it is about
 // (a name) is the caller's.

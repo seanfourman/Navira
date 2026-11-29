@@ -1,8 +1,7 @@
-// My jobs in the serious design (Sean 2026-11-27, option o2 of the boards in user/mockups/navira-redesign, "a table with
-// columns"): the three lists as three big numbers at the top, the open list as a table scanned across, its columns
-// sorting it as their heads are clicked, and its filters as a line of words over it, each opening its own choices; the
-// collections open with their colour squares and counts. Everything is the cute page's (SavedJobs in views/jobs.tsx):
-// the same lists, filters, ranking and buttons, and the same state, passed in, so switching designs keeps it all.
+// My jobs (Sean 2026-11-27, option o2 of the boards in user/mockups/navira-redesign, "a table with columns"): the three
+// lists as three big numbers at the top, the open list as a table scanned across, its columns sorting it as their heads
+// are clicked, and its filters as a line of words over it, each opening its own choices; the collections open with
+// their colour squares and counts. The lists, filters and their state are SavedJobs' (views/jobs.tsx), passed in.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { Icon } from "../kit";
@@ -12,8 +11,7 @@ import { jobId } from "../jobid";
 import { shortTitle } from "../job-title";
 import { unnamed } from "../employer";
 import { placeShown } from "../places";
-import { LOOT, type Loot, type Treasure } from "../loot";
-import { ROOMS, type Room } from "../vault";
+import { LOOT, ROOMS, type Loot, type Room, type Treasure } from "../loot";
 import { MAKERS, useFirstAi } from "./chat";
 import { openJob, sendOpen } from "./job";
 import {
@@ -27,7 +25,7 @@ type T = ReturnType<typeof useApp>["t"];
 type SortJob = { title: string; company: string; location: string; date: string; tier?: string; portal?: string; score?: number | null; auto?: number | null };
 
 // The columns a table sorts by. The found list's score and posted, and the saved list's saved and posted, are its
-// filters' own order (Filters.sort, the cute page's too); the rest are this page's, kept here for the visit as the
+// filters' own order (Filters.sort); the rest are this page's, kept here for the visit as the
 // filters are, with whether the order is turned round (up). The collections keep their own order until a column is
 // clicked.
 type Col = "score" | "company" | "area" | "posted" | "source" | "saved";
@@ -124,7 +122,7 @@ export function SavedSerious({ tab, onTab, room, onRoom, f, onChange, onClear, f
   const sort: Sort = { col, up: kept.up, by: sortBy };
   const clear = () => { colKept[list] = { by: null, up: false }; onClear(); };
 
-  // The arrow keys go from number to number, as the cute page's buttons.
+  // The arrow keys go from number to number.
   const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -242,7 +240,7 @@ function Tools({ tab, filters, f, onChange, onClear, shown, total, haul, sorted 
 }
 
 // A filter as a word: its name, what is picked in it once something is, and a chevron that turns as its choices open
-// under it, each with how many jobs it would leave where the cute page says so.
+// under it, each with how many jobs it would leave where the filter counts them.
 function Word({ filter, value, on, drop, onPick }: { filter: Filter; value: string; on: boolean; drop: Drop; onPick: (v: string) => void }) {
   const open = drop.open === filter.key;
   const picked = filter.options.find(([v]) => v === value)?.[1] ?? "";

@@ -29,7 +29,7 @@
 .wsh-kicker { margin: 0; color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
 .wsh-top .save-note { margin-inline-start: auto; }
 .wsh-close {
-  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 0;
   background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 .wsh-close:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); outline: none; }
@@ -45,8 +45,8 @@
 .wsh .wsh-back { flex: none; gap: 10px; font-size: 18px; }
 .wsh .wsh-back svg { width: 22px; height: 12px; }
 
-/* The markets: their heading on its own line, the countries chosen as large round tags with the link for remote work
-   after them, then the row to add one, its two underlined fields and the round + at its end. */
+/* The markets: their heading on its own line, the countries chosen as large square tags with the link for remote work
+   after them, then the row to add one, its two underlined fields and the square + at its end. */
 .wsh-markets { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 18px; }
 .wsh-markets :is(.section-head, .chips) { display: contents; }
 .wsh-markets .wsh-kicker { flex-basis: 100%; }
@@ -55,12 +55,12 @@
 .wsh-markets > :is(.note, .error-line) { order: 3; flex-basis: 100%; margin: 0; }
 .wsh-markets > .add-row { order: 4; flex-basis: 100%; min-width: 0; }
 .wsh .place-tag {
-  display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0; padding-inline: 20px 8px; border: 1px solid var(--ink); border-radius: 50px;
+  display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0; padding-inline: 20px 8px; border: 1px solid var(--ink); border-radius: 0;
   background: none; color: var(--ink); font: 300 24px/1 var(--s-head); animation: parts-fade 0.3s ease both;
 }
 .wsh .place-tag > .icon { width: 18px; height: 18px; color: var(--ink-2); }
 .wsh .tag-x {
-  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink);
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 0; background: var(--soft); color: var(--ink);
   cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease;
 }
 .wsh .tag-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); outline: none; }
@@ -78,7 +78,7 @@
 }
 .wsh :is(.add-row, .tier-new) input[type="text"]::placeholder { color: var(--ink-3); }
 .wsh :is(.add-row, .tier-new) input[type="text"]:is(:hover, :focus) { border-bottom-color: var(--ink); box-shadow: none; }
-/* The round +: quiet while there is nothing to add, green once there is. */
+/* The square +: quiet while there is nothing to add, green once there is. */
 .wsh .add-go {
   width: 40px; height: 40px; border: 1px solid var(--line); background: none; color: var(--ink-3);
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
@@ -92,7 +92,7 @@
 .wsh .note strong { color: var(--ink); font-weight: 500; }
 
 /* The areas' ratings as a table: a coloured bar over each rating's name heading its column, and in each area's row
-   one round mark chosen, filled in the rating's colour with a tick; an area with no rating says so by its name. A
+   one square mark chosen, a smaller square in the rating's colour inside it (a choice of one, Sean 2026-11-28); an area with no rating says so by its name. A
    row turns to ink under the pointer, as rows do across the site. */
 .wsh .tone-near { --tone: var(--s-bright); }
 .wsh .tone-ok { --tone: var(--sky-3); }
@@ -112,16 +112,17 @@
 .tier-cell { position: relative; display: inline-grid; place-items: center; width: 48px; height: 40px; cursor: pointer; }
 .tier-cell input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tier-mark {
-  display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--line); border-radius: 50%; color: #fff; pointer-events: none;
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--line); border-radius: 0; color: #fff; pointer-events: none;
   transition: border-color 0.2s ease, background-color 0.25s ease, scale 0.2s cubic-bezier(0.2, 0.8, 0.3, 1.4);
 }
-.tier-mark .icon { width: 14px; height: 14px; stroke-width: 2.4; opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.tier-mark .icon { display: none; }
+.tier-mark::after { content: ""; width: 12px; height: 12px; background: var(--tone); opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4), background-color 0.2s ease; }
 .tier-cell:hover .tier-mark { border-color: var(--ink); scale: 1.12; }
-.tier-cell input:checked + .tier-mark { border-color: var(--tone); background: var(--tone); }
-.tier-cell input:checked + .tier-mark .icon { opacity: 1; scale: 1; }
+.tier-cell input:checked + .tier-mark { border-color: var(--tone); }
+.tier-cell input:checked + .tier-mark::after { opacity: 1; scale: 1; }
 .tier-cell.tone-edge input:checked + .tier-mark { color: var(--ink); }
 .tier-cell input:focus-visible + .tier-mark { outline: 2px solid var(--primary); outline-offset: 3px; }
-.tier-unset { flex: none; padding: 3px 9px; border: 1px dashed var(--ink-3); border-radius: 50px; color: var(--ink-2); font: 400 11.5px/1.3 var(--s-mono); white-space: nowrap; animation: parts-fade 0.25s ease both; }
+.tier-unset { flex: none; padding: 3px 9px; border: 1px dashed var(--ink-3); border-radius: 0; color: var(--ink-2); font: 400 11.5px/1.3 var(--s-mono); white-space: nowrap; animation: parts-fade 0.25s ease both; }
 .wsh .area-x { flex: none; width: 26px; height: 26px; color: var(--ink-2); }
 .wsh .area-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); outline: none; }
 .wsh .area-x .icon { width: 13px; height: 13px; }
@@ -130,10 +131,12 @@
 .tier-row:not(.tier-head, .tier-new):hover .tier-cell:hover .tier-mark { border-color: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .tier-cell input:checked + .tier-mark { border-color: var(--tone); }
 .tier-row:not(.tier-head, .tier-new):hover .tone-far input:checked + .tier-mark { border-color: var(--bg); }
+.tier-row:not(.tier-head, .tier-new):hover .tone-far input:checked + .tier-mark::after { background: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .tier-unset { border-color: rgb(251 247 240 / 50%); color: rgb(251 247 240 / 75%); }
-.tier-row:not(.tier-head, .tier-new):hover .area-x { color: rgb(251 247 240 / 75%); }
+/* The remove cross white on the ink row, not grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
+.tier-row:not(.tier-head, .tier-new):hover .area-x { color: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .area-x:is(:hover, :focus-visible) { background: var(--bg); color: var(--ink); }
-/* The row to add one: the round + first, its name underlined, and the rating it will have. */
+/* The row to add one: the square + first, its name underlined, and the rating it will have. */
 .tier-new { min-height: 60px; border-bottom: 0; }
 .tier-new > .tier-name { gap: 12px; padding-inline-end: 24px; }
 .tier-new input[type="text"] { flex: 1; height: 38px; font-size: 15px; }
@@ -154,82 +157,78 @@
 /* ---------- 2. The dropdown list (select.tsx Select, his pick "דיו, ממשיך את התיבה") ----------
    The box: an underlined field, its words at its edge; open, it turns to ink, reaching a little past its sides
    (--reach, which select.tsx takes for the list too), and the list hangs from it as one block of ink, unrolling down
-   from its edge (up, when it opens above the box) and rolling back as it closes. An area's rating is a pill whose
-   bottom corners square off as it opens. In the list the choice in use is bright green with its tick, and the option
+   from its edge (up, when it opens above the box) and rolling back as it closes. An area's rating is a box like the
+   others, square as it opens. In the list the choice in use is bright green with its tick, and the option
    the pointer or the keys are on lightens a little with a short green bar at its start. The introduction keeps its
    own lists (welcome). */
-:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *) {
+:root[data-look="serious"] .select:not(.circle) {
   --reach: 10px;
   min-height: 42px; padding: 0; gap: 8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
   color: var(--ink); font: 400 16px/1 var(--s-sans);
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *):hover { border-bottom-color: var(--ink); }
-:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *):focus-visible { border-bottom-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 4px; }
-:root[data-look="serious"] .select:not(.circle, .tier):not(.welcome *).open {
+:root[data-look="serious"] .select:not(.circle):hover { border-bottom-color: var(--ink); }
+:root[data-look="serious"] .select:not(.circle):focus-visible { border-bottom-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 4px; }
+:root[data-look="serious"] .select:not(.circle).open {
   border-bottom-color: var(--ink); background: var(--ink); color: var(--bg); outline: none;
   box-shadow: calc(-1 * var(--reach)) 0 0 var(--ink), var(--reach) 0 0 var(--ink);
 }
-:root[data-look="serious"] .select:not(.welcome *) .select-blank { color: var(--ink-3); transition: color 0.2s ease; }
-:root[data-look="serious"] .select.open:not(.welcome *) .select-blank { color: rgb(251 247 240 / 60%); }
-:root[data-look="serious"] .select:not(.circle):not(.welcome *) > .icon { width: 16px; height: 16px; color: var(--ink-2); opacity: 1; transition: rotate 0.3s ease, color 0.2s ease; }
-:root[data-look="serious"] .select:not(.circle).open:not(.welcome *) > .icon { color: var(--bg); }
-:root[data-look="serious"] .select.tier:not(.welcome *) {
-  width: auto; min-width: 140px; min-height: 32px; padding: 0; padding-inline: 12px 10px; gap: 8px; border: 1px solid var(--line); border-radius: 16px;
-  background: var(--paper); box-shadow: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-radius 0.2s ease;
-}
-:root[data-look="serious"] .select.tier:not(.welcome *):hover { border-color: var(--ink); }
-:root[data-look="serious"] .select.tier:not(.welcome *):focus-visible { border-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 3px; }
-:root[data-look="serious"] .select.tier.open:not(.welcome *) { border-color: var(--ink); border-radius: 16px 16px 0 0; background: var(--ink); color: var(--bg); box-shadow: none; outline: none; }
-:root[data-look="serious"] .select.tier.open[data-side="up"]:not(.welcome *) { border-radius: 0 0 16px 16px; }
-:root[data-look="serious"] .select.tier:not(.welcome *) > .icon-down { margin-inline-start: auto; width: 14px; height: 14px; color: var(--ink-3); }
-/* The ratings' dots: green, blue, amber, an ink ring for not relevant, a dashed one for none; light on the ink. */
+:root[data-look="serious"] .select .select-blank { color: var(--ink-3); transition: color 0.2s ease; }
+:root[data-look="serious"] .select.open .select-blank { color: rgb(251 247 240 / 60%); }
+:root[data-look="serious"] .select:not(.circle) > .icon { width: 16px; height: 16px; color: var(--ink-2); opacity: 1; transition: rotate 0.3s ease, color 0.2s ease; }
+:root[data-look="serious"] .select:not(.circle).open > .icon { color: var(--bg); }
+/* The ratings' marks, small squares: green, blue, amber, an ink outline for not relevant, a dashed one for none; light
+   on the ink. */
 :root[data-look="serious"] .dot-near { --dot: var(--s-bright); }
 :root[data-look="serious"] .dot-ok { --dot: var(--sky-3); }
 :root[data-look="serious"] .dot-edge { --dot: var(--sky-4); }
 :root[data-look="serious"] .dot-far { --dot: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 :root[data-look="serious"] .dot-unset { box-shadow: none; border: 1.5px dashed var(--ink-3); }
 :root[data-look="serious"] :is(.select.open, .select-panel) .dot-far { box-shadow: inset 0 0 0 1.5px var(--bg); }
-:root[data-look="serious"] :is(.select.open, .select-panel) .dot-unset { border-color: rgb(251 247 240 / 60%); }
-:root[data-look="serious"] .select-panel:not(.welcome *) {
+/* No rating: its dashed outline white on the ink too, not grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"),
+   the outlines turning with the box. */
+:root[data-look="serious"] .select-dot { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+:root[data-look="serious"] :is(.select.open, .select-panel) .dot-unset { border-color: var(--bg); }
+:root[data-look="serious"] .select-panel {
   padding: 2px 0 8px; border: 0; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none;
   opacity: 1; scale: none; translate: none; clip-path: inset(0 0 100% 0);
   transition: clip-path 0.18s cubic-bezier(0.4, 0, 1, 1), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
 }
-:root[data-look="serious"] .select-panel[data-side="up"]:not(.welcome *) { padding: 8px 0 2px; clip-path: inset(100% 0 0 0); }
-:root[data-look="serious"] .select-panel:popover-open:not(.welcome *) { clip-path: inset(0 0 0 0); transition-duration: 0.3s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+:root[data-look="serious"] .select-panel[data-side="up"] { padding: 8px 0 2px; clip-path: inset(100% 0 0 0); }
+:root[data-look="serious"] .select-panel:popover-open { clip-path: inset(0 0 0 0); transition-duration: 0.3s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
 @starting-style {
-  :root[data-look="serious"] .select-panel:popover-open:not(.welcome *) { clip-path: inset(0 0 100% 0); }
-  :root[data-look="serious"] .select-panel[data-side="up"]:popover-open:not(.welcome *) { clip-path: inset(100% 0 0 0); }
+  :root[data-look="serious"] .select-panel:popover-open { clip-path: inset(0 0 100% 0); }
+  :root[data-look="serious"] .select-panel[data-side="up"]:popover-open { clip-path: inset(100% 0 0 0); }
 }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-find {
+:root[data-look="serious"] .select-panel .select-find {
   height: 44px; margin: 0 18px 4px; padding: 0; gap: 10px; border-bottom: 1px solid rgb(251 247 240 / 30%); border-radius: 0; background: none;
 }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-find input[type="text"] { height: 100%; min-height: 0; color: var(--bg); font: 400 15px/1 var(--s-sans); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-find input::placeholder { color: rgb(251 247 240 / 55%); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-find .icon { width: 17px; height: 17px; color: rgb(251 247 240 / 55%); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option {
+:root[data-look="serious"] .select-panel .select-find input[type="text"] { height: 100%; min-height: 0; color: var(--bg); font: 400 15px/1 var(--s-sans); }
+:root[data-look="serious"] .select-panel .select-find input::placeholder { color: rgb(251 247 240 / 55%); }
+/* Its icons white on the ink, never grey (Sean 2026-11-28: "אל תעשה את האייקונים אפורים כאלה כשזה הופך לשחור תעשה
+   אותם לבנים"); the choice in use keeps its green. */
+:root[data-look="serious"] .select-panel .select-find .icon { width: 17px; height: 17px; color: var(--bg); }
+:root[data-look="serious"] .select-panel .select-option {
   position: relative; min-height: 44px; padding: 10px 18px; gap: 12px; border-radius: 0; border-top: 1px solid rgb(251 247 240 / 14%);
   font: 400 15px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option:first-child { border-top: 0; }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option.active { background: rgb(251 247 240 / 9%); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option::before {
+:root[data-look="serious"] .select-panel .select-option:first-child { border-top: 0; }
+:root[data-look="serious"] .select-panel .select-option.active { background: rgb(251 247 240 / 9%); }
+:root[data-look="serious"] .select-panel .select-option::before {
   content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 2px; background: var(--s-bright);
   transform: scaleY(0); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option.active::before { transform: scaleY(1); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option[aria-selected="true"] { color: var(--s-bright); font-weight: 400; }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option .icon { width: 18px; height: 18px; color: rgb(251 247 240 / 72%); transition: color 0.2s ease; }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-option[aria-selected="true"] .icon { color: var(--s-bright); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-note { margin-top: 4px; color: rgb(251 247 240 / 62%); font-size: 13px; line-height: 1.45; }
-:root[data-look="serious"] .select-panel:not(.welcome *) .select-empty { padding: 12px 18px; color: rgb(251 247 240 / 62%); font: 400 14px/1.4 var(--s-sans); text-align: start; }
+:root[data-look="serious"] .select-panel .select-option.active::before { transform: scaleY(1); }
+:root[data-look="serious"] .select-panel .select-option[aria-selected="true"] { color: var(--s-bright); font-weight: 400; }
+:root[data-look="serious"] .select-panel .select-option .icon { width: 18px; height: 18px; color: var(--bg); transition: color 0.2s ease; }
+:root[data-look="serious"] .select-panel .select-option[aria-selected="true"] .icon { color: var(--s-bright); }
+:root[data-look="serious"] .select-panel .select-note { margin-top: 4px; color: rgb(251 247 240 / 62%); font-size: 13px; line-height: 1.45; }
+:root[data-look="serious"] .select-panel .select-empty { padding: 12px 18px; color: rgb(251 247 240 / 62%); font: 400 14px/1.4 var(--s-sans); text-align: start; }
 /* Its bar: light on the ink, and no ruler. */
-:root[data-look="serious"] .select-panel:not(.welcome *) .thin-bar::before { inset: 0 5px; background: rgb(251 247 240 / 45%); }
-:root[data-look="serious"] .select-panel:not(.welcome *) .thin-bar:is(:hover, .dragging)::before { inset: 0 4px; background: rgb(251 247 240 / 70%); }
+:root[data-look="serious"] .select-panel .thin-bar::before { inset: 0 5px; background: rgb(251 247 240 / 45%); }
+:root[data-look="serious"] .select-panel .thin-bar:is(:hover, .dragging)::before { inset: 0 4px; background: rgb(251 247 240 / 70%); }
 
-/* ---------- 3. The labels over round buttons (kit.tsx ActLabel, his pick "פתק דיו") ----------
+/* ---------- 3. The labels over the square buttons (kit.tsx ActLabel, his pick "פתק דיו") ----------
    A small square label of ink in the mono letters, with a point down to the button, rising a moment after the
    pointer or the keys come. Over a row that has turned to ink it turns to paper with a thin ink line round it, and
    the apply button's is green. The point is a square turned on its corner, the label's own colour, its two outer
@@ -249,8 +248,8 @@
    A hairline down the area with a short tick where each of its parts starts (the saved jobs' groups, a conversation's
    own messages), the thumb a slim ink bar on it that thickens under the pointer and while held. Under the pointer the
    ticks get their names; while the thumb is held an ink label by it says which part one is in, and which of how many.
-   The words go toward the page, never out past its edge. A small list keeps only the thumb. The cute design keeps its
-   round bars, so the ruler's parts show in Navira alone. */
+   The words go toward the page, never out past its edge. A small list keeps only the thumb. The ruler's parts are
+   hidden but where the rules below show them. */
 .float-tick, .float-say, .thin-ruler, .thin-say { display: none; }
 :root[data-look="serious"] .float-bar { width: 16px; }
 :root[data-look="serious"] .float-bar::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
@@ -297,14 +296,14 @@
    paper: a red line sits between two thin red rules that draw themselves in from its start, what it is about between
    short uprights at its start (data-kind); whether things are saved stands between two short uprights, green with a
    tick, red with a cross when it failed (SaveNote, and the pages' own notes of it). */
-:root[data-look="serious"] .error-line:not(.welcome *) {
+:root[data-look="serious"] .error-line {
   position: relative; display: flex; align-items: baseline; gap: 14px; padding: 12px 0; color: var(--bad); font: 400 14.5px/1.5 var(--s-sans);
   background: linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right top / 100% 1px no-repeat, linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right bottom / 100% 1px no-repeat;
   animation: parts-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both, parts-rules 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-:root[data-look="serious"] .error-line:dir(ltr):not(.welcome *) { background-position: left top, left bottom; }
+:root[data-look="serious"] .error-line:dir(ltr) { background-position: left top, left bottom; }
 @keyframes parts-rules { from { background-size: 0 1px, 0 1px; } }
-:root[data-look="serious"] .error-line[data-kind]:not(.welcome *)::before {
+:root[data-look="serious"] .error-line[data-kind]::before {
   content: attr(data-kind); flex: none; padding: 0 10px; border-inline: 1px solid currentColor; font: 400 11.5px/1.4 var(--s-mono); letter-spacing: 0.08em;
 }
 :root[data-look="serious"] .save-note {
@@ -319,9 +318,7 @@
 :root[data-look="serious"] .sset-save::before { display: none; }
 /* The corner notice: its frame as it was approved, an arrow at the end of its words where it leads somewhere, and
    nothing moving under the pointer (Sean 2026-11-28: no lift, no nudge). */
-.peek-arrow { display: none; }
-:root[data-look="serious"] .peek-say { display: flex; align-items: center; gap: 12px; transition: none; }
-:root[data-look="serious"] .peek[href]:hover .peek-say { translate: none; }
+:root[data-look="serious"] .peek-say { display: flex; align-items: center; gap: 12px; }
 :root[data-look="serious"] .peek-arrow { display: block; flex: none; width: 18px; height: 12px; margin-inline-start: auto; overflow: visible; }
 :root[data-look="serious"][dir="rtl"] .peek-arrow { scale: -1 1; }
 .peek-arrow path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -329,6 +326,6 @@
 @media (prefers-reduced-motion: reduce) {
   .wsh, .wsh.closing, .wsh::backdrop, .wsh.closing::backdrop, .wsh-head h2, .wsh-sec, .wsh .place-tag, .tier-unset, .save-note, .save-mark path { animation: none; }
   :root[data-look="serious"] .error-line { animation: none; }
-  :root[data-look="serious"] .select-panel:not(.welcome *) { transition: overlay 0s allow-discrete, display 0s allow-discrete; }
-  .tier-row, .tier-mark, .tier-mark .icon, :root[data-look="serious"] :is(.float-thumb, .float-tick, .thin-tick, .float-tick b, .thin-tick b, .float-say, .thin-say, .thin-bar::before, .select-option::before) { transition: none; }
+  :root[data-look="serious"] .select-panel { transition: overlay 0s allow-discrete, display 0s allow-discrete; }
+  .tier-row, .tier-mark, .tier-mark::after, :root[data-look="serious"] :is(.float-thumb, .float-tick, .thin-tick, .float-tick b, .thin-tick b, .float-say, .thin-say, .thin-bar::before, .select-option::before) { transition: none; }
 }

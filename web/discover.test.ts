@@ -9,7 +9,7 @@ const today = "2026-11-08";
 const temp = () => mkdtempSync(path.join(os.tmpdir(), "discover-"));
 
 describe("the list that grows by itself", () => {
-  test("a job's link names its board, on each platform Pip reads", () => {
+  test("a job's link names its board, on each platform Navira reads", () => {
     expect(boardOf("https://www.comeet.com/jobs/morphisec/65.00C/junior-backendfull-stack-engineer/A5.B24")).toEqual({ comeet: "morphisec/65.00C" });
     expect(boardOf("https://job-boards.greenhouse.io/asteralabs/jobs/4640055005")).toEqual({ greenhouse: "asteralabs" });
     expect(boardOf("https://boards.greenhouse.io/acme/jobs/1")).toEqual({ greenhouse: "acme" });

@@ -27,14 +27,14 @@ const WORDS = {
   he: {
     caption: (m: { role: string; company: string; url: string }) => `קורות חיים חדשים\n\nתפקיד: ${m.role}\nחברה: ${m.company}\nמשרה: ${m.url}\n\nהקובץ בשם שאפשר להגיש כמו שהוא.`,
     run: (text: string) => `סיכום הריצה היומית: ${text}\n\nהפרטים המלאים בשיחות, באתר המקומי.`,
-    test: "זו הודעת בדיקה מפיפ. אם היא הגיעה, קורות החיים יגיעו לכאן.",
-    alertTest: "זו התראת בדיקה מפיפ. אם היא הגיעה, ההתראות על משרות חדשות יגיעו לכאן.",
+    test: "זו הודעת בדיקה מ-Navira. אם היא הגיעה, קורות החיים יגיעו לכאן.",
+    alertTest: "זו התראת בדיקה מ-Navira. אם היא הגיעה, ההתראות על משרות חדשות יגיעו לכאן.",
   },
   en: {
     caption: (m: { role: string; company: string; url: string }) => `A new CV\n\nRole: ${m.role}\nCompany: ${m.company}\nJob: ${m.url}\n\nThe file is named to send as it is.`,
     run: (text: string) => `The daily run's summary: ${text}\n\nThe full details are in the conversations on the local site.`,
-    test: "This is a test message from Pip. If it reached you, the CVs will come here.",
-    alertTest: "This is a test alert from Pip. If it reached you, the alerts about new jobs will come here.",
+    test: "This is a test message from Navira. If it reached you, the CVs will come here.",
+    alertTest: "This is a test alert from Navira. If it reached you, the alerts about new jobs will come here.",
   },
 };
 export const tgWords = (lang: Lang) => WORDS[lang];

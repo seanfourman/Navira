@@ -1,4 +1,4 @@
-// How a page of the serious design comes in (Sean 2026-11-27: "להראות את הכל חוץ מהטקסטים עצמם ושתהיה אנימציית
+// How a page comes in (Sean 2026-11-27: "להראות את הכל חוץ מהטקסטים עצמם ושתהיה אנימציית
 // כניסה להכל כאילו יצירה של הקווים של הריבועים והכל"): first its frame builds itself, the words still unseen, then
 // the words come. Each block of the page is drawn in from the side the page reads from, one after another, so its
 // rules and frames seem to draw themselves across; a list's rows each draw in after the one before; the flat colour

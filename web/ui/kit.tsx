@@ -6,7 +6,7 @@ import {
   Bell, Sparkles, Square, SquarePen, Sun, Trash2, TriangleAlert, Upload, User, UserPlus, X, Zap,
   type LucideIcon,
 } from "lucide-react";
-import { translate, translateFor, type Lang } from "./i18n";
+import { translate, type Lang } from "./i18n";
 
 export type ApiError = Error & { code?: string; params?: Record<string, string | number>; status?: number };
 
@@ -18,14 +18,14 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
     });
   } catch (err) {
     // Nothing answered: the program isn't running (app.tsx's Offline).
-    if ((err as Error).name !== "AbortError") dispatchEvent(new Event("pip-offline"));
+    if ((err as Error).name !== "AbortError") dispatchEvent(new Event("navira-offline"));
     throw err;
   }
   const data = await res.json().catch(() => ({}));
   // The server restarted or the session ended, so the login comes back.
-  if (res.status === 401 && data.error === "login_required" && path !== "me") dispatchEvent(new Event("pip-login-required"));
-  // From a phone, the site answered for the computer: it is off, or Pip isn't running on it (site/server.ts).
-  if (data.error === "pc_offline" || data.error === "pc_no_answer") dispatchEvent(new Event("pip-offline"));
+  if (res.status === 401 && data.error === "login_required" && path !== "me") dispatchEvent(new Event("navira-login-required"));
+  // From a phone, the site answered for the computer: it is off, or Navira isn't running on it (site/server.ts).
+  if (data.error === "pc_offline" || data.error === "pc_no_answer") dispatchEvent(new Event("navira-offline"));
   if (!res.ok) {
     const err: ApiError = new Error(data.error || String(res.status));
     err.code = String(data.error ?? "").replaceAll(" ", "_");
@@ -38,11 +38,9 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
 
 // Words a server error in the reader's language. An unknown code shows as it came.
 export function errorText(err: ApiError, lang: Lang) {
-  // In the serious design, its own words (translateFor, i18n.ts), as t() gives everywhere else.
-  const serious = document.documentElement.dataset.look === "serious";
-  const known = err.code && translateFor(serious ? "serious" : "cute", lang, `errors.${err.code}`, err.params);
+  const known = err.code && translate(lang, `errors.${err.code}`, err.params);
   if (known && known !== `errors.${err.code}`) return known;
-  return err.status && !err.code ? translateFor(serious ? "serious" : "cute", lang, "errors.generic", { status: err.status }) : err.message;
+  return err.status && !err.code ? translate(lang, "errors.generic", { status: err.status }) : err.message;
 }
 
 export const safeUrl = (u: unknown) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
@@ -50,16 +48,10 @@ export const safeUrl = (u: unknown) => (typeof u === "string" && /^https?:\/\//i
 // The app's pages are addresses of their own (/jobs, /chat/<id>) in its one page, which shows the one the address
 // names (app.tsx). Going to one in the page, as its links do: a new step in the browser's history, or in place of
 // this one; App hears of it (ROUTED) as it does of Back and Forward.
-export const ROUTED = "pip-routed";
+export const ROUTED = "navira-routed";
 export function goTo(path: string, replace = false) {
   history[replace ? "replaceState" : "pushState"](null, "", path);
   dispatchEvent(new Event(ROUTED));
-}
-
-// Values side by side on one line, a company, a place and a date, kept apart by a space wider than a word's and
-// nothing drawn in it: a mark between them reads as clutter.
-export function Spaced({ parts }: { parts: React.ReactNode[] }) {
-  return <>{parts.map((p, i) => <React.Fragment key={i}>{i > 0 && <span className="spaced-gap" aria-hidden="true" />}{p}</React.Fragment>)}</>;
 }
 
 export function External({ url, className = "btn", children }: { url: string; className?: string; children: React.ReactNode }) {
@@ -74,30 +66,15 @@ export function desktopSystem(): "windows" | "mac" | "" {
   const platform = String((navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || "").toLowerCase();
   return platform.startsWith("win") ? "windows" : platform.startsWith("mac") ? "mac" : "";
 }
-// The command that installs Pip on a Mac from the site this page is on (install.sh there), to paste into Terminal.
+// The command that installs Navira on a Mac from the site this page is on (install.sh there), to paste into Terminal.
 export const macCommand = () => `curl -fsSL ${location.origin}/install.sh | bash`;
 // Whether the browser let it onto the clipboard.
 export const copyText = (text: string) => navigator.clipboard.writeText(text).then(() => true, () => false);
 
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "" | "primary" | "cta" | "danger" | "ghost" };
-export const Btn = ({ kind = "", className = "", type = "button", ...rest }: BtnProps) => <button type={type} className={`btn ${kind} ${className}`} {...rest} />;
+export const Btn = ({ className = "", type = "button", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type={type} className={`btn ${className}`} {...rest} />;
 
 export const Card = ({ className = "", ...rest }: React.HTMLAttributes<HTMLElement>) => <section className={`card ${className}`} {...rest} />;
 export const Spinner = () => <span className="spinner" aria-hidden="true" />;
-
-export function Page({ title, sub, actions, wide, children }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; wide?: boolean; children?: React.ReactNode }) {
-  return (
-    <div className={`page ${wide ? "wide" : ""}`}>
-      <header className="page-head">
-        <div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div>
-        {actions && <div className="row">{actions}</div>}
-      </header>
-      {children}
-    </div>
-  );
-}
-
-export const Badge = ({ tone = "", children }: { tone?: string; children: React.ReactNode }) => <span className={`badge ${tone}`}>{children}</span>;
 
 export function Field({ label, hint, children }: { label: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode }) {
   return <label className="field"><span className="field-label">{label}</span>{children}{hint && <small className="note">{hint}</small>}</label>;
@@ -325,107 +302,6 @@ export const Icon = ({ name, filled = false }: { name: string; filled?: boolean 
 // change it. The button needs position: relative, an aria-label of its own, and a place in the .act-label hover rule.
 export const ActLabel = ({ children, dir }: { children: React.ReactNode; dir?: string }) => <span className="act-label" dir={dir} aria-hidden="true">{children}</span>;
 
-// The AI's colours, as the sparkles have them on the jobs page (.ai-sky in styles.css): the forest rainbow in clouds
-// drifting over the sky's blue, behind whatever stands for the AI, a button or a round mark, and in its shape. orb is
-// for a small round one, with five small clouds about its middle.
-// In a button, the colours move faster while the pointer is on it or the keyboard is, where they once grew brighter
-// (Sean 2026-11-17: "אל תעשה שזה יהיה יותר SATURATED תעשה שהוא יהיה מהיר יותר בפנים"). The speed changes from where
-// each cloud is, as the animations' own rate changes, never their place; with reduced motion nothing moves at all.
-const SKY_QUICK = 2.6;
-export function AiSky({ orb = false }: { orb?: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const sky = ref.current;
-    const host = sky?.parentElement?.closest<HTMLElement>("button, a, [role='button']");
-    if (!sky || !host) return;
-    // The rate set once, each cloud going on from where it is. It was eased in over a third of a second by setting it
-    // on every frame, and while that went on, newer Chromes (Brave 157) held back every other change the hover made on
-    // the same button, its transitions starting only once the easing ended (Sean 2026-11-17: "its still insanely
-    // delayed"; measured: 360 ms, against none without it).
-    const set = (rate: number) => { for (const a of sky.getAnimations({ subtree: true })) a.updatePlaybackRate(rate); };
-    const quick = () => { if (!host.matches(":disabled")) set(SKY_QUICK); };
-    const calm = () => set(1);
-    const focus = () => { if (host.matches(":focus-visible")) quick(); };
-    host.addEventListener("pointerenter", quick);
-    host.addEventListener("pointerleave", calm);
-    host.addEventListener("focusin", focus);
-    host.addEventListener("focusout", calm);
-    return () => {
-      host.removeEventListener("pointerenter", quick);
-      host.removeEventListener("pointerleave", calm);
-      host.removeEventListener("focusin", focus);
-      host.removeEventListener("focusout", calm);
-    };
-  }, []);
-  return (
-    <span ref={ref} className={`ai-sky ${orb ? "orb" : ""}`} aria-hidden="true">
-      {Array.from({ length: orb ? 5 : 7 }, (_, i) => <i key={i} />)}
-    </span>
-  );
-}
-
-// A new conversation: the sidebar's call to act, in the place of its main button (Sean 2026-11-17: "הכפתור של השיחה
-// חדשה מכוער רצח הוא צריך להיות יותר מיוחד"; "אולי זז בסיבובים כזה עם גלים סוג של ואז כששמים את העכבר זה מתפרש על כל
-// הכפתור"; and that its colours should move as the AI's do behind the microphone, not in a straight sweep; first at the
-// conversation list's top, then moved here, 2026-11-18: "שם את הכפתור הזה שעשינו ב SIDEBAR הימני"). Its ground is the
-// AI's own (AiSky). Over it lies a pill of the page's own colour a little in from the rim, its edge rippling in waves
-// that run round it (HOLE_WAVES, a SMIL animation of its outline), so at rest the clouds show as a wavy ring. Hovered,
-// the pill shrinks away, its waves still running, until the clouds fill the button and the words are white; off it,
-// the pill comes back (styles.css .new-chat). Its words never wrap. Where the sidebar keeps only its icons it is a
-// round plus on the clouds alone.
-// The waves are few, long and soft, and the outline a smooth curve through its points: ten short waves drawn as
-// straight segments looked sharp, all bends and corners (Sean 2026-11-18: "לא רציתי שזה יהיה כזה חד ויראה ככה בכאלה
-// פניות חדות").
-const HOLE_INSET = 8;
-const HOLE_AMP = 2.5;
-const HOLE_WAVE = 105;
-const HOLE_POINTS = 48;
-const HOLE_STEPS = 12;
-// The hole's outline at one phase of its waves: a pill HOLE_INSET in from the 200 by 60 field's rim, each point pushed
-// out along the edge's normal by a wave of the distance round it, a whole number of waves so they meet where they
-// began, joined by a closed Catmull-Rom curve (as cubic Béziers). The same commands at every phase, so one outline can
-// move into the next.
-function holeOutline(phase: number) {
-  const W = 200, H = 60, r = H / 2 - HOLE_INSET, x0 = HOLE_INSET + r, x1 = W - HOLE_INSET - r, cy = H / 2;
-  const straight = x1 - x0, arc = Math.PI * r, round = 2 * (straight + arc);
-  const k = (2 * Math.PI * Math.max(1, Math.round(round / HOLE_WAVE))) / round;
-  const p: [number, number][] = [];
-  for (let i = 0; i < HOLE_POINTS; i++) {
-    const s = (i / HOLE_POINTS) * round;
-    let x: number, y: number, nx: number, ny: number;
-    if (s < straight) { x = x0 + s; y = HOLE_INSET; nx = 0; ny = -1; }
-    else if (s < straight + arc) { const a = -Math.PI / 2 + (s - straight) / r; x = x1 + r * Math.cos(a); y = cy + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
-    else if (s < 2 * straight + arc) { x = x1 - (s - straight - arc); y = H - HOLE_INSET; nx = 0; ny = 1; }
-    else { const a = Math.PI / 2 + (s - 2 * straight - arc) / r; x = x0 + r * Math.cos(a); y = cy + r * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
-    const d = HOLE_AMP * Math.sin(k * s - phase);
-    p.push([x + nx * d, y + ny * d]);
-  }
-  const at = (i: number) => p[(i + HOLE_POINTS) % HOLE_POINTS];
-  const f = (n: number) => n.toFixed(2);
-  let path = `M${f(p[0][0])} ${f(p[0][1])}`;
-  for (let i = 0; i < HOLE_POINTS; i++) {
-    const [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    path += ` C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`;
-  }
-  return `${path} Z`;
-}
-// The outlines the waves run through, back to the first, for the animation's values.
-const HOLE_WAVES = Array.from({ length: HOLE_STEPS + 1 }, (_, i) => holeOutline((i / HOLE_STEPS) * 2 * Math.PI)).join(";");
-export function AiNewChat({ label }: { label: string }) {
-  return (
-    <a className="new-chat" href="/chat/new">
-      <AiSky />
-      <svg className="new-chat-hole" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d={holeOutline(0)}>
-          <animate attributeName="d" dur="5s" repeatCount="indefinite" values={HOLE_WAVES} />
-        </path>
-      </svg>
-      <Icon name="plus" />
-      <span className="new-chat-words">{label}</span>
-    </a>
-  );
-}
-
 // Hebrew words with English names among them: each name kept whole in its own direction, so "C++" at a line's start
 // doesn't show as "++C", nor ".NET" as "NET.", and a Hebrew line that starts with a name still runs right to left.
 // English words in a row are one name, so "Full Stack" doesn't show as "Stack Full".
@@ -444,11 +320,11 @@ export function Words({ text }: { text: string }) {
   return <>{text.split(NAME).map((part, i) => (i % 2 ? <bdi key={i}>{part}</bdi> : part))}</>;
 }
 
-// The roll of a round box's go button (the jobs search, the chat's box) in or out of its end; matches .seek-go's
+// The roll of the chat box's go button in or out of its end; matches .seek-go's
 // transition in styles.css.
-export const GO_ROLL_MS = 450;
+const GO_ROLL_MS = 450;
 
-// The go button's place at the end of a round box (.seek-go-slot): open at once when there is something to go
+// The go button's place at the end of the box (.seek-go-slot): open at once when there is something to go
 // with (on), so the words typed keep still; once there is nothing, kept open while the button rolls back out,
 // then closed, which an empty box shows nothing of. Worked out as on changes, so the place never closes for a
 // frame in between. The buttons beside it (slide, inside row) slide over by its width, 44 pixels and a gap, as it
@@ -571,7 +447,7 @@ const BAR_GAP = 10;
 // round bar with nothing behind it and no arrows, showing while the area scrolls or the pointer is in it and
 // fading a moment after, and draggable. It stands in the area's frame, so only its length and place are worked
 // out here, from how far down the area is.
-// In Navira it is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the area with a tick at each
+// It is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the area with a tick at each
 // mark (marks, a selector for the elements in the area that start its parts, as a conversation's own messages), named
 // under the pointer, and while the bar is held an ink label by it with the mark one is at (useScrollMarks). The ruler
 // stands where the bar does, however its frame places it, and the words go toward the area's middle. ruler false

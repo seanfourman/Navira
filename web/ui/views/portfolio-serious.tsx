@@ -1,11 +1,11 @@
-// The portfolio in the serious design (Sean 2026-11-28, the remaining pages board in user/mockups/navira-redesign,
+// The portfolio (Sean 2026-11-28, the remaining pages board in user/mockups/navira-redesign,
 // portfolio option ה, "כמו האתר עצמו"): the page looks like the portfolio site it builds, so what an employer will see
 // shows at once. An ink band with the owner's name large, marked by hand in green, and their line under it, the tools
 // along its foot: adding a project, the site, and updating it all with the AI. Under it a mosaic of the projects'
 // pictures with their names written on them, the Featured ones large and the rest small; each project's buttons rise
 // over its picture under the pointer or the keyboard, and what was written about it stands under it. The projects left
 // out are one quiet line that unrolls why. No portfolio yet, one being built, and what failed are said in the band.
-// Everything is the cute page's (Portfolio in views/portfolio.tsx): the same reading, buttons and conversations.
+// What it reads and does is in views/portfolio.tsx: the reading, the buttons' requests and their conversations.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { FlowerLoader } from "../flower-loader";

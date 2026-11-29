@@ -3,7 +3,7 @@
 // the window's edge, and no page shifts sideways as a bar comes or goes. It shows whenever the page is long enough to
 // scroll, clear of the page's top and bottom edges; it can be dragged, and a press above or below the thumb moves a
 // page. The browser's own is hidden (styles.css, main), and the page still scrolls by the wheel, the touchpad and the keys.
-// In Navira it is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the page with a tick at the
+// It is a ruler (Sean's pick of 2026-11-28, "סרגל עם סימנים"): a hairline down the page with a tick at the
 // start of each of its parts (marks: by default whatever the page marks with data-scroll-mark, as the saved jobs'
 // groups), the ticks named under the pointer, and while the thumb is held an ink label by it with the part one is in
 // (useScrollMarks in kit.tsx). A page with no parts shows the hairline and the thumb.

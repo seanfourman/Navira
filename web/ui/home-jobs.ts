@@ -37,8 +37,8 @@ const LEFT_OUT = new Set(["skipped", "expired", "filtered"]);
 const DAY_MS = 86_400_000;
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-// The jobs to show, and how many in all fit the choice. A job's date is the day it was published, else the day Pip
-// first saw it, a day with no hour, so the last 24 hours reach back into yesterday: a job is kept from the day that
+// The jobs to show, and how many in all fit the choice. A job's date is the day it was published, else the day it was
+// first found, a day with no hour, so the last 24 hours reach back into yesterday: a job is kept from the day that
 // many days before today on. Kept: those with a firm score (score, the AI's or the automatic one from the posting),
 // not in an area out of reach, not left out by a check (veto), not skipped, closed or above the level, and not
 // already applied to. Ties go to the newer job, or, by date, to the better one.

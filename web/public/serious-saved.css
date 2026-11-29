@@ -1,4 +1,4 @@
-/* The serious design's saved page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
+/* Navira's saved page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
    serious.css; its rules are this page's own. */
 
 /* ---------- my jobs (views/saved-serious.tsx; option o2 of the boards, "a table with columns") ---------- */
@@ -36,7 +36,7 @@
 .sv-find input::placeholder { color: var(--ink-3); opacity: 1; }
 .sv-find input::-webkit-search-cancel-button { display: none; }
 /* The words' little cross: it grows in once there are words, and shrinks away once they are gone. */
-.sv-x { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
+.sv-x { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
   transition: opacity 0.18s ease, scale 0.2s ease, visibility 0s linear 0.2s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .sv-x.on { opacity: 1; scale: 1; visibility: visible; transition: opacity 0.2s ease, scale 0.3s var(--sv-ease), visibility 0s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .sv-x:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -104,7 +104,7 @@
 .sv-clear.on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity 0.25s ease, translate 0.3s var(--sv-ease), visibility 0s; }
 .sv-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; color: var(--ink-2); font: 400 12px/1 var(--s-mono); animation: sv-fade 0.3s ease both; }
 .sv-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.sv-legend span::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.sv-legend span::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 0; }
 .sv-legend .ai { color: var(--primary); }
 .sv-legend .ai::before { background: currentColor; }
 .sv-legend .title::before { border-style: dotted; }
@@ -137,7 +137,7 @@
 .sv-score { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .sv-score b { font: 300 28px/1 var(--s-head); transition: color 0.2s ease; }
 .sv-score i { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font: 400 10.5px/1 var(--s-mono); font-style: normal; letter-spacing: 0.04em; white-space: nowrap; transition: color 0.2s ease; }
-.sv-score i::before { content: ""; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
+.sv-score i::before { content: ""; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 0; }
 .sv-score.ai i { color: var(--primary); }
 .sv-score.ai i::before { background: currentColor; }
 .sv-score.title i::before { border-style: dotted; }
@@ -147,7 +147,7 @@
 /* A score just come in while the page is open pops up. */
 .sv-score.fresh b { animation: sv-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.35) both; }
 @keyframes sv-pop { from { opacity: 0; scale: 0.4; } 60% { opacity: 1; } }
-.sv-init { justify-self: center; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--ink-2); border-radius: 50%; font: 400 19px/1 var(--s-head); transition: border-color 0.2s ease; }
+.sv-init { justify-self: center; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--ink-2); border-radius: 0; font: 400 19px/1 var(--s-head); transition: border-color 0.2s ease; }
 .sv-name { min-width: 0; }
 .sv-job { display: block; color: inherit; font: 400 18.5px/1.25 var(--s-head); text-decoration: none; }
 /* Under the pointer a line draws itself under the title. */
@@ -156,7 +156,7 @@
 .sv-job:focus-visible { outline: none; }
 .sv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 8px; }
 .sv-flag { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font: 400 13px/1 var(--s-sans); white-space: nowrap; transition: color 0.2s ease; }
-.sv-flag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background-color 0.2s ease; }
+.sv-flag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 0; background: var(--line); transition: background-color 0.2s ease; }
 .sv-flag.plain { color: var(--ink-3); }
 .sv-flag.plain::before { display: none; }
 .sv-flag.pick { color: var(--primary); }
@@ -181,6 +181,10 @@
 .sv-src .sv-date { font: 400 15px/1.3 var(--s-sans); text-transform: none; }
 .sv-tr:hover :is(.sv-co-name, .sv-co small, .sv-flag, .sv-place, .sv-place small, .sv-when, .sv-src, .sv-score i) { color: rgb(251 247 240 / 70%); }
 .sv-tr:hover .sv-score b { color: var(--bg); }
+/* The score's little square white on the ink, its word staying quieter, fading with the row; the AI's keeps its mint
+   (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
+.sv-score i::before { transition: border-color 0.2s ease; }
+.sv-tr:hover .sv-score:not(.ai) i::before { border-color: var(--bg); }
 .sv-tr:hover .sv-score.ai i, .sv-tr:hover .sv-flag.pick { color: var(--sv-mint); }
 .sv-tr:hover .sv-flag.pick::before { background: var(--sv-mint); }
 .sv-tr:hover .sv-flag.gem { color: var(--sv-sky); }
@@ -188,16 +192,16 @@
 .sv-tr:hover .sv-flag.warn::before { background: var(--sv-amber); }
 .sv-tr:hover .sv-init { border-color: var(--bg); }
 
-/* Its round buttons (JobActions): save, open, rank with AI (a job the AI hasn't scored) and apply, each in its own
-   column so apply keeps its place; thin rings turning to ink under the pointer, apply in green, each icon making a
-   small move of its own, and each name floating over it in an ink pill. */
+/* Its square buttons (JobActions): save, open, rank with AI (a job the AI hasn't scored) and apply, each in its own
+   column so apply keeps its place; thin frames turning to ink under the pointer, apply in green, each icon making a
+   small move of its own, and each name floating over it in an ink label. */
 /* The company, the place, when it was posted and where it was found (or when it was saved) stand in their columns'
    middle, their heads over them (Sean 2026-11-27); in a phone's window the row is stacked and they keep to its side. */
 @media (min-width: 768px) {
   .sv-thead > :nth-child(n + 3):nth-child(-n + 6), .sv-tr > :is(.sv-co, .sv-place, .sv-when, .sv-src) { text-align: center; }
 }
 .sv-tr .result-actions { display: grid; grid-template-columns: repeat(4, 36px); gap: 8px; justify-content: end; align-self: center; width: auto; padding: 0; }
-.sv-tr .result-act { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; box-shadow: none; color: var(--ink);
+.sv-tr .result-act { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink);
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .sv-tr .result-act.apply { grid-column: 4; }
 .sv-tr .result-act .icon { width: 17px; height: 17px; stroke-width: 1.6; transition: translate 0.25s ease, rotate 0.3s ease; }
@@ -215,12 +219,8 @@
 .sv-tr .result-act.apply:hover .icon { translate: 3px -3px; }
 .sv-tr .apply-rim { display: none; }
 .sv-tr .result-act.busy, .sv-tr .result-act.busy:hover { border-color: var(--line); background: none; color: inherit; cursor: progress; }
-/* Ranking: a ring in the AI's colours turning, its ends fading. */
-.sv-tr .result-act .spinner { width: 18px; height: 18px; border: 0; border-radius: 50%;
-  background: conic-gradient(rgb(31 138 196 / 0) 0deg, rgb(31 138 196 / 0.25) 70deg, var(--sv-blue) 200deg, var(--primary) 320deg, rgb(0 115 84 / 0) 360deg);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
-  animation: sv-spin 1s linear infinite; }
-@keyframes sv-spin { to { rotate: 360deg; } }
+/* Ranking: the small flower turning in the AI's colours (serious.css, the spinners); the ring that turned here went
+   with the round shapes (Sean 2026-11-28: "עם גרסה מרובעת"). */
 .sv-tr:hover .result-act, .sv-tr:hover .result-act.save.on { border-color: rgb(251 247 240 / 32%); color: var(--bg); }
 .sv-tr:hover .result-act:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
 .sv-tr:hover .result-act.apply { border-color: var(--s-bright); color: var(--sv-mint); }
@@ -248,8 +248,6 @@
 .sv-empty-small h2 { font-size: 30px; }
 .sv-empty-small .s-next { font-size: 22px; }
 /* While the smart search runs: the AI's colours running along a thin band with faded ends. */
-.sv-busy { display: block; width: min(420px, 100%); height: 3px; margin-top: 10px; background: linear-gradient(90deg, var(--sky-1), var(--sky-2), var(--sky-3), var(--sky-4), var(--sky-5), var(--sky-6), var(--sky-1)); background-size: 200% 100%;
-  animation: sv-band 1.6s linear infinite; -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 @keyframes sv-band { to { background-position: -200% 0; } }
 
 /* ---------- narrower windows ---------- */
@@ -310,5 +308,5 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.sv-title h1, .sv-tab b, .sv-panel, .sv-drop, .sv-drop.closing, .sv-it, .sv-drop.closing .sv-it, .sv-it-mark .icon, .sv-drop-note, .sv-count, .sv-sort-mark, .sv-band, .sv-tr, .sv-score.fresh b, .sv-end, .sv-none, .sv-empty, .sv-empty h2) { animation: none; }
   .sv-tr .result-act.save.on .icon { animation: none; }
-  .sv-tr .result-act .spinner, .sv-busy { animation-duration: 6s; }
+  .sv-tr .result-act .spinner { animation-duration: 6s; }
 }

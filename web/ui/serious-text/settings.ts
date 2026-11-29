@@ -1,4 +1,4 @@
-// The serious design's words for its settings page (ui/serious-text.ts): t("serious.settings.<key>"). Hebrew is impersonal, with
+// The words for its settings page (ui/serious-text.ts): t("serious.settings.<key>"). Hebrew is impersonal, with
 // no maqaf and no dashes; English says the same. The page writes every setting as a sentence (views/settings-serious.tsx):
 // a {name} in a sentence is where its green word, its list or its switch goes, and a Hebrew letter joined to one ("ב",
 // "ו") is joined to that word.
@@ -97,9 +97,9 @@ const text: PageText = {
     homeSay: "בדף הבית להציג {count} משרות {days}, {order}.",
     days: { d1: "מהיממה האחרונה", d3: "משלושת הימים האחרונים", d7: "מהשבוע האחרון", d0: "מכל הזמן" },
 
-    lookSay: "להציג את השם {name}, בשפה {lang}, במצב {theme}, בעיצוב {look}.",
-    addName: "שם", lookHints: { cute: "יער בפיקסלים וצבעים חמים.", serious: "נייר, קווים דקים ושקט." },
-    displaySide: "השפה, מצב התצוגה והעיצוב משתנים מיד, ונשמרים בדפדפן הזה.", soonSide: "אנגלית ומצב כהה בקרוב.",
+    lookSay: "להציג את השם {name}, בשפה {lang}, במצב {theme}.",
+    addName: "שם",
+    displaySide: "השפה ומצב התצוגה משתנים מיד, ונשמרים בדפדפן הזה.", soonSide: "אנגלית ומצב כהה בקרוב.",
 
     end: "כל מילה נשמרת ברגע שמשנים אותה.", toHome: "לדף הבית",
   },
@@ -195,9 +195,9 @@ const text: PageText = {
     homeSay: "On the home page, show {count} jobs {days}, {order}.",
     days: { d1: "from the last day", d3: "from the last three days", d7: "from the last week", d0: "from any time" },
 
-    lookSay: "Show the name {name}, in {lang}, in {theme} mode, in the {look} design.",
-    addName: "name", lookHints: { cute: "A pixel forest and warm colours.", serious: "Paper, thin rules and quiet." },
-    displaySide: "The language, the theme and the design change at once, and are kept in this browser.", soonSide: "English and dark mode are coming soon.",
+    lookSay: "Show the name {name}, in {lang}, in {theme} mode.",
+    addName: "name",
+    displaySide: "The language and the theme change at once, and are kept in this browser.", soonSide: "English and dark mode are coming soon.",
 
     end: "Every word is saved the moment it changes.", toHome: "To the home page",
   },

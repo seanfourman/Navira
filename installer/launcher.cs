@@ -1,17 +1,18 @@
-// Pip.exe, what Pip's shortcuts open (pip.iss): a program with no window of its own. Unless the program's server is
+// Pip.exe, what Navira's shortcuts open (pip.iss; the file keeps its name from before Navira, which the shortcuts
+// and taskbar pins of older installs point to): a program with no window of its own. Unless the program's server is
 // on already, it starts it on the Bun the installer brought in, unseen, with PATH as the system and the user have it
 // now (Python's and MiKTeX's installers add to it), and stays with it, keeping what it writes in logs\server.log,
-// with Pip's icon by the clock for as long as it runs: open Pip from it (a double click does too), or quit, which
-// stops the server. A server that stops to open another account (RESTART) is started again. Opening Pip asks the server where, with the key it keeps (user\app\token), the only way in from a
-// browser (/open in web/server.ts): straight on Pip's site (Site), which the server joins as soon as it starts, or on
-// this computer while the site is out of reach. With a page of Pip open in the browser already, its window comes to
+// with Navira's icon by the clock for as long as it runs: open Navira from it (a double click does too), or quit, which
+// stops the server. A server that stops to open another account (RESTART) is started again. Opening Navira asks the server where, with the key it keeps (user\app\token), the only way in from a
+// browser (/open in web/server.ts): straight on Navira's site (Site), which the server joins as soon as it starts, or on
+// this computer while the site is out of reach. With a page of Navira open in the browser already, its window comes to
 // the front instead of a second page opening, its tab picked first when another tab is in front of it, and if no
-// window has Pip, it opens anyway. The first start takes longer: the server builds the interface before it is up.
+// window has Navira, it opens anyway. The first start takes longer: the server builds the interface before it is up.
 // The icon's words are Hebrew with a Hebrew Windows, and English otherwise.
-// While the server runs, it keeps Pip as new as its site (Update): when the site has another version, it runs the
-// site's installer unseen, which puts it in and starts Pip again.
+// While the server runs, it keeps Navira as new as its site (Update): when the site has another version, it runs the
+// site's installer unseen, which puts it in and starts Navira again.
 //   --background  the server alone, no browser (the shortcut that starts with Windows, for the daily searches, and
-//                 the installer once it has updated Pip)
+//                 the installer once it has updated Navira)
 //   --stop        stops the server (the uninstaller, and an install over this one)
 // The port is the server's own: JOB_WEB_PORT, or 4174; the site is PIP_SITE if set, or Site. Built by build.ts with
 // the C# compiler Windows comes with.
@@ -32,27 +33,27 @@ using System.Threading;
 using System.Windows.Automation;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Pip")]
-[assembly: AssemblyDescription("Starts Pip, the job search companion")]
-[assembly: AssemblyProduct("Pip")]
-[assembly: AssemblyCompany("Pip")]
+[assembly: AssemblyTitle("Navira")]
+[assembly: AssemblyDescription("Starts Navira, the job search companion")]
+[assembly: AssemblyProduct("Navira")]
+[assembly: AssemblyCompany("Navira")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 static class Launcher
 {
-    // Where Pip is used, from this computer too (web/remote.ts, site/server.ts).
+    // Where Navira is used, from this computer too (web/remote.ts, site/server.ts).
     const string Site = "https://pip-site-production-8fff.up.railway.app";
     // How long a first start may take to be up: the server builds the interface first.
     const int UP_WITHIN_MS = 90000;
-    // A browser window on a page of Pip: the page's title (app.tsx), "פיפ / ..." or "Pip / ...", waiting conversations
-    // counted before it.
-    static readonly Regex PipTitle = new Regex(@"^(\(\d+\) )?(פיפ|Pip) / ");
-    // The browsers whose tabs Pip can pick when its own is behind another (PickPipTab): Chrome's kind, and Firefox.
+    // A browser window on a page of Navira: the page's title (app.tsx), "Navira / ...", waiting conversations counted
+    // before it; or "פיפ / ..." and "Pip / ...", the titles of a page left open from before Navira.
+    static readonly Regex NaviraTitle = new Regex(@"^(\(\d+\) )?(Navira|פיפ|Pip) / ");
+    // The browsers whose tabs it can pick when Navira's is behind another (PickNaviraTab): Chrome's kind, and Firefox.
     static readonly string[] Browsers = { "brave", "chrome", "msedge", "vivaldi", "opera", "chromium", "firefox" };
     // Updates (Update): how soon after the server starts and how often the site is asked for its version
     // (PIP_UPDATE_EVERY_MS sets the second, to try it); how long a version tried and not taken waits to be tried again;
-    // how long the page has, once told Pip is updating, to ask (it does every few seconds) before Pip goes; and how soon
+    // how long the page has, once told Navira is updating, to ask (it does every few seconds) before Navira goes; and how soon
     // after starting a server that stops by itself counts as one that wouldn't start.
     const int UPDATE_FIRST_MS = 60000;
     const int UPDATE_EVERY_MS = 180000;
@@ -60,7 +61,7 @@ static class Launcher
     const int UPDATE_TELL_MS = 8000;
     const int STARTED_MS = 60000;
     // The key an update's signature is checked with (installer/signing.ts, update-key.pem): an RSA public key's modulus
-    // and exponent, in base64. The private key that signs never leaves the computer Pip is built on, so whoever took
+    // and exponent, in base64. The private key that signs never leaves the computer Navira is built on, so whoever took
     // over the site couldn't hand this computer a program of their own.
     const string UpdateKeyModulus = "o+oMnqV0KlJiCQhxwbypGTLm0iHx3ttF3PCKirZhv3wyWlwZIgIAMiLODfD41oriIers1UAzbDtbBdmNV7ahnsd9pa/WlfrSLS75VtA5glfPl/PnnGUNUdtD2l6/8EkjWeMliqVaMhErIfvn1Bt0GyW0ZjrJvBGFvLno0/sWtqHHVmjS9qdlRyIvBsOGhYXqraXbzSXc+zSqu7P9g2UnZYuB8hoRBpyrwqcgQlQgaYJoEs0q3OrNYcUi/IS5zr1x8Pqra/u0pvDLUi/LkwVNpR5S27fbKf7QeAVHfw5IHAVbF52RkkNQfhw2Hsg+yd3tjzYYDDEJUAhXBuGXYGU8JoejG8eSZd4r7A8YvrEE3NqzHXWPA9JUAoGwWxQOYRNfJowCiXQ2HV60DY/nxuTCKn1MhL6cHRnKV26xup7Q3An3QwKShP/9jWHY69i0UQrhoQ2rk63NG+xv2ZttGl6iSVDH1zEQ5x9yD/nXW829kO8FizclavMcjU9qzEfu1hVX";
     const string UpdateKeyExponent = "AQAB";
@@ -99,7 +100,7 @@ static class Launcher
         }
 
         Directory.CreateDirectory(data);
-        // The server's log beside Pip, not in user\: opening another account moves user\ aside (web/accounts.ts), which
+        // The server's log beside Navira, not in user\: opening another account moves user\ aside (web/accounts.ts), which
         // Windows refuses while a file in it is open.
         string logs = Path.Combine(app, "logs");
         Directory.CreateDirectory(logs);
@@ -147,7 +148,7 @@ static class Launcher
                 EventHandler open = delegate { Open(port, data, true); };
                 ContextMenu menu = new ContextMenu(new MenuItem[]
                 {
-                    new MenuItem(hebrew ? "פתיחת פיפ" : "Open Pip", open),
+                    new MenuItem(hebrew ? "פתיחת Navira" : "Open Navira", open),
                     new MenuItem(hebrew ? "יציאה" : "Quit", delegate { quitting = true; try { server.Kill(); } catch (Exception) { } }),
                 });
                 if (hebrew) menu.RightToLeft = RightToLeft.Yes;
@@ -155,7 +156,7 @@ static class Launcher
                 IntPtr[] small = new IntPtr[1];
                 tray.Icon = ExtractIconEx(Application.ExecutablePath, 0, null, small, 1) > 0 && small[0] != IntPtr.Zero
                     ? Icon.FromHandle(small[0]) : Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-                tray.Text = hebrew ? "פיפ פועל" : "Pip is running";
+                tray.Text = hebrew ? "Navira פועל" : "Navira is running";
                 tray.ContextMenu = menu;
                 tray.DoubleClick += open;
                 tray.Visible = true;
@@ -230,9 +231,9 @@ static class Launcher
     }
 
     // One look: when the site's version for Windows (version.json, deploy.ts) isn't the one installed here
-    // (VERSION.json, build.ts), its signature holds (Signed) and Pip isn't in the middle of something, the site's
+    // (VERSION.json, build.ts), its signature holds (Signed) and Navira isn't in the middle of something, the site's
     // installer, checked against the SHA-256 the signature vouches for, runs unseen (/UPDATE=1 in pip.iss): it stops
-    // Pip, puts the new one in, and starts it again in the background. Before it goes, the server is told, so that the page says Pip is updating. True once the
+    // Navira, puts the new one in, and starts it again in the background. Before it goes, the server is told, so that the page says Navira is updating. True once the
     // installer runs. A version tried already is tried again only after a while; a server that doesn't answer isn't in
     // the middle of anything, so an update can mend one that broke.
     static bool Update(string site, string port, string app, string data)
@@ -258,9 +259,9 @@ static class Launcher
             if (Field(last, "version") == version && long.TryParse(Field(last, "at"), out at) && Now() - at < UPDATE_RETRY_MS) return false;
             string token = ReadOrEmpty(Path.Combine(data, "token")).Trim();
             if (AskServer(port, token, "GET").Contains("\"busy\":true")) return false;
-            string setup = Path.Combine(Path.GetTempPath(), "PipUpdate", "PipSetup.exe");
+            string setup = Path.Combine(Path.GetTempPath(), "NaviraUpdate", "NaviraSetup.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(setup));
-            using (WebClient web = new WebClient()) web.DownloadFile(site + "/PipSetup.exe", setup);
+            using (WebClient web = new WebClient()) web.DownloadFile(site + "/NaviraSetup.exe", setup);
             if (!string.Equals(Sha256Of(setup), sha, StringComparison.OrdinalIgnoreCase))
             {
                 File.Delete(setup);
@@ -280,7 +281,7 @@ static class Launcher
         }
     }
 
-    // The server's answer about updates (/update in web/server.ts): whether it is busy, or, posted, that Pip is about
+    // The server's answer about updates (/update in web/server.ts): whether it is busy, or, posted, that Navira is about
     // to update; "" when it doesn't answer.
     static string AskServer(string port, string token, string method)
     {
@@ -348,8 +349,8 @@ static class Launcher
         return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     }
 
-    // Opens Pip where the server says, or, with a page of it open already, brings up that page's window. Asked for
-    // (clicked), it opens anyway when no window shows Pip, so a click always shows it; on its own after the server
+    // Opens Navira where the server says, or, with a page of it open already, brings up that page's window. Asked for
+    // (clicked), it opens anyway when no window shows Navira, so a click always shows it; on its own after the server
     // starts, it leaves a page open already be, which comes back by itself from its offline screen. A server that
     // doesn't answer so gets the browser on its start link.
     static void Open(string port, string data, bool clicked)
@@ -377,19 +378,19 @@ static class Launcher
         Process.Start(to);
     }
 
-    // The browser window with a page of Pip to the front, restored if it was minimized, and Pip's tab picked first if
+    // The browser window with a page of Navira to the front, restored if it was minimized, and Navira's tab picked first if
     // another is in front of it; false if no window has one.
     static bool BringUp()
     {
-        IntPtr found = FindPip();
-        if (found == IntPtr.Zero) found = PickPipTab();
+        IntPtr found = FindNavira();
+        if (found == IntPtr.Zero) found = PickNaviraTab();
         if (found == IntPtr.Zero) return false;
         if (IsIconic(found)) ShowWindow(found, SW_RESTORE);
         return SetForegroundWindow(found);
     }
 
-    // The first window whose title is a page of Pip's, or none.
-    static IntPtr FindPip()
+    // The first window whose title is a page of Navira's, or none.
+    static IntPtr FindNavira()
     {
         IntPtr found = IntPtr.Zero;
         EnumWindows(delegate (IntPtr window, IntPtr unused)
@@ -397,22 +398,22 @@ static class Launcher
             if (!IsWindowVisible(window)) return true;
             StringBuilder title = new StringBuilder(512);
             GetWindowText(window, title, title.Capacity);
-            if (!IsPip(title.ToString())) return true;
+            if (!IsNavira(title.ToString())) return true;
             found = window;
             return false;
         }, IntPtr.Zero);
         return found;
     }
 
-    // A title of a page of Pip's, without the marks of direction a browser may put round a right-to-left one.
-    static bool IsPip(string title)
+    // A title of a page of Navira's, without the marks of direction a browser may put round a right-to-left one.
+    static bool IsNavira(string title)
     {
-        return PipTitle.IsMatch(Regex.Replace(title, "[‎‏‪-‮⁦-⁩]", ""));
+        return NaviraTitle.IsMatch(Regex.Replace(title, "[‎‏‪-‮⁦-⁩]", ""));
     }
 
-    // A browser window with a tab of Pip behind another, that tab picked, or none: a window's title shows only the tab
+    // A browser window with a tab of Navira behind another, that tab picked, or none: a window's title shows only the tab
     // in front.
-    static IntPtr PickPipTab()
+    static IntPtr PickNaviraTab()
     {
         foreach (IntPtr window in BrowserWindows())
         {
@@ -448,7 +449,7 @@ static class Launcher
         return found;
     }
 
-    // Picks the tab of a page of Pip in a browser window, if it has one, as a screen reader would (UI Automation): by
+    // Picks the tab of a page of Navira in a browser window, if it has one, as a screen reader would (UI Automation): by
     // its title, in the browser's frame, never in the pages themselves. Firefox shows its tabs so only a moment after
     // it is first asked, so a window of its with no tabs shown yet is asked again.
     static bool PickIn(IntPtr window)
@@ -467,7 +468,7 @@ static class Launcher
                     if (type == ControlType.TabItem)
                     {
                         tabs = true;
-                        if (!IsPip(child.Current.Name)) continue;
+                        if (!IsNavira(child.Current.Name)) continue;
                         ((SelectionItemPattern)child.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
                         return true;
                     }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { startSite } from "../site/server";
@@ -64,7 +64,7 @@ describe("the site's address", () => {
   });
 });
 
-describe("an installed Pip, used on its site", () => {
+describe("an installed Navira, used on its site", () => {
   const installed = createRemote({ handle, port: 4174, localToken: "tok", file: path.join(dir, "installed.json"), pairWith: "" });
   afterAll(() => installed.stop());
 
@@ -82,7 +82,7 @@ describe("an installed Pip, used on its site", () => {
     expect(browser).toMatch(/^pip_pc=[0-9a-f]{32}; pip_here=1$/);
     expect(await (await phone("/api/echo", { headers: { Cookie: browser } })).json()).toMatchObject({ length: 0 });
     expect(cookies(await fetch(open!.url, { redirect: "manual" }))).toBe("");
-    // That browser's page asking, as it does every few seconds: Pip opening again knows it is open.
+    // That browser's page asking, as it does every few seconds: Navira opening again knows it is open.
     await phone("/api/me", { headers: { Cookie: browser } });
     expect((await paired.openUrl())?.open).toBe(true);
     paired.stop();
@@ -243,5 +243,40 @@ describe("phone access", () => {
     await remote.unlink();
     expect(remote.status().linked).toBe(false);
     expect(site.store.named("dana")).toBeNull();
+  });
+});
+
+describe("the Windows installer on the site", () => {
+  // A site with the interface's files in a folder of its own: the page, and the installers given.
+  const siteWith = (files: Record<string, string>) => {
+    const app = mkdtempSync(path.join(os.tmpdir(), "site-app-"));
+    for (const [name, text] of Object.entries({ "index.html": '<div id="root"></div>', ...files })) writeFileSync(path.join(app, name), text);
+    const other = startSite({ port: 0, dataFile: ":memory:", appDir: app });
+    return { other, at: `http://127.0.0.1:${other.server.port}` };
+  };
+
+  test("is offered as NaviraSetup.exe, and the name it had before, which older launchers update from, gives the same file", async () => {
+    const { other, at } = siteWith({ "NaviraSetup.exe": "the installer" });
+    try {
+      expect((await (await fetch(`${at}/api/me`)).json()).download).toBe("/NaviraSetup.exe");
+      const now = await fetch(`${at}/NaviraSetup.exe`);
+      expect(await now.text()).toBe("the installer");
+      const before = await fetch(`${at}/PipSetup.exe`);
+      expect(before.status).toBe(200);
+      expect(await before.text()).toBe("the installer");
+      expect(before.headers.get("content-disposition")).toBe('attachment; filename="NaviraSetup.exe"');
+    } finally {
+      other.stop();
+    }
+  });
+
+  test("a site deployed before Navira, with PipSetup.exe alone, offers that", async () => {
+    const { other, at } = siteWith({ "PipSetup.exe": "the old installer" });
+    try {
+      expect((await (await fetch(`${at}/api/me`)).json()).download).toBe("/PipSetup.exe");
+      expect(await (await fetch(`${at}/PipSetup.exe`)).text()).toBe("the old installer");
+    } finally {
+      other.stop();
+    }
   });
 });

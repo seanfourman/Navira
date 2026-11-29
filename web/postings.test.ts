@@ -115,7 +115,7 @@ describe("postings", () => {
     expect(s.fetches()).toBe(1);
   });
 
-  test("a job on Pip's list gets the AI's score through the list's tool, and its page shows the list's score", async () => {
+  test("a job on Navira's list gets the AI's score through the list's tool, and its page shows the list's score", async () => {
     const seen: Record<string, Record<string, any>> = { "acme-7": { url: `${JOB.url}?utm_source=x`, title: "Data Engineer", company: "Acme", status: "new" } };
     const s = setup({ seen: () => seen });
     const id = s.postings.open(JOB)!.id;

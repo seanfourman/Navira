@@ -1,9 +1,11 @@
-// Pip's treasure over the list of his finds (views/loot.tsx): his vault's three rooms, the gold (the few jobs he
-// thinks are worth the most right now, the first of them his pick), high-tech and outside high-tech; and the kinds of
-// job worth a second look, each a pile of its own, to narrow a room or the list by. Worked out in the browser from the
-// list as the server sends it (data.ts), so nothing here is saved, and a pile is only as good as what the list knows:
-// a job counts only with a firm score (the AI's, or the automatic one from its posting).
-import type { Room } from "./vault";
+// The collections over the list of jobs found (My jobs, views/saved-serious.tsx): the collected jobs' three rooms, the
+// gold (the few jobs worth the most right now, the first of them the top pick), high-tech and outside high-tech; and
+// the kinds of job worth a second look, each a pile of its own, to narrow a room or the list by. Worked out in the
+// browser from the list as the server sends it (data.ts), so nothing here is saved, and a pile is only as good as what
+// the list knows: a job counts only with a firm score (the AI's, or the automatic one from its posting).
+
+export type Room = "gold" | "tech" | "low";
+export const ROOMS: readonly Room[] = ["gold", "tech", "low"];
 
 export const LOOT = ["gold", "gems", "hightech", "lowtech", "fresh", "closing", "home", "ai", "grads", "big", "defense"] as const;
 export type Loot = (typeof LOOT)[number];
@@ -62,7 +64,7 @@ function daysFrom(date: string | undefined, now: Date) {
   return Math.round((today.getTime() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 86_400_000);
 }
 
-// Why a job is on Pip's treasure, in the order the gold pick says it.
+// Why a job is in the collections, in the order the gold pick says it.
 export type Why =
   | { kind: "score"; n: number }
   | { kind: "posted"; days: number }
@@ -74,7 +76,7 @@ export type Why =
 
 export type Treasure<J extends LootJob> = {
   piles: Record<Loot, J[]>;
-  // The vault's rooms: the gold, and high-tech and outside it, each in score order with a company's next jobs put
+  // The rooms: the gold, and high-tech and outside it, each in score order with a company's next jobs put
   // further down, so the top of a room isn't one company's.
   rooms: Record<Room, J[]>;
   // The piles a job is on that its row shows: gold, and hidden (gems).
@@ -82,7 +84,7 @@ export type Treasure<J extends LootJob> = {
   why: (j: J) => Why[];
 };
 
-// The treasure in a list of Pip's finds. A job counts once (the same job from two places, the better scored or the
+// The collections in a list of jobs found. A job counts once (the same job from two places, the better scored or the
 // one off LinkedIn), only while still open, wanted and not ruled out, and only with a firm score (score). Each pile
 // is in score order but the gold, which goes by worth: the score, with a little more for a job new, closing soon,
 // near home or found where few look, and less for a temporary one or one in a borderline area; and one a company.

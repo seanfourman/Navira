@@ -1,4 +1,4 @@
-// What Pip's answers hold beyond their words (chat.tsx), read from the conversation itself, with no AI:
+// What the AI's answers hold beyond their words (chat.tsx), read from the conversation itself, with no AI:
 // - a run of questions, each saying under it how to answer it, becomes cards that turn over;
 // - each document the conversation made shows after the answer that brought it, as what it is (a CV, a cover
 //   letter, a report), and while one is being written, a card for it is already there.
@@ -16,7 +16,7 @@ const HEADING = /^ {0,3}#/;
 // The answer in parts: its words as they are, but for each run of two or more questions that each say how to answer
 // them, which becomes a run of cards. A question's answer is the rest of its line and the lines under it, up to the
 // next item, a heading, or a blank line that the item doesn't go on after. Questions to prepare come with talking
-// points on the lines under them (/interview writes them so); questions Pip asks the user, one to a line with why he
+// points on the lines under them (/interview writes them so); questions the AI asks the user, one to a line with why it
 // asks after them, stay words, as a reply is all they want (Sean 2026-11-17: "מה קשור עכשיו קלפים"). So a run is
 // cards only when at least one of its answers goes on under its question.
 export function answerParts(src: string): Part[] {
@@ -116,7 +116,7 @@ export function placeDocs<D extends { path: string; name: string }>(events: Ev[]
   return { after, end };
 }
 
-// The conversation as it reads (Sean, 2026-11-11): each of Pip's turns, from a message of yours to the next, has all
+// The conversation as it reads (Sean, 2026-11-11): each of the AI's turns, from a message of yours to the next, has all
 // its steps in one block at its top, under your message, even when its words come between them; its words, cards and
 // requests follow in order. Steps' results and answers to requests are found from what they answer, so they aren't
 // items. A block's key is its first step's place, so it stays the same as the turn goes on.

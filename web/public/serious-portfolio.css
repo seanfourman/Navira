@@ -10,8 +10,8 @@
 /* The AI's flower standing still; it turns a quarter under the pointer. */
 .pfs .pfs-fl { flex: none; width: 18px; height: 18px; overflow: visible; scale: none; animation: none; transition: rotate 0.5s var(--pfs-ease); }
 .pfs .pfs-fl path { stroke: none; }
-/* A breathing dot for a conversation waiting for an answer, in the AI's yellow. */
-.pfs-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--sky-4); box-shadow: 0 0 0 4px rgb(250 178 58 / 25%); animation: pfs-breathe 2s ease-in-out infinite; }
+/* A breathing square for a conversation waiting for an answer, in the AI's yellow. */
+.pfs-dot { flex: none; width: 9px; height: 9px; border-radius: 0; background: var(--sky-4); box-shadow: 0 0 0 4px rgb(250 178 58 / 25%); animation: pfs-breathe 2s ease-in-out infinite; }
 @keyframes pfs-breathe { 50% { scale: 0.72; opacity: 0.6; } }
 
 /* What stands in one place and changes (Swap): the one going fades out over the one coming in, in the same cell, and
@@ -44,7 +44,7 @@
 .pfs-state .pfs-dot { width: 14px; height: 14px; box-shadow: 0 0 0 7px rgb(250 178 58 / 25%); }
 .pfs-text { max-width: 640px; margin: 20px 0 0; color: rgb(251 247 240 / 72%); font: 400 17px/1.6 var(--s-sans); text-wrap: pretty; }
 
-/* The tools along the band's foot, over a faint rule: the pills at one side, the AI at the other. */
+/* The tools along the band's foot, over a faint rule: the square buttons at one side, the AI at the other. */
 .pfs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid rgb(251 247 240 / 25%); }
 .pfs-tools-swap { flex: 1 1 auto; }
 .pfs-pills { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -66,7 +66,7 @@
 .pfs-ai-words b { color: var(--bg); font: 300 20px/1.3 var(--s-head); }
 .pfs-ai-words .pfs-note { max-width: 300px; }
 
-/* No portfolio yet: the AI's pill with the flower and what it takes beside it, and adding one project under it. */
+/* No portfolio yet: the AI's button with the flower and what it takes beside it, and adding one project under it. */
 .pfs-start { display: grid; gap: 16px; }
 .pfs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
 .pfs-band .pfs-build .pfs-fl { width: 20px; height: 20px; }
@@ -84,9 +84,10 @@
 @keyframes pfs-rule { from { scale: 0 1; } }
 .pfs-add input, .pfs-add input:hover, .pfs-add input:focus { flex: 1; min-width: 0; height: 52px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--bg); font: 400 17px/1.3 var(--s-sans); direction: ltr; text-align: left; caret-color: var(--pfs-mint); }
 .pfs-add:dir(rtl) input { text-align: right; }
-.pfs-x, .pfs-go { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer; }
-.pfs-x { border: 1px solid rgb(251 247 240 / 40%); background: none; color: var(--bg); transition: border-color 0.2s ease, rotate 0.3s ease; }
-.pfs-x:is(:hover, :focus-visible) { border-color: var(--bg); rotate: 90deg; }
+.pfs-x, .pfs-go { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 0; cursor: pointer; }
+/* Square, filling with the paper under the pointer as the band's other buttons do (Sean 2026-11-28: "עם גרסה מרובעת"). */
+.pfs-x { border: 1px solid rgb(251 247 240 / 40%); background: none; color: var(--bg); transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
+.pfs-x:is(:hover, :focus-visible) { border-color: var(--bg); background: var(--bg); color: var(--ink); rotate: 90deg; }
 .pfs-go { border: 0; background: var(--primary); color: #fff; opacity: 0; translate: 24px 0; rotate: 180deg; pointer-events: none; transition: opacity 0.3s ease, translate 0.5s var(--pfs-ease), rotate 0.5s var(--pfs-ease), scale 0.2s ease, background-color 0.2s ease; }
 .pfs-add:dir(ltr) .pfs-go { translate: -24px 0; }
 .pfs-add.typing .pfs-go { opacity: 1; translate: 0 0; rotate: 0deg; pointer-events: auto; }
@@ -150,7 +151,7 @@
 .pfs-small .pfs-tl { font-size: 14px; }
 
 /* A video's button at the picture's top end corner, and how far it has played along its foot. */
-.pfs-play { position: absolute; z-index: 3; top: 20px; inset-inline-end: 20px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 75%); border-radius: 50%; background: rgb(27 25 23 / 45%); color: #fff; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, scale 0.25s ease; }
+.pfs-play { position: absolute; z-index: 3; top: 20px; inset-inline-end: 20px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 75%); border-radius: 0; background: rgb(27 25 23 / 45%); color: #fff; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, scale 0.25s ease; }
 .pfs-small .pfs-play { width: 36px; height: 36px; }
 .pfs-play:is(:hover, :focus-visible) { background: #fff; color: var(--ink); scale: 1.06; }
 .pfs-play-mark { display: grid; animation: pfs-turn-in 0.3s var(--pfs-ease) both; }
@@ -159,25 +160,25 @@
 .pfs-prog > span { position: absolute; inset: 0; background: #fff; scale: var(--p, 0) 1; transform-origin: left; transition: scale 0.3s linear; }
 
 /* The project's buttons at the picture's top start corner, rising into sight under the pointer or the keyboard (always
-   there on a screen with no pointer to hover with), each a thin ring that fills under the pointer, its name rising in
-   a pill under it; the AI's with its colours in a dot at the rim. */
+   there on a screen with no pointer to hover with), each a thin square frame that fills under the pointer, its name rising
+   in a square label under it; the AI's with its colours in a small square at the corner. */
 .pfs-hov { position: absolute; z-index: 3; top: 18px; inset-inline-start: 20px; display: flex; gap: 8px; opacity: 0; translate: 0 -6px; transition: opacity 0.25s ease, translate 0.3s var(--pfs-ease); }
 .pfs-tile:is(:hover, :focus-within) .pfs-hov { opacity: 1; translate: 0 0; }
 @media (hover: none) { .pfs-hov, .pfs-tile.pic::before { opacity: 1; translate: none; } }
-.pfs-rd { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 60%); border-radius: 50%; background: none; color: #fff; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+.pfs-rd { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 60%); border-radius: 0; background: none; color: #fff; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .pfs-rd:is(:hover, :focus-visible) { border-color: #fff; background: #fff; color: var(--ink); }
 .pfs-rd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pfs-rd:active { scale: 0.92; }
 .pfs-yellow .pfs-rd { border-color: rgb(27 25 23 / 50%); color: var(--ink); }
 .pfs-yellow .pfs-rd:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: #fab23a; }
 .pfs-yellow .pfs-rd:focus-visible { outline-color: var(--ink); }
-.pfs-rd.ai::before { content: ""; position: absolute; top: -2px; inset-inline-end: -2px; width: 9px; height: 9px; border-radius: 50%; background: conic-gradient(var(--sky-1), var(--sky-2), var(--sky-3), var(--sky-4), var(--sky-5), var(--sky-6), var(--primary), var(--sky-1)); transition: rotate 0.5s var(--pfs-ease); }
+.pfs-rd.ai::before { content: ""; position: absolute; top: -2px; inset-inline-end: -2px; width: 9px; height: 9px; border-radius: 0; background: conic-gradient(var(--sky-1), var(--sky-2), var(--sky-3), var(--sky-4), var(--sky-5), var(--sky-6), var(--primary), var(--sky-1)); transition: rotate 0.5s var(--pfs-ease); }
 .pfs-rd.ai:hover::before { rotate: 180deg; }
 .pfs-rd:hover .pfs-ic-code { translate: 0 -2px; }
 .pfs-rd:hover .pfs-ic-open { translate: 2px -2px; }
 .pfs-rd:hover .pfs-ic-play { translate: 2px 0; }
 .pfs-rd:hover :is(.pfs-ic-doc, .pfs-ic-film) { rotate: -8deg; }
-.pfs-tip { position: absolute; top: calc(100% + 8px); inset-inline-start: 0; padding: 6px 11px; border-radius: 50px; background: var(--bg); color: var(--ink); font: 400 12px/1 var(--s-sans); white-space: nowrap; opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity 0.18s ease, translate 0.25s var(--pfs-ease); }
+.pfs-tip { position: absolute; top: calc(100% + 8px); inset-inline-start: 0; padding: 6px 11px; border-radius: 0; background: var(--bg); color: var(--ink); font: 400 12px/1 var(--s-sans); white-space: nowrap; opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity 0.18s ease, translate 0.25s var(--pfs-ease); }
 .pfs-yellow .pfs-tip { background: var(--ink); color: var(--bg); }
 .pfs-rd:is(:hover, :focus-visible) .pfs-tip { opacity: 1; translate: 0 0; }
 
@@ -192,22 +193,22 @@
 .pfs-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
 .pfs-end .pfs-acts:empty { display: none; }
 .pfs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pfs-chip { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 50px; color: var(--ink-2); font: 400 12px/1.4 var(--s-mono); white-space: nowrap; transition: border-color 0.2s ease, color 0.2s ease; }
+.pfs-chip { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 0; color: var(--ink-2); font: 400 12px/1.4 var(--s-mono); white-space: nowrap; transition: border-color 0.2s ease, color 0.2s ease; }
 .pfs-chip:dir(rtl) { font-family: var(--s-sans); font-size: 12.5px; }
 .pfs-chip.good { border-color: var(--primary); color: var(--primary); }
 .pfs-chip.warn { border-color: var(--warn); color: var(--warn); }
 .pfs-chip.bad { border-color: var(--bad); color: var(--bad); }
 .pfs-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pfs-small .pfs-acts { margin-top: 12px; }
-/* The AI's offers in words: a pill in a thin ink ring that fills with ink under the pointer, the flower turning; while
-   one is at work, a dashed pill with the flower at work, what it makes, and the way to its conversation. */
-.pfs-act { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; margin: 0; padding: 4px 14px; border: 1px solid var(--line); border-radius: 50px; background: none; color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+/* The AI's offers in words: a square button in a thin ink rule that fills with ink under the pointer, the flower
+   turning; while one is at work, a dashed one with the flower at work, what it makes, and the way to its conversation. */
+.pfs-act { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; margin: 0; padding: 4px 14px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .pfs-act:active { scale: 0.96; }
 .pfs-act.ai { border-color: var(--ink); }
 .pfs-act.ai:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
 .pfs-act.ai:is(:hover, :focus-visible) .pfs-fl { rotate: 90deg; }
 .pfs-act.busy { border-style: dashed; border-color: var(--ink-3); color: var(--ink-2); }
-.pfs-act.busy:is(:hover, :focus-visible) { border-color: var(--ink); color: var(--ink); }
+.pfs-act.busy:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .pfs-what { color: var(--ink-3); font-size: 12px; }
 
 /* ---------- the projects left out: one quiet line, unrolling why ---------- */

@@ -2,7 +2,7 @@
 // browser tied to this computer makes there, from this computer or a phone. This file answers them with the server's
 // own handler, as if they were made here, so the browser gets the whole interface and the account's login guards it
 // as it does here. Nothing on this computer is opened to the internet: the connection goes out from it.
-// An installed Pip (pairWith, its site) pairs as soon as it starts, before it has an account, and opens itself on the
+// An installed Navira (pairWith, its site) pairs as soon as it starts, before it has an account, and opens itself on the
 // site (openUrl); the account's name, once there is one, is what signing in there takes (claim). One run from the
 // repository links from the settings instead, by the account's name. Either way the key the site gives is kept,
 // sealed (vault.ts), with the computer's own files in users/remote.json (accounts.ts), since the link is the
@@ -45,7 +45,7 @@ export function siteAddress(input: unknown) {
   }
 }
 
-// How long opening Pip waits for its site before it opens here instead.
+// How long opening Navira waits for its site before it opens here instead.
 const OPEN_WAIT_MS = 4000;
 // How long the board making the account waits to hear whether a name is free.
 const FREE_WAIT_MS = 5000;
@@ -82,7 +82,7 @@ export function createRemote({ handle, port, localToken, file = FILE, defaultSit
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ site: link.site, name: link.name, key: seal(link.key) }));
   };
-  // Turned off from the settings: an installed Pip then stays off its site, until linked again.
+  // Turned off from the settings: an installed Navira then stays off its site, until linked again.
   const turnedOff = () => { try { return JSON.parse(readFileSync(file, "utf8"))?.off === true; } catch { return false; } };
   const send = (msg: unknown) => { try { ws?.send(JSON.stringify(msg)); } catch { /* reconnecting */ } };
   // Joins the site with no name yet, and connects.
@@ -216,7 +216,7 @@ export function createRemote({ handle, port, localToken, file = FILE, defaultSit
       const s = saved();
       return { linked: Boolean(s), site: s?.site ?? defaultSite, name: s?.name ?? "", state: s ? state : "off", error };
     },
-    // Connects when linked; an installed Pip that isn't pairs first, and tries again while its site is out of reach.
+    // Connects when linked; an installed Navira that isn't pairs first, and tries again while its site is out of reach.
     start,
     stop: close,
     claim,
@@ -232,9 +232,9 @@ export function createRemote({ handle, port, localToken, file = FILE, defaultSit
       const data = await res?.json().catch(() => ({})) as { free?: unknown } | undefined;
       return res?.ok && typeof data?.free === "boolean" ? data.free : null;
     },
-    // Where to open Pip in the browser: its site, by a one-time code that ties the browser to this computer, once it is
-    // connected there, and whether a page of it that Pip opened here is open there still (open); or null, when it
-    // isn't linked or the site doesn't answer in time, and Pip opens here.
+    // Where to open Navira in the browser: its site, by a one-time code that ties the browser to this computer, once it is
+    // connected there, and whether a page of it that Navira opened here is open there still (open); or null, when it
+    // isn't linked or the site doesn't answer in time, and Navira opens here.
     async openUrl(wait = OPEN_WAIT_MS): Promise<{ url: string; open: boolean } | null> {
       const by = Date.now() + wait;
       if (pairing) await Promise.race([pairing.catch(() => {}), Bun.sleep(wait)]);
@@ -288,7 +288,7 @@ export function createRemote({ handle, port, localToken, file = FILE, defaultSit
       if (!res.ok || !data.salt || !data.box) throw new RemoteError(data.error ?? "remote_unreachable");
       return { salt: data.salt, box: data.box };
     },
-    // Gives the name back on the site, so it can be taken again, and stops; Pip opens here from then on.
+    // Gives the name back on the site, so it can be taken again, and stops; Navira opens here from then on.
     async unlink() {
       const link = read();
       close();

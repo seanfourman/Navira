@@ -44,7 +44,7 @@ const SETUP_FILES = ["user/claude.md"];
 const PICK_ROLES = /^bun run web\/pick-roles\.ts( [a-z0-9-]+)*$/;
 
 const NAME = "[A-Za-z0-9_.-]+";
-// The one variable a command may name: the conversation's scratch folder, which Pip sets for its agent (agent.ts
+// The one variable a command may name: the conversation's scratch folder, which Navira sets for its agent (agent.ts
 // SCRATCHPAD), as the workflows write "${SCRATCHPAD:?...}/page.html". It expands to that folder and nothing else; the
 // message or default in it may hold words, never a quote, a command or another variable.
 const SCRATCH_VAR = /\$\{SCRATCHPAD(?::?[?-][^}"'$`\\;&|<>\n\r]*)?\}|\$SCRATCHPAD(?![A-Za-z0-9_])/g;

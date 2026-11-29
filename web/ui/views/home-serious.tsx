@@ -1,7 +1,6 @@
-// The home page in the serious design (Sean 2026-11-26, from the mockups he approved): the next step as one very large
+// The home page (Sean 2026-11-26, from the mockups he approved): the next step as one very large
 // sentence with a company's name underlined by hand, four small cells in flat colours with a drawing each, the best jobs as rows
-// between thin rules, and the way so far as one row of numbers. The same facts as the cute home page (views/home.tsx),
-// with no fox and no pixel art. Its look is in public/serious.css.
+// between thin rules, and the way so far as one row of numbers. Its look is in public/serious.css.
 import React, { useEffect, useState } from "react";
 import { friendlyTitle, useApp, type AppState } from "../app";
 import { HOME_DAYS, homeJobs, homeJobsFrom } from "../home-jobs";
@@ -9,10 +8,61 @@ import { placeShown } from "../places";
 import { jobId, plainUrl } from "../jobid";
 import { shortTitle } from "../job-title";
 import { api, goTo, Icon } from "../kit";
-import { appStats, journey, nextStep } from "./home";
 import { HillsJourney } from "./home-hills";
 import { openJob, sendOpen } from "./job";
 import { firmScore, postedAgo } from "./jobs";
+
+// The applications that reached each stage, a later stage counting the earlier ones.
+const SENT = ["applied", "rejected", "no_response", "no response", "withdrawn", "interview", "offer", "hired", "offer_declined", "offer declined"];
+const INTERVIEW = ["interview", "offer", "hired", "offer_declined", "offer declined"];
+const OFFER = ["offer", "hired", "offer_declined", "offer declined"];
+
+function appStats(s: AppState) {
+  const reached = (set: string[]) => s.applications.filter((a) => set.includes(String(a.status ?? "").toLowerCase())).length;
+  return { drafted: reached(["drafted"]), sent: reached(SENT), interview: reached(INTERVIEW), offer: reached(OFFER) };
+}
+
+function nextStep(s: AppState, t: ReturnType<typeof useApp>["t"], start: (p: string) => void) {
+  const go = (path: string) => () => goTo(path);
+  const step = (name: string, run: () => void, params = {}) => ({
+    title: t(`next.${name}Title`, params), text: t(`next.${name}Text`, params), label: t(`next.${name}Label`, params), run,
+  });
+  const status = (a: Record<string, any>) => String(a.status ?? "").toLowerCase();
+  const waiting = s.sessions.find((x) => x.status === "waiting");
+  if (waiting) return step("waiting", go(`/chat/${waiting.id}`));
+  // The introduction builds the profile; put aside, it opens again from here.
+  if (!s.profileReady) return step("profile", go("/welcome"));
+  if (!s.settings.markets?.length) return step("markets", go("/settings"));
+  const interview = s.applications.find((a) => status(a) === "interview");
+  if (interview) return step("interview", () => start(`/interview ${interview.company} ${interview.role}`), { company: interview.company });
+  const drafted = s.applications.find((a) => status(a) === "drafted");
+  if (drafted) return step("drafted", go("/apps"), { company: drafted.company });
+  const top = s.jobs.filter((j) => (j.status === "ranked" || j.status === "new") && firmScore(j) !== null && j.tier !== "far" && !j.veto && j.url).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
+  if (top) return step("top", () => start(`/apply ${top.url}`), { title: shortTitle(top.title, top), company: top.company, score: firmScore(top)! });
+  const fresh = s.jobs.filter((j) => j.status === "new" || j.status === "unreachable").length;
+  if (fresh) return step("fresh", go("/saved/found"), { n: fresh });
+  return step("start", go("/jobs"));
+}
+
+// A later stage counts the earlier ones as passed, because someone can apply to a job they found on their own.
+function journey(s: AppState, t: ReturnType<typeof useApp>["t"]) {
+  const st = appStats(s);
+  const ready = s.profileReady && s.settings.markets?.length > 0;
+  const made = st.drafted + st.sent;
+  const stage = (key: string, n: number, reached: boolean, href: string, done?: string) => ({
+    label: t(`home.stages.${key}`), hint: reached ? (done ?? t(`home.stages.${key}Done`, { n })) : t(`home.stages.${key}Todo`), reached, href,
+  });
+  const stages = [
+    stage("meet", 0, ready, "/profile", t("home.stages.meetReady")),
+    stage("find", s.jobs.length, s.jobs.length > 0, "/jobs"),
+    stage("cv", made, made > 0, "/apps"),
+    stage("send", st.sent, st.sent > 0, "/apps"),
+    stage("interview", st.interview, st.interview > 0, "/apps"),
+    stage("offer", st.offer, st.offer > 0, "/apps"),
+  ];
+  const furthest = stages.reduce((last, x, i) => (x.reached ? i : last), -1);
+  return { stages, current: Math.min(furthest + 1, stages.length - 1), finished: st.offer > 0 };
+}
 
 // The hand-drawn line under the name: a little uneven, as a pen would draw it.
 const LINE = "M1.5 4.4C10 3.1 19 3 30 3.8S52 5.2 64 4.3 86 2.9 98.5 4.5";

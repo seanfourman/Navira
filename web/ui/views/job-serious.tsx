@@ -1,11 +1,11 @@
-// A job's own page in the serious design (Sean 2026-11-28, the remaining pages board in user/mockups/navira-redesign:
+// A job's own page (Sean 2026-11-28, the remaining pages board in user/mockups/navira-redesign:
 // job option ב "תאים בצבע", and its states option ב). Read, it opens as the home page does: the title large with
 // applying beside it as the next step, then four flat colour cells with what matters for the decision (the score, the
 // pay, the workplace and the date to apply by), then a part each for how well it fits, the skills it asks for, its
 // details and the posting in its own words. Every other state speaks in one colour cell under the job's line: the AI at
 // work in black, a page that couldn't be read in yellow, a job not found in blue, the program to start again in green;
-// loading is a large flower on the paper. Everything it does is the cute page's (views/job.tsx): the same reading,
-// polling, AI analysis, applying, saving and way back.
+// loading is a large flower on the paper. The job is read with views/job.tsx's hooks: its reading, polling and AI
+// analysis; applying, saving and the way back are the lists' own.
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { Icon, safeUrl, Words } from "../kit";
@@ -84,7 +84,7 @@ function yearsPhrase([min, max]: [number | null, number | null], t: T) {
   if (min !== null) return min === 1 ? t("serious.job.sumYears.oneUp") : t("serious.job.sumYears.min", { min });
   return t("serious.job.sumYears.max", { max: max ?? 0 });
 }
-// The years as a fact, "0 עד 2 שנים": a range in words, the rest as the cute page has them.
+// The years as a fact, "0 עד 2 שנים": a range in words, the rest as experienceText (views/job.tsx) puts them.
 const yearsFact = (years: [number | null, number | null], t: T) =>
   years[0] !== null && years[1] !== null && years[0] !== years[1] && (years[0] || years[1]) ? t("serious.job.yearsRange", { min: years[0], max: years[1] }) : experienceText(years, t);
 

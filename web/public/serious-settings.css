@@ -1,12 +1,12 @@
-/* The serious design's settings page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
+/* Navira's settings page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
    serious.css; its rules are this page's own. views/settings-serious.tsx: option o5, "משפטים": every setting a plain
    sentence, what can be changed in it a green word that opens a small popover, areas marked in their rating's colour,
    words switched off struck through, switches at the start of the sentences they turn on, and a margin column for
    what does not fit a sentence. Polished from the board: one sentence to a line with air between, a heading for each
    paragraph in a column that stays in sight, three chapter headings, only what changes in green, roomier popovers. */
 
-.sset { --sset-way: 1; --sset-rule: rgb(27 25 23 / 12%); position: relative; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
-[dir="rtl"] .sset { --sset-way: -1; }
+.sset {  --sset-rule: rgb(27 25 23 / 12%); position: relative; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+[dir="rtl"] .sset {  }
 .sset p { margin: 0; }
 
 /* ---------- the opening: the label and whether all is saved, then where and how as one large sentence ---------- */
@@ -16,7 +16,7 @@
 .sset-hero-label h1 { margin: 0; color: var(--ink); font: inherit; }
 .sset-sample { color: var(--primary); text-decoration: underline dotted color-mix(in srgb, var(--primary) 60%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .sset-save { display: inline-flex; align-items: center; gap: 9px; color: var(--primary); font: 400 13px/1.3 var(--s-mono); white-space: nowrap; animation: sset-fade 0.35s ease both; }
-.sset-save::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px var(--good-soft); transition: background-color 0.3s ease; }
+.sset-save::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 0; background: currentColor; box-shadow: 0 0 0 4px var(--good-soft); transition: background-color 0.3s ease; }
 .sset-save.wait { color: var(--warn); }
 .sset-save.wait::before { background: var(--sky-4); box-shadow: 0 0 0 4px var(--warn-soft); animation: s-wait 1.1s ease-in-out infinite; }
 .sset-save.bad { color: var(--bad); white-space: normal; }
@@ -42,9 +42,9 @@
 /* A blank one (no currency yet) in grey, still dotted. */
 .sset-w.blank { color: var(--ink-3); }
 /* The words that add one more: small, a + that turns under the pointer (and to an × on the roles' list while it is open),
-   the tint filling it as a pill. */
+   the tint filling it as a square. */
 /* Its tint reaches past its end, but not its room, so a comma after it stays close. */
-.sset-w.sset-plus { display: inline-flex; align-items: center; gap: 0.3em; margin-inline: 0.08em -0.6em; padding: 0.3em 0.75em 0.3em 0.62em; border-radius: 50px; font: 500 0.5em/1 var(--s-sans); vertical-align: 0.24em; white-space: nowrap; text-decoration: none; background-size: 100% 0; }
+.sset-w.sset-plus { display: inline-flex; align-items: center; gap: 0.3em; margin-inline: 0.08em -0.6em; padding: 0.3em 0.75em 0.3em 0.62em; border-radius: 0; font: 500 0.5em/1 var(--s-sans); vertical-align: 0.24em; white-space: nowrap; text-decoration: none; background-size: 100% 0; }
 [dir="rtl"] .sset-w.sset-plus { padding: 0.3em 0.62em 0.3em 0.75em; }
 .sset-w.sset-plus:hover, .sset-w.sset-plus.open, .sset-w.sset-plus.turned { background-size: 100% 100%; }
 .sset-plus .icon { width: 1.1em; height: 1.1em; stroke-width: 2.2; transition: rotate 0.4s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -74,9 +74,10 @@
 .sset-tog::before { content: attr(data-hint); position: absolute; z-index: 5; bottom: calc(100% + 4px); left: 50%; padding: 6px 10px; background: var(--ink); color: var(--bg); font: 400 12px/1.2 var(--s-mono); white-space: nowrap; opacity: 0; transform: translate(-50%, 6px); transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); pointer-events: none; }
 .sset-tog:is(:hover, :focus-visible)::before { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.25s; }
 
-/* A switch at the start of its sentence: the knob slides across with a little overshoot, the track turning green. */
-.sset-sw { position: relative; display: inline-block; width: 50px; height: 28px; margin: 0; margin-inline-end: 0.45em; padding: 0; border: 1.5px solid var(--ink); border-radius: 50px; background: none; vertical-align: -0.04em; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
-.sset-sw i { position: absolute; top: 4px; inset-inline-start: 4px; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.3, 1.3), background-color 0.25s ease, scale 0.2s ease; }
+/* A switch at the start of its sentence: a square knob in a square track (Sean 2026-11-28: "עם גרסה מרובעת"), sliding
+   across with a little overshoot, the track turning green. */
+.sset-sw { position: relative; display: inline-block; width: 50px; height: 28px; margin: 0; margin-inline-end: 0.45em; padding: 0; border: 1.5px solid var(--ink); border-radius: 0; background: none; vertical-align: -0.04em; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.sset-sw i { position: absolute; top: 4px; inset-inline-start: 4px; width: 17px; height: 17px; border-radius: 0; background: var(--ink); transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.3, 1.3), background-color 0.25s ease, scale 0.2s ease; }
 .sset-sw[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
 .sset-sw[aria-checked="true"] i { background: #fff; }
 [dir="ltr"] .sset-sw[aria-checked="true"] i { translate: 22px 0; }
@@ -85,9 +86,9 @@
 .sset-sw:active i { scale: 0.88; }
 .sset-sw:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
-/* A state in a sentence (connected, waiting): small, with its dot, standing a little above the line. */
+/* A state in a sentence (connected, waiting): small, with its small square, standing a little above the line. */
 .sset-st { display: inline-flex; align-items: center; gap: 0.5em; margin-inline-start: 0.15em; color: var(--ink-2); font: 400 0.44em/1 var(--s-mono); letter-spacing: 0.02em; vertical-align: 0.34em; white-space: nowrap; animation: sset-fade 0.4s ease both; }
-.sset-st::before { content: ""; flex: none; width: 0.68em; height: 0.68em; border-radius: 50%; background: var(--ink-3); }
+.sset-st::before { content: ""; flex: none; width: 0.68em; height: 0.68em; border-radius: 0; background: var(--ink-3); }
 .sset-st.on { color: var(--primary); }
 .sset-st.on::before { background: var(--primary); box-shadow: 0 0 0 0.32em var(--good-soft); }
 .sset-st.wait { color: var(--warn); }
@@ -96,7 +97,7 @@
 .sset-st.bad::before { background: var(--bad); }
 .sset-own { margin-inline-start: 0.35em; color: var(--ink-2); font: 400 0.42em/1 var(--s-mono); vertical-align: 0.34em; }
 .sset-fixed { color: var(--ink-2); }
-.sset-soon { display: inline-flex; margin-inline-start: 0.4em; padding: 0.3em 0.75em; border: 1px solid var(--line); border-radius: 50px; color: var(--ink-2); font: 400 0.4em/1.2 var(--s-mono); vertical-align: 0.36em; }
+.sset-soon { display: inline-flex; margin-inline-start: 0.4em; padding: 0.3em 0.75em; border: 1px solid var(--line); border-radius: 0; color: var(--ink-2); font: 400 0.4em/1.2 var(--s-mono); vertical-align: 0.36em; }
 .sset-wait { color: var(--ink-3); }
 .sset-ext { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.2em; }
 .sset-ext:hover { text-decoration-color: currentColor; }
@@ -167,9 +168,9 @@
 .sset-fold > div { min-height: 0; overflow: hidden; }
 .sset-steps { display: grid; gap: 9px; margin: 0; padding: 2px 0; list-style: none; counter-reset: sset-step; }
 .sset-steps li { display: flex; align-items: flex-start; gap: 10px; }
-.sset-steps li::before { counter-increment: sset-step; content: counter(sset-step); flex: none; display: grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); font: 400 11px/1 var(--s-mono); }
+.sset-steps li::before { counter-increment: sset-step; content: counter(sset-step); flex: none; display: grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border: 1px solid var(--line); border-radius: 0; color: var(--ink); font: 400 11px/1 var(--s-mono); }
 
-/* Pills: the site's, a size smaller here; green when on or chosen, the ink one for running now. */
+/* Buttons: the site's square ones, a size smaller here; green when on or chosen, the ink one for running now. */
 .sset .s-pill.sset-pill { min-height: 34px; padding: 4px 15px; gap: 7px; font-size: 14px; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
 .sset .s-pill.sset-pill .icon { width: 15px; height: 15px; }
 .sset .s-pill.sset-pill:active:not(:disabled) { scale: 0.96; }
@@ -219,13 +220,13 @@
 .sset-query { color: var(--ink); font: 400 13px/1.4 var(--s-mono); }
 .sset-choices { display: flex; flex-wrap: wrap; gap: 8px; max-width: 376px; }
 .sset-choices.wide { max-width: 400px; }
-/* An area's ratings, each its colour: a dot before its name, the whole pill in its colour when chosen. */
-.sset-tone .sset-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); transition: background-color 0.2s ease; }
+/* An area's ratings, each its colour: a small square before its name, the whole button in its colour when chosen. */
+.sset-tone .sset-dot { flex: none; width: 9px; height: 9px; border-radius: 0; background: var(--tone); transition: background-color 0.2s ease; }
 .sset .s-pill.sset-tone[aria-checked="true"] { border-color: var(--tone); background: var(--tone); color: #fff; }
 .sset .s-pill.sset-tone.sset-edge[aria-checked="true"] { color: var(--ink); }
 .sset .s-pill.sset-tone[aria-checked="true"] .sset-dot { background: currentColor; opacity: 0.7; }
 .sset .s-pill.sset-tone.sset-far .sset-dot { background: none; border: 1.5px solid var(--ink); }
-.sset .s-pill.sset-tone.sset-far[aria-checked="true"] .sset-dot { border-color: currentColor; }
+.sset .s-pill.sset-tone.sset-far[aria-checked="true"] .sset-dot, .sset .s-pill.sset-tone.sset-far:hover .sset-dot { border-color: currentColor; }
 /* The countries to pick from, a short list that scrolls, half a row showing at its foot and fading there, so it is
    plain there are more. */
 .sset-list { display: flex; flex-direction: column; max-height: 228px; margin-inline: -8px; padding-bottom: 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -236,9 +237,9 @@
 .sset-list .icon { width: 16px; height: 16px; }
 .sset-row { display: flex; align-items: flex-end; gap: 12px; }
 .sset-row .s-pill { flex: none; }
-/* A number: less and more as round buttons at its sides, the number large between them. */
+/* A number: less and more as square buttons at its sides, the number large between them. */
 .sset-step { display: flex; align-items: center; gap: 16px; direction: ltr; }
-.sset-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+.sset-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .sset-round .icon { width: 16px; height: 16px; }
 .sset-round:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sset-round:active:not(:disabled) { scale: 0.92; }

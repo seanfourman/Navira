@@ -1,7 +1,7 @@
 // How much experience a job asks for, read from its words alone, no AI: the years its posting requires, in English or
 // Hebrew ("4+ years of experience", "3-5 years", "at least 2 years", "3 שנות ניסיון", "ניסיון של שנתיים לפחות"), and
 // whether its title is a senior one. A candidate looking for a junior role (the settings' seniority) is shown neither
-// a job asking for three years or more nor a senior title: such a job is filtered out of Pip's list, and its page
+// a job asking for three years or more nor a senior title: such a job is filtered out of Navira's list, and its page
 // says why (levelGate).
 
 export type Years = { min: number; max: number | null; quote: string };

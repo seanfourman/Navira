@@ -1,15 +1,15 @@
 #!/bin/bash
-# Pip on a Mac, for this user alone: no password, and nothing outside the user's own folders. In Terminal:
+# Navira on a Mac, for this user alone: no password, and nothing outside the user's own folders. In Terminal:
 #   curl -fsSL @SITE@/install.sh | bash
 # It brings in, each at a fixed version checked against its SHA-256, as the Windows installer does (pip.iss): Bun, a
-# Python of its own (python-build-standalone), a small TeX (TinyTeX, whose missing packages it installs as Pip's
+# Python of its own (python-build-standalone), a small TeX (TinyTeX, whose missing packages it installs as Navira's
 # templates ask for them), and the program's files from the site (site/deploy.ts writes this script there with their
-# hash). Then the packages, a launchd service that keeps Pip running from login, and Pip in the user's Applications:
-# his face in the menu bar, from login on too, with a menu to open Pip or quit it, and opened itself, it opens Pip, on
+# hash). Then the packages, a launchd service that keeps Navira running from login, and Navira in the user's Applications:
+# its icon in the menu bar, from login on too, with a menu to open Navira or quit it, and opened itself, it opens Navira, on
 # its site. Run again, it updates, and user/ stays as it is.
-# Installed once, Pip keeps itself as new as its site: a second launchd service runs update.sh (below) every few
+# Installed once, Navira keeps itself as new as its site: a second launchd service runs update.sh (below) every few
 # minutes, which runs the site's newest copy of this script with --update when the site has another version. Then
-# Pip goes on running while everything comes down, stops only while its new files go in, and opens no page.
+# Navira goes on running while everything comes down, stops only while its new files go in, and opens no page.
 #   curl -fsSL @SITE@/install.sh | bash -s -- --uninstall    takes it away, all but user/
 set -euo pipefail
 
@@ -26,6 +26,8 @@ TINYTEX_RELEASE="v2026.10"
 TINYTEX_SHA256="e40c294efae81026d8cc8d12c09d2dd456d268efe7fe092410478bc1973fd40f"
 PYTHON_PACKAGES="pypdf==6.21.2 pymupdf==1.28.2 pyyaml==6.0.3 openpyxl==3.1.5"
 
+# The folder and the services' ids keep the names installs before Navira gave them: the user's own files are in
+# that folder, and the services are known by those ids.
 ROOT="$HOME/Library/Pip"
 RUNTIME="$ROOT/runtime"
 APP="$ROOT/app"
@@ -37,8 +39,10 @@ UPDATE_AGENT="com.pip.update"
 UPDATE_PLIST="$HOME/Library/LaunchAgents/$UPDATE_AGENT.plist"
 # How often, in seconds, the update service asks the site for its version.
 UPDATE_EVERY=180
-OPENER="$HOME/Applications/Pip.app"
-LOG="$HOME/Library/Logs/Pip-install.log"
+# The app as installs before Navira named it, which an install or update takes away for the one named Navira.
+OLD_OPENER="$HOME/Applications/Pip.app"
+OPENER="$HOME/Applications/Navira.app"
+LOG="$HOME/Library/Logs/Navira-install.log"
 GUI="gui/$(id -u)"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -50,15 +54,16 @@ case "${1:-}" in
     launchctl bootout "$GUI/$AGENT" 2>/dev/null || true
     launchctl bootout "$GUI/$UPDATE_AGENT" 2>/dev/null || true
     pkill -f "$OPENER/Contents/MacOS/" 2>/dev/null || true
-    rm -rf "$PLIST" "$MENU_PLIST" "$UPDATE_PLIST" "$OPENER" "$RUNTIME" "$ROOT/open.sh" "$ROOT/front.js" "$ROOT/update.sh" "$ROOT/update-install.sh" "$ROOT/applet.sha256" "$ROOT/update-key.pem" "$ROOT/update-check"
+    pkill -f "$OLD_OPENER/Contents/MacOS/" 2>/dev/null || true
+    rm -rf "$PLIST" "$MENU_PLIST" "$UPDATE_PLIST" "$OPENER" "$OLD_OPENER" "$RUNTIME" "$ROOT/open.sh" "$ROOT/front.js" "$ROOT/update.sh" "$ROOT/update-install.sh" "$ROOT/applet.sha256" "$ROOT/update-key.pem" "$ROOT/update-check"
     [ -d "$APP" ] && find "$APP" -mindepth 1 -maxdepth 1 ! -name user -exec rm -rf {} +
-    say "Pip is gone. Your own files are still in $APP/user."
+    say "Navira is gone. Your own files are still in $APP/user."
     exit 0
     ;;
   --update) UPDATE=1 ;;
 esac
 
-[ "$(uname -s)" = "Darwin" ] || fail "This installs Pip on a Mac."
+[ "$(uname -s)" = "Darwin" ] || fail "This installs Navira on a Mac."
 # Apple's own chips even under Rosetta, which reports the Intel one.
 if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then ARCH=arm64; else ARCH=x64; fi
 
@@ -66,7 +71,7 @@ mkdir -p "$RUNTIME" "$APP" "$HOME/Library/LaunchAgents" "$HOME/Applications" "$H
 exec > >(tee -a "$LOG") 2>&1
 printf '\n===== %s, %s%s\n' "$(date)" "$ARCH" "$([ "$UPDATE" = 1 ] && echo ', update' || true)"
 TMP="$(mktemp -d)"
-# An update that stops partway leaves Pip running all the same, on whatever files it has.
+# An update that stops partway leaves Navira running all the same, on whatever files it has.
 finish() {
   local status=$?
   if [ "$UPDATE" = 1 ] && [ "$status" -ne 0 ]; then launchctl bootstrap "$GUI" "$PLIST" >/dev/null 2>&1 || true; fi
@@ -79,15 +84,16 @@ fetch() {
   curl -fL --retry 3 --progress-bar -o "$TMP/$2" "$1" || fail "Couldn't download $1"
   [ "$(shasum -a 256 "$TMP/$2" | awk '{print $1}')" = "$3" ] || fail "$2 isn't the file it should be: its SHA-256 differs."
 }
-# A file of Pip's written whole and then put in place, so one that runs as it is written over goes on reading its old
+# A file of Navira's written whole and then put in place, so one that runs as it is written over goes on reading its old
 # self.
 put() { cat >"$1.new" && mv -f "$1.new" "$1"; }
 
-# A first install stops a Pip that runs before anything else; an update leaves it running until its new files go in.
+# A first install stops a Navira that runs before anything else; an update leaves it running until its new files go in.
 if [ "$UPDATE" = 0 ]; then
-  say "Pip: stopping one that runs, if any"
+  say "Navira: stopping one that runs, if any"
   launchctl bootout "$GUI/$AGENT" 2>/dev/null || true
   pkill -f "$OPENER/Contents/MacOS/" 2>/dev/null || true
+  pkill -f "$OLD_OPENER/Contents/MacOS/" 2>/dev/null || true
 fi
 
 BUN="$RUNTIME/bun/bun"
@@ -120,23 +126,23 @@ if [ ! -x "$TEX/lualatex" ]; then
 else say "3/8 TeX, there already"; fi
 
 # The new files in place of the old, all but the user's own (user/) and the packages (node_modules), which bun brings
-# up to date next; a file the new version hasn't goes. An update stops Pip only from here until it runs again below.
-say "4/8 Pip's files"
+# up to date next; a file the new version hasn't goes. An update stops Navira only from here until it runs again below.
+say "4/8 Navira's files"
 fetch "$SITE/pip-app.tar.gz" app.tar.gz "$APP_SHA256"
 mkdir -p "$TMP/app" && tar -xzf "$TMP/app.tar.gz" -C "$TMP/app"
 [ "$UPDATE" = 1 ] && { launchctl bootout "$GUI/$AGENT" 2>/dev/null || true; }
-rsync -a --delete --exclude '/user/' --exclude 'node_modules/' "$TMP/app/" "$APP/" || fail "Pip's files didn't go in."
+rsync -a --delete --exclude '/user/' --exclude 'node_modules/' "$TMP/app/" "$APP/" || fail "Navira's files didn't go in."
 mkdir -p "$APP/user/app"
 
 export PATH="$RUNTIME/bun:$RUNTIME/python/bin:$TEX:/usr/bin:/bin:/usr/sbin:/sbin"
 
 say "5/8 Packages"
-(cd "$APP/web" && bun install --ignore-scripts) || fail "Bun couldn't install Pip's packages."
-python3 "$APP/tools/install_portal_clis.py" || say "(A job site's command line didn't install; Pip runs without it.)"
+(cd "$APP/web" && bun install --ignore-scripts) || fail "Bun couldn't install Navira's packages."
+python3 "$APP/tools/install_portal_clis.py" || say "(A job site's command line didn't install; Navira runs without it.)"
 python3 -m pip install --disable-pip-version-check --quiet $PYTHON_PACKAGES || fail "Python's packages didn't install."
 
-say "6/8 Pip, running from login on"
-# The server's log beside Pip rather than in user/, which opening another account moves aside (web/accounts.ts); it
+say "6/8 Navira, running from login on"
+# The server's log beside Navira rather than in user/, which opening another account moves aside (web/accounts.ts); it
 # stops with 75 to do that, and KeepAlive starts it again.
 mkdir -p "$APP/logs"
 put "$PLIST" <<EOF
@@ -158,7 +164,7 @@ put "$PLIST" <<EOF
   <key>StandardErrorPath</key><string>$APP/logs/server.log</string>
 </dict></plist>
 EOF
-launchctl bootstrap "$GUI" "$PLIST" || fail "launchd didn't take Pip's service."
+launchctl bootstrap "$GUI" "$PLIST" || fail "launchd didn't take Navira's service."
 
 say "7/8 TeX packages for the CV templates (the first time takes a few minutes)"
 tlmgr option repository ctan >/dev/null 2>&1 || true
@@ -180,9 +186,9 @@ build() {
   done
   return 1
 }
-# One that doesn't build leaves Pip installed all the same, without what it takes to make that kind of document yet;
+# One that doesn't build leaves Navira installed all the same, without what it takes to make that kind of document yet;
 # the log says why.
-unbuilt() { printf "\n\033[33m%s didn't build yet. Pip is installed, but makes no such documents till it does. Why:\033[0m\n" "$1"; tail -20 "$TMP/tex.log"; }
+unbuilt() { printf "\n\033[33m%s didn't build yet. Navira is installed, but makes no such documents till it does. Why:\033[0m\n" "$1"; tail -20 "$TMP/tex.log"; }
 WARM="$APP/warmup/cv"
 mkdir -p "$WARM"
 cp "$APP/templates/user/cv/main_example.tex" "$WARM/"
@@ -193,10 +199,10 @@ cp "$APP/templates/cv/one-page-clean/template.tex" "$WARM/"
 build "$WARM" lualatex -interaction=nonstopmode template.tex || true
 rm -rf "$APP/warmup"
 
-say "8/8 Pip in the menu bar and in Applications, and its updates"
-# What opening Pip does: starts the service if it isn't running, asks the server where to open Pip (/open in
+say "8/8 Navira in the menu bar and in Applications, and its updates"
+# What opening Navira does: starts the service if it isn't running, asks the server where to open Navira (/open in
 # web/server.ts), and opens the browser there; or, with a page of it open lately, brings its tab to the front
-# (front.js), and opens it anyway when no tab has Pip after all (one closed a moment ago, or in a browser that can't
+# (front.js), and opens it anyway when no tab has Navira after all (one closed a moment ago, or in a browser that can't
 # be asked for its tabs), so that a click always shows it, as on Windows. Beside the app rather than in it, so that an
 # update changes them without making the app again.
 put "$ROOT/open.sh" <<'EOF'
@@ -217,13 +223,14 @@ esac
 URL="$(printf '%s' "$PLAN" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')"
 open "${URL:-http://127.0.0.1:4174/?t=$TOKEN}"
 EOF
-# The tab of a page of Pip, by its title as the page sets it (web/ui/app.tsx), in the default browser when it is
+# The tab of a page of Navira, by its title as the page sets it (web/ui/app.tsx), in the default browser when it is
 # Safari or of Chrome's kind (Chrome, Brave, Edge, Vivaldi), which can be asked for their tabs: picked, its window put
 # above the browser's others, and the browser to the front. It prints the browser's id, or nothing with no tab of
-# Pip. The Mac asks once whether Pip may ask the browser, with the words the app carries (below).
+# Navira (or "Pip / ...", a page left open from before Navira). The Mac asks once whether Navira may ask the
+# browser, with the words the app carries (below).
 put "$ROOT/front.js" <<'EOF'
 ObjC.import("AppKit");
-const PIP = /^(\(\d+\) )?(\u05e4\u05d9\u05e4|Pip) \/ /;
+const PAGE = /^(\(\d+\) )?(Navira|\u05e4\u05d9\u05e4|Pip) \/ /;
 const MARKS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const CHROME = /^(com\.google\.Chrome|org\.chromium\.Chromium|com\.microsoft\.edgemac|com\.brave\.Browser|com\.vivaldi\.Vivaldi)/;
 function run() {
@@ -237,7 +244,7 @@ function run() {
     const w = browser.windows.byId(each);
     let titles;
     try { titles = safari ? w.tabs.name() : w.tabs.title(); } catch (e) { continue; }
-    const tab = titles.findIndex((title) => PIP.test(String(title || "").replace(MARKS, "")));
+    const tab = titles.findIndex((title) => PAGE.test(String(title || "").replace(MARKS, "")));
     if (tab < 0) continue;
     if (safari) {
       w.currentTab = w.tabs[tab];
@@ -254,7 +261,7 @@ function run() {
 }
 EOF
 # The key an update's signature is checked with (installer/signing.ts, update-key.pem). The private key that signs
-# never leaves the computer Pip is built on, so whoever took over the site couldn't hand this Mac a program of their
+# never leaves the computer Navira is built on, so whoever took over the site couldn't hand this Mac a program of their
 # own.
 put "$ROOT/update-key.pem" <<'UPDATE_KEY'
 -----BEGIN PUBLIC KEY-----
@@ -270,9 +277,9 @@ SVDH1zEQ5x9yD/nXW829kO8FizclavMcjU9qzEfu1hVXAgMBAAE=
 -----END PUBLIC KEY-----
 UPDATE_KEY
 # Updates: when the site's version for a Mac (version.json, site/deploy.ts) isn't this one's (app/VERSION.json,
-# installer/build.ts), its signature holds against the key above, and Pip isn't in the middle of something (/update
+# installer/build.ts), its signature holds against the key above, and Navira isn't in the middle of something (/update
 # in web/server.ts), the site's copy of this script, checked against the SHA-256 the signature vouches for, runs with
-# --update. Before it does, the server is told, so that the page says Pip is updating. A version tried already is
+# --update. Before it does, the server is told, so that the page says Navira is updating. A version tried already is
 # tried again only after six hours; a server that doesn't answer isn't in the middle of anything, so an update can
 # mend one that broke.
 put "$ROOT/update.sh" <<'EOF'
@@ -319,18 +326,18 @@ put "$UPDATE_PLIST" <<EOF
   <key>StartInterval</key><integer>$UPDATE_EVERY</integer>
   <key>RunAtLoad</key><true/>
   <key>AssociatedBundleIdentifiers</key><array><string>com.pip.open</string></array>
-  <key>StandardOutPath</key><string>$HOME/Library/Logs/Pip-update.log</string>
-  <key>StandardErrorPath</key><string>$HOME/Library/Logs/Pip-update.log</string>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/Navira-update.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/Navira-update.log</string>
 </dict></plist>
 EOF
 # An update runs inside the update service, which goes on as it is; an install starts it afresh.
 if [ "$UPDATE" = 0 ]; then
   launchctl bootout "$GUI/$UPDATE_AGENT" 2>/dev/null || true
-  launchctl bootstrap "$GUI" "$UPDATE_PLIST" || say "(launchd didn't take Pip's updates; running this command again later updates it.)"
+  launchctl bootstrap "$GUI" "$UPDATE_PLIST" || say "(launchd didn't take Navira's updates; running this command again later updates it.)"
 fi
 
 # The app, from login on as well: a second service opens it then, telling it so (--args login). launchd takes it at
-# the next login; this time the app is opened at the end. All three services show in the Mac's login items as Pip's
+# the next login; this time the app is opened at the end. All three services show in the Mac's login items as Navira's
 # (AssociatedBundleIdentifiers), not as the programs they run.
 put "$MENU_PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -344,12 +351,12 @@ put "$MENU_PLIST" <<EOF
 EOF
 
 # The app: an AppleScript one, made here by osacompile (every Mac has it, and an app made on the Mac itself opens
-# without Gatekeeper asking). It stays open with no window and no Dock icon, Pip's face in the menu bar (menu.png, a
-# template, which the menu bar colours to suit itself), and a menu: open Pip, or quit, which stops the service and
-# takes the face away, as quitting from the tray does on Windows. Opened by the user, now or later, it opens Pip
-# (open.sh); opened at login, it only shows the face. Its words are in Hebrew on a Mac in Hebrew, written as the
+# without Gatekeeper asking). It stays open with no window and no Dock icon, Navira's icon in the menu bar (menu.png, a
+# template, which the menu bar colours to suit itself), and a menu: open Navira, or quit, which stops the service and
+# takes the icon away, as quitting from the tray does on Windows. Opened by the user, now or later, it opens Navira
+# (open.sh); opened at login, it only shows the icon. Its words are in Hebrew on a Mac in Hebrew, written as the
 # letters' numbers to keep the script plain ASCII for osacompile. It is made again only when what it is made of
-# changed: made again, it is a new app to the Mac, which then asks once more whether Pip may ask the browser.
+# changed: made again, it is a new app to the Mac, which then asks once more whether Navira may ask the browser.
 cat >"$TMP/pip.applescript" <<'EOF'
 use AppleScript version "2.4"
 use scripting additions
@@ -360,11 +367,11 @@ property statusItem : missing value
 
 on run
 	showFace()
-	if ((current application's NSProcessInfo's processInfo()'s arguments()) as list) does not contain "login" then openPip()
+	if ((current application's NSProcessInfo's processInfo()'s arguments()) as list) does not contain "login" then openNavira()
 end run
 
 on reopen
-	openPip()
+	openNavira()
 end reopen
 
 on quit
@@ -373,7 +380,7 @@ on quit
 end quit
 
 on openFromMenu:sender
-	openPip()
+	openNavira()
 end openFromMenu:
 
 on quitFromMenu:sender
@@ -381,34 +388,34 @@ on quitFromMenu:sender
 	tell me to quit
 end quitFromMenu:
 
-on openPip()
+on openNavira()
 	do shell script "/bin/bash " & quoted form of ((POSIX path of (path to home folder)) & "Library/Pip/open.sh") & " >/dev/null 2>&1 &"
-end openPip
+end openNavira
 
 on showFace()
 	if statusItem is not missing value then return
 	if (user locale of (system info)) starts with "he" then
-		set openWords to string id {1508, 1514, 1497, 1495, 1514, 32, 1508, 1497, 1508}
+		set openWords to string id {1508, 1514, 1497, 1495, 1514, 32, 78, 97, 118, 105, 114, 97}
 		set quitWords to string id {1497, 1510, 1497, 1488, 1492}
-		set tipWords to string id {1508, 1497, 1508, 32, 1508, 1493, 1506, 1500}
+		set tipWords to string id {78, 97, 118, 105, 114, 97, 32, 1508, 1493, 1506, 1500}
 		set rightToLeft to true
 	else
-		set openWords to "Open Pip"
+		set openWords to "Open Navira"
 		set quitWords to "Quit"
-		set tipWords to "Pip is running"
+		set tipWords to "Navira is running"
 		set rightToLeft to false
 	end if
 	set statusItem to current application's NSStatusBar's systemStatusBar()'s statusItemWithLength:-1
 	set faceImage to current application's NSImage's alloc()'s initWithContentsOfFile:((POSIX path of (path to me)) & "Contents/Resources/menu.png")
 	if faceImage is missing value then
-		statusItem's button()'s setTitle:"Pip"
+		statusItem's button()'s setTitle:"Navira"
 	else
 		faceImage's setSize:{width:18, height:15}
 		faceImage's setTemplate:true
 		statusItem's button()'s setImage:faceImage
 	end if
 	statusItem's button()'s setToolTip:tipWords
-	set theMenu to current application's NSMenu's alloc()'s initWithTitle:"Pip"
+	set theMenu to current application's NSMenu's alloc()'s initWithTitle:"Navira"
 	theMenu's setAutoenablesItems:false
 	if rightToLeft then theMenu's setUserInterfaceLayoutDirection:1
 	set openItem to current application's NSMenuItem's alloc()'s initWithTitle:openWords action:"openFromMenu:" keyEquivalent:""
@@ -421,20 +428,21 @@ on showFace()
 	statusItem's setMenu:theMenu
 end showFace
 EOF
-DOES="To bring Pip's tab to the front, rather than opening it again."
+DOES="To bring Navira's tab to the front, rather than opening it again."
 printf '"NSAppleEventsUsageDescription" = "%s";\n' "$DOES" >"$TMP/en.strings"
-printf '"NSAppleEventsUsageDescription" = "%s";\n' '\U05db\U05d3\U05d9 \U05dc\U05d4\U05d1\U05d9\U05d0 \U05dc\U05e7\U05d3\U05de\U05ea \U05d4\U05de\U05e1\U05da \U05d0\U05ea \U05d4\U05dc\U05e9\U05d5\U05e0\U05d9\U05ea \U05e9\U05dc \U05e4\U05d9\U05e4, \U05d1\U05de\U05e7\U05d5\U05dd \U05dc\U05e4\U05ea\U05d5\U05d7 \U05d0\U05d5\U05ea\U05d4 \U05e9\U05d5\U05d1.' >"$TMP/he.strings"
-bun "$APP/web/icon.ts" mac "$TMP" || say "(Pip's pictures didn't draw: the menu bar shows its name instead of its face.)"
+printf '"NSAppleEventsUsageDescription" = "%s";\n' '\U05db\U05d3\U05d9 \U05dc\U05d4\U05d1\U05d9\U05d0 \U05dc\U05e7\U05d3\U05de\U05ea \U05d4\U05de\U05e1\U05da \U05d0\U05ea \U05d4\U05dc\U05e9\U05d5\U05e0\U05d9\U05ea \U05e9\U05dc Navira, \U05d1\U05de\U05e7\U05d5\U05dd \U05dc\U05e4\U05ea\U05d5\U05d7 \U05d0\U05d5\U05ea\U05d4 \U05e9\U05d5\U05d1.' >"$TMP/he.strings"
+bun "$APP/web/icon.ts" mac "$TMP" || say "(Navira's pictures didn't draw: the menu bar shows its name instead of its icon.)"
 MADE_OF="$(cat "$TMP/pip.applescript" "$TMP/en.strings" "$TMP/he.strings" "$TMP/menu.png" "$TMP/pip.png" 2>/dev/null | shasum -a 256 | awk '{print $1}')"
 REMADE=0
 if [ ! -d "$OPENER" ] || [ "$(cat "$ROOT/applet.sha256" 2>/dev/null || true)" != "$MADE_OF" ]; then
   REMADE=1
   pkill -f "$OPENER/Contents/MacOS/" 2>/dev/null || true
-  rm -rf "$OPENER"
-  osacompile -s -o "$OPENER" "$TMP/pip.applescript" || fail "osacompile couldn't make Pip's app."
+  pkill -f "$OLD_OPENER/Contents/MacOS/" 2>/dev/null || true
+  rm -rf "$OPENER" "$OLD_OPENER"
+  osacompile -s -o "$OPENER" "$TMP/pip.applescript" || fail "osacompile couldn't make Navira's app."
   INFO="$OPENER/Contents/Info.plist"
   plutil -replace CFBundleIdentifier -string com.pip.open "$INFO"
-  plutil -replace CFBundleName -string Pip "$INFO"
+  plutil -replace CFBundleName -string Navira "$INFO"
   plutil -replace LSUIElement -bool YES "$INFO"
   plutil -replace NSAppleEventsUsageDescription -string "$DOES" "$INFO"
   # Its icon is applet.icns, written over the one osacompile gives it, with no asset catalogue to take its place.
@@ -454,10 +462,10 @@ if [ ! -d "$OPENER" ] || [ "$(cat "$ROOT/applet.sha256" 2>/dev/null || true)" !=
 fi
 
 if [ "$UPDATE" = 1 ]; then
-  # The face back in the menu bar if the app was made again, and no page opened.
+  # The icon back in the menu bar if the app was made again, and no page opened.
   [ "$REMADE" = 1 ] && open -g -a "$OPENER" --args login
-  say "Pip is updated."
+  say "Navira is updated."
 else
-  say "Pip is installed. It opens now, with its face in the menu bar (open Pip, or quit), and from Pip in Applications. From now on it keeps itself up to date."
+  say "Navira is installed. It opens now, with its icon in the menu bar (open Navira, or quit), and from Navira in Applications. From now on it keeps itself up to date."
   open "$OPENER"
 fi

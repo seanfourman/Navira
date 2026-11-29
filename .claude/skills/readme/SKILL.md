@@ -77,7 +77,7 @@ If the project runs locally as a web app or a page, record from the real running
    into the project (Step 5); until then keep them in `user/portfolio/media/<project>/`.
 
 For a launch video with music and motion, the `/brag` skill makes one when it is installed, or else `/brag-slim`,
-which comes with Pip (`brag.mp4`); link it under the reel. It needs Node 22+ and FFmpeg; if either is missing, say
+which comes with Navira (`brag.mp4`); link it under the reel. It needs Node 22+ and FFmpeg; if either is missing, say
 so and ask before installing anything.
 
 Stop any server you started when you are done.

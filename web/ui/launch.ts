@@ -73,7 +73,6 @@ function land(l: Launch, convo: HTMLElement) {
   // On a computer the box keeps the focus it had, ready for the next message; a phone's keyboard stays shut.
   if (l.focused && matchMedia("(pointer: fine)").matches) area?.focus({ preventScroll: true });
   convo.querySelector(".chat-top")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 120, easing: "linear", fill: "backwards" });
-  convo.querySelector(".working-line")?.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 260, easing: OUT, fill: "backwards" });
   // The taller box's shape stays behind its words a moment, so nothing jumps at the start.
   if (l.box.height > now.height + 4) {
     const shape = document.createElement("div");

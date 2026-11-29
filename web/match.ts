@@ -1,7 +1,7 @@
 // The automatic score: how well a job fits, from words alone, with no AI, as a hiring system's keyword match would.
 // Four parts, each from 0 to 1: the skills its posting names that the profile shows too (a required one counting
 // twice an advantage), the years it asks against the level searched for, its title against the roles searched for,
-// and its area. Every job on Pip's list has one. A job whose posting isn't read yet, or won't open, has its title's
+// and its area. Every job on Navira's list has one. A job whose posting isn't read yet, or won't open, has its title's
 // and its area's alone (basis "title"), which counts its skills as not shown, so it never looks better than it may
 // be; reading its posting makes it whole. The AI's score, when the user asks for one, stands over it.
 import { readdirSync, readFileSync, statSync } from "node:fs";

@@ -1,6 +1,6 @@
 // The accounts on this computer. The open one is user/, as everything in the project expects (the agent's instructions
 // name its files so); the others wait in users/<id>/, each a whole user folder of its own, by the id its account.json
-// has, which is the same on all the account's computers (sync.ts). Opening another swaps the two while Pip starts again,
+// has, which is the same on all the account's computers (sync.ts). Opening another swaps the two while Navira starts again,
 // since files in user/ are in use while it runs: the server writes which one to open (users/switch.json) and stops,
 // and starting again, before anything reads user/ (switching.ts), it moves the open one out to users/<its id>/ and
 // the other in. users/ holds the computer's own files too, which no account has: its link to the site and its id.

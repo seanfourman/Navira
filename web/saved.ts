@@ -1,5 +1,5 @@
-// The jobs the user saved themselves, from a search's results or from what Pip found. They are kept apart from the
-// list Pip's own searches fill (user/job_scraper/seen_jobs.json, which the ranking and the daily run work from), so
+// The jobs the user saved themselves, from a search's results or from what Navira found. They are kept apart from the
+// list Navira's own searches fill (user/job_scraper/seen_jobs.json, which the ranking and the daily run work from), so
 // saving one changes nothing those do. Each is known by its address, with what was shown of it when it was saved,
 // the newest first.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

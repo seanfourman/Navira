@@ -1,12 +1,12 @@
-// The applications page in the serious design (Sean 2026-11-27, option o3 of the boards in
+// The applications page (Sean 2026-11-27, option o3 of the boards in
 // user/mockups/navira-redesign, "ציר זמן"). The applications by month, on one line through each one's day: the day's
 // number and its weekday at the side, a dot on the line in its status's colour, the company small and the role large
 // beside it, its documents as green links and what to do next as green words with an arrow; at the row's other end
 // its status as a pill that opens the list of statuses, and its two scores, which open the scores in full under it.
 // One sent two weeks ago or more and still unanswered has a dashed yellow line under its dot and its days counted. A
 // month where every application has closed folds to one line, opened by its pill. At the page's side: the yellow cell
-// of who hasn't replied (its reminders), the filter by status, and the recent documents. Everything it does is the
-// cute page's (views/apps.tsx): the same tracker, the same status change, the same conversations started.
+// of who hasn't replied (its reminders), the filter by status, and the recent documents. Its statuses, the line said
+// when one changes and the documents' links are in views/apps.tsx.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { shortTitle } from "../job-title";
@@ -177,7 +177,7 @@ export function AppsSerious() {
   const quiet = rows.filter((r) => r.quiet !== null).sort((x, y) => y.quiet! - x.quiet!);
   const counts = Object.fromEntries(GROUPS.map((g) => [g, g === "all" ? rows.length : rows.filter((r) => groupOf(r.current) === g).length])) as Record<Group, number>;
 
-  // The same change as the cute page's, and the same line said; under a filter it no longer fits, the row folds away
+  // The status changed and its line said; under a filter it no longer fits, the row folds away
   // first, before the list is taken again.
   const change = async (row: Row, status: string) => {
     setError("");
@@ -189,7 +189,7 @@ export function AppsSerious() {
       }
       await refresh();
       const said = statusLine(status, String(row.a.company ?? ""), t);
-      if (said) say(said[0], said[1]);
+      if (said) say(said);
     } catch (e) {
       setError(err(e));
     }
@@ -316,7 +316,7 @@ export function AppsSerious() {
 }
 
 // The yellow cell: the applications nobody has answered for two weeks, the longest wait first, and the reminders for
-// them (the cute page's "who hasn't replied"); with none, the same check all the same.
+// them (a check of who hasn't replied); with none, the same check all the same.
 const CLOCK = ["M100 34 C138 33 166 62 166 100 C167 138 138 166 100 166 C62 167 34 138 34 100 C33 62 62 35 100 34 Z", "M100 64 L100 102 L128 120"];
 function QuietCell({ quiet, onGo }: { quiet: Row[]; onGo: () => void }) {
   const { t } = useApp();

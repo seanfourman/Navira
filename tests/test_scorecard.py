@@ -110,7 +110,7 @@ class Card(unittest.TestCase):
         self.assertEqual(lens(card, "ats")["score"], 80)
         self.assertEqual(card["overall"], 97)
         self.assertEqual(scorecard.line(card), "Scorecard: Google 100, Amazon 100, Meta 100, Microsoft 100, Nvidia 100, IBM 100, Deloitte 100, "
-                                               "Workday A (85), Hiring systems 100, ATS 80, Pip 100. Overall 97.")
+                                               "Workday A (85), Hiring systems 100, ATS 80, Navira 100. Overall 97.")
 
     def test_a_weak_cv_loses_points_for_what_each_employer_names(self):
         problems = {"score": 25, "missing": ["SQL", "Power BI", "Excel"], "problems": ["no job dates with months"]}

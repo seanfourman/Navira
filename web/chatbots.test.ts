@@ -72,7 +72,7 @@ describe("chatbots", () => {
     ];
     const body = openaiRequest("gpt-6-luna", turns) as any;
     expect(body).toMatchObject({ model: "gpt-6-luna", stream: true, store: false });
-    expect(body.instructions).toContain("Pip");
+    expect(body.instructions).toContain("Navira");
     expect(body.input).toHaveLength(3);
     expect(body.input[0].content.map((c: any) => c.type)).toEqual(["input_image", "input_file", "input_text", "input_text"]);
     expect(body.input[0].content[0].image_url).toStartWith("data:image/png;base64,");

@@ -34,7 +34,7 @@ describe("answer parts", () => {
     expect(answerParts(mixed)).toEqual([{ md: mixed }]);
   });
 
-  test("keeps as words the questions Pip asks, each with why he asks on its own line", () => {
+  test("keeps as words the questions Navira asks, each with why he asks on its own line", () => {
     // Such questions once showed as cards to turn over to "how to answer" (2026-11-17).
     const asks = [
       "### לפני שאני מתחיל, שלוש שאלות",

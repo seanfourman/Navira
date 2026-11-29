@@ -113,7 +113,7 @@ A Featured project with no visuals that runs as a web app: offer to record a cov
 with Playwright from the running app (the `/readme` skill's Step 3 describes how).
 
 **A launch video** (`/portfolio video`, or offered for Featured projects): ask first, since it takes a while. Use
-the `/brag` skill when it is installed, or else `/brag-slim`, which comes with Pip, on the project's folder (a GitHub
+the `/brag` skill when it is installed, or else `/brag-slim`, which comes with Navira, on the project's folder (a GitHub
 project is cloned as in `add`). It needs Node 22+ and FFmpeg; if either is missing, say so and ask before installing
 anything. Have it write its output into a new folder in the system's temporary folder, never inside this project.
 Then copy its `brag.mp4` and `brag.jpg` into `user/portfolio/media/<slug>/`, record them as `media.video` and

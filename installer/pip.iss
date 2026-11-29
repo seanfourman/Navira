@@ -1,18 +1,20 @@
-﻿; PipSetup.exe: one file that puts Pip on a Windows computer, for the user who runs it and with no admin rights: the
-; program's files (staged by build.ts into stage\app) and its launcher (Pip.exe, launcher.cs); then what it needs
-; that the computer doesn't have yet (Bun, Python, MiKTeX) and its packages, a step at a time on the wizard's
-; installing page ([Code]); its shortcuts; and Pip started at the end. Everything it downloads, it downloads itself
+﻿; NaviraSetup.exe: one file that puts Navira on a Windows computer, for the user who runs it and with no admin rights:
+; the program's files (staged by build.ts into stage\app) and its launcher (Pip.exe, launcher.cs; the file keeps its
+; old name, which the shortcuts and taskbar pins of the installs before Navira point to); then what it needs that the
+; computer doesn't have yet (Bun, Python, MiKTeX) and its packages, a step at a time on the wizard's installing page
+; ([Code]); its shortcuts; and Navira started at the end. Everything it downloads, it downloads itself
 ; and checks against the checksum it has for it before using it; no script runs anything, it runs the programs
 ; themselves. Running it again over an install mends whatever failed and leaves the user's folder (user\) as it is;
 ; so does removing it, which takes away only what the installer and the program put in beside it. The wizard speaks
-; Hebrew or English with Windows, its Hebrew addressing no one as a man or a woman. Pip runs it itself, unseen, to
-; update (launcher.cs, with /UPDATE=1): then the steps only a first install needs are left out, and Pip starts again in
-; the background, as it was.
+; Hebrew or English with Windows, its Hebrew addressing no one as a man or a woman. Navira runs it itself, unseen, to
+; update (launcher.cs, with /UPDATE=1): then the steps only a first install needs are left out, and Navira starts again
+; in the background, as it was.
 ; Build: bun installer/build.ts (it needs Inno Setup 6). AppName and AppId can be given to ISCC (/D) to build a copy
-; that installs beside Pip under another name, to try an update without touching Pip.
+; that installs beside Navira under another name, to try an update without touching Navira. An install from before
+; Navira keeps its folder (Inno Setup finds it by AppId), so only a new one goes in {userpf}\Navira.
 
 #ifndef AppName
-  #define AppName "Pip"
+  #define AppName "Navira"
 #endif
 #ifndef AppId
   #define AppId "{{6C3B2E8A-4F1D-4B9E-A7C2-9D5E1F0A3B64}"
@@ -34,7 +36,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=out
-OutputBaseFilename=PipSetup
+OutputBaseFilename=NaviraSetup
 SetupIconFile=stage\pip.ico
 UninstallDisplayIcon={app}\Pip.exe
 UninstallDisplayName={#AppName}
@@ -51,7 +53,7 @@ SolidCompression=yes
 ShowLanguageDialog=auto
 LanguageDetectionMethod=uilanguage
 CloseApplications=no
-; Tells Explorer at the end to draw its icons afresh, so an install over an older one shows Pip's icon as it is now,
+; Tells Explorer at the end to draw its icons afresh, so an install over an older one shows the icon as it is now,
 ; not the one it kept from before.
 ChangesAssociations=yes
 
@@ -60,10 +62,10 @@ Name: "he"; MessagesFile: "compiler:Languages\Hebrew.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-he.SetupAppTitle=התקנת פיפ
-he.SetupWindowTitle=התקנת פיפ
-he.WelcomeLabel1=שלום, אני פיפ!
-he.WelcomeLabel2=אני אתקין את עצמי במחשב הזה: את התוכנה, ומה שהיא צריכה ועוד אין כאן. זה לוקח כמה דקות, ואחר כך נמשיך בדפדפן.
+he.SetupAppTitle=התקנת Navira
+he.SetupWindowTitle=התקנת Navira
+he.WelcomeLabel1=ברוכים הבאים ל-Navira
+he.WelcomeLabel2=ההתקנה מכניסה למחשב הזה את התוכנה, ואת מה שהיא צריכה ועוד אין כאן. זה לוקח כמה דקות, ואחר כך ממשיכים בדפדפן.
 he.ButtonBack=< ה&קודם
 he.ButtonNext=ה&בא >
 he.ButtonInstall=&התקנה
@@ -73,19 +75,19 @@ he.WizardSelectTasks=עוד כמה דברים
 he.SelectTasksDesc=מה עוד להוסיף?
 he.SelectTasksLabel2=אפשר לבחור מה עוד להוסיף, ואז "התקנה".
 he.WizardInstalling=מתקין
-he.InstallingLabel=רגע, אני מתקין את עצמי במחשב.
+he.InstallingLabel=רגע, מתקינים את Navira במחשב.
 he.StatusExtractFiles=מעתיק את הקבצים...
 he.StatusRunProgram=מסיים...
-he.FinishedHeadingLabel=פיפ במחשב!
-he.FinishedLabelNoIcons=פיפ מותקן במחשב הזה.
-he.FinishedLabel=פיפ מותקן במחשב הזה, ואפשר להפעיל אותו מקיצור הדרך Pip.
+he.FinishedHeadingLabel=Navira במחשב!
+he.FinishedLabelNoIcons=Navira מותקן במחשב הזה.
+he.FinishedLabel=Navira מותקן במחשב הזה, ואפשר להפעיל אותו מקיצור הדרך Navira.
 he.ClickFinish="סיום" יוצא מההתקנה.
 he.ExitSetupTitle=יציאה מההתקנה
-he.ExitSetupMessage=ההתקנה עוד לא הסתיימה, ופיפ לא יעבוד בלעדיה. אפשר להריץ אותה שוב מתי שרוצים.%n%nלצאת בכל זאת?
-he.ConfirmUninstall=להסיר את פיפ מהמחשב? התיקייה user, עם כל מה שנשמר בה, נשארת.
+he.ExitSetupMessage=ההתקנה עוד לא הסתיימה, ו-Navira לא יעבוד בלעדיה. אפשר להריץ אותה שוב מתי שרוצים.%n%nלצאת בכל זאת?
+he.ConfirmUninstall=להסיר את Navira מהמחשב? התיקייה user, עם כל מה שנשמר בה, נשארת.
 he.UninstallStatusLabel=רגע, מסיר את %1 מהמחשב.
-he.UninstalledAll=פיפ הוסר מהמחשב.
-he.UninstalledMost=פיפ הוסר. נשאר מה שנשמר בתיקייה user, ואפשר למחוק אותה ביד.
+he.UninstalledAll=Navira הוסר מהמחשב.
+he.UninstalledMost=Navira הוסר. נשאר מה שנשמר בתיקייה user, ואפשר למחוק אותה ביד.
 he.SelectLanguageTitle=שפת ההתקנה
 he.SelectLanguageLabel=באיזו שפה להתקין?
 he.SetupAborted=ההתקנה לא הושלמה.%n%nאפשר לתקן את מה שעצר אותה ולהריץ אותה שוב.
@@ -96,39 +98,48 @@ he.SetupFileMissing=הקובץ %1 חסר בהתקנה. כדאי להוריד א�
 he.SetupFileCorrupt=קבצי ההתקנה פגומים. כדאי להוריד אותה שוב.
 he.SetupFileCorruptOrWrongVer=קבצי ההתקנה פגומים, או שאינם של הגרסה הזו. כדאי להוריד אותה שוב.
 he.DiskSpaceWarning=צריך לפחות %1KB פנויים, ובכונן יש רק %2KB. להמשיך בכל זאת?
-en.SetupAppTitle=Pip Setup
-en.SetupWindowTitle=Pip Setup
-en.WelcomeLabel1=Hi, I'm Pip!
-en.WelcomeLabel2=I'll install myself on this computer: the program, and whatever it needs that isn't here yet. It takes a few minutes, and then we carry on in the browser.
+en.SetupAppTitle=Navira Setup
+en.SetupWindowTitle=Navira Setup
+en.WelcomeLabel1=Welcome to Navira
+en.WelcomeLabel2=This puts the program on this computer, with whatever it needs that isn't here yet. It takes a few minutes, and then it carries on in the browser.
 en.SelectTasksLabel2=Pick anything else to add, then Install.
-en.InstallingLabel=Hold on, I'm installing myself on this computer.
-en.FinishedHeadingLabel=Pip is on this computer!
-en.FinishedLabel=Pip is installed on this computer, and starts from the Pip shortcut.
-en.ConfirmUninstall=Remove Pip from this computer? The user folder, with everything kept in it, stays.
+en.InstallingLabel=Hold on, Navira is being installed on this computer.
+en.FinishedHeadingLabel=Navira is on this computer!
+en.FinishedLabel=Navira is installed on this computer, and starts from the Navira shortcut.
+en.ConfirmUninstall=Remove Navira from this computer? The user folder, with everything kept in it, stays.
 
 [CustomMessages]
 he.Desktop=קיצור דרך על שולחן העבודה
-he.Startup=להפעיל את פיפ כשהמחשב נדלק, בשביל החיפושים היומיים
-he.StepBun=מוריד את Bun, שפיפ רץ עליו...
+he.Startup=להפעיל את Navira כשהמחשב נדלק, בשביל החיפושים היומיים
+he.StepBun=מוריד את Bun, ש-Navira רץ עליו...
 he.StepPython=בודק שיש Python, ומתקין אם אין...
 he.StepLatex=בודק שיש MiKTeX בשביל קורות החיים, ומתקין אם אין. זה יכול לקחת כמה דקות...
-he.StepPackages=מתקין את החבילות של פיפ...
+he.StepPackages=מתקין את החבילות של Navira...
 he.StepWarmup=מכין את קורות החיים הראשונים, כדי ש-LaTeX יוריד כבר עכשיו כל מה שהם צריכים. זה יכול לקחת כמה דקות...
 he.StepFailed=לא הצלחתי: %1%n%nכדאי לבדוק את החיבור לאינטרנט ולהריץ את ההתקנה שוב: היא תמשיך מאיפה שנעצרה. מה קרה כתוב ב-%2
-he.Launch=להפעיל את פיפ עכשיו
+he.Launch=להפעיל את Navira עכשיו
 en.Desktop=A shortcut on the desktop
-en.Startup=Start Pip when the computer starts, for the daily searches
-en.StepBun=Downloading Bun, which Pip runs on...
+en.Startup=Start Navira when the computer starts, for the daily searches
+en.StepBun=Downloading Bun, which Navira runs on...
 en.StepPython=Checking for Python, and installing it if it isn't here...
 en.StepLatex=Checking for MiKTeX, for the CVs, and installing it if it isn't here. This can take a few minutes...
-en.StepPackages=Installing Pip's packages...
+en.StepPackages=Installing Navira's packages...
 en.StepWarmup=Making a first CV, so that LaTeX downloads everything CVs need now. This can take a few minutes...
 en.StepFailed=This didn't work: %1%n%nCheck the internet connection and run the installer again: it carries on from where it stopped. What happened is written in %2
-en.Launch=Start Pip now
+en.Launch=Start Navira now
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:Desktop}"
 Name: "startup"; Description: "{cm:Startup}"
+
+; The shortcuts of an install from before Navira, named Pip: theirs now are named Navira ([Icons]). Only in the
+; real build, never in a copy built under another name to try an update beside it.
+#if AppName == "Navira"
+[InstallDelete]
+Type: files; Name: "{userprograms}\Pip.lnk"
+Type: files; Name: "{userdesktop}\Pip.lnk"
+Type: files; Name: "{userstartup}\Pip.lnk"
+#endif
 
 [Files]
 Source: "stage\app\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -141,7 +152,7 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\Pip.exe"; Parameters: "--back
 
 [Run]
 Filename: "{app}\Pip.exe"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
-; An update: Pip back in the background, with no page opened; one open already carries on by itself. postinstall, which
+; An update: Navira back in the background, with no page opened; one open already carries on by itself. postinstall, which
 ; an unseen setup runs too, so that it starts after the steps ([Code]), on the packages as they are now.
 Filename: "{app}\Pip.exe"; Parameters: "--background"; Flags: postinstall nowait; Check: IsUpdate
 
@@ -171,7 +182,7 @@ function SetEnvironmentVariable(lpName, lpValue: String): BOOL;
 function ExpandEnvironmentStrings(lpSrc, lpDst: String; nSize: DWORD): DWORD;
   external 'ExpandEnvironmentStringsW@kernel32.dll stdcall';
 
-// Run by Pip itself to update (launcher.cs): no wizard, and only what an update needs.
+// Run by Navira itself to update (launcher.cs): no wizard, and only what an update needs.
 function IsUpdate: Boolean;
 begin
   Result := ExpandConstant('{param:update|0}') = '1';
@@ -393,7 +404,7 @@ begin
   end;
 end;
 
-// A Pip already running here stops before its files are replaced; once they are in, the steps run in turn, the
+// A Navira already running here stops before its files are replaced; once they are in, the steps run in turn, the
 // progress bar going all along, since how long each takes can't be known. An update leaves out LaTeX's warm-up: the
 // packages are in from the first install, and MiKTeX fetches any a new template lacks by itself.
 procedure CurStepChanged(CurStep: TSetupStep);

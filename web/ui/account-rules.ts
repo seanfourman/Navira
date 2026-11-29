@@ -1,5 +1,5 @@
 // What a new account's name and password need. The computer holds to it as it makes the account (auth.ts), and the
-// board that makes it shows it as it is typed (login.tsx). The name is what signing in on Pip's site takes too, so its
+// board that makes it shows it as it is typed (login.tsx). The name is what signing in on Navira's site takes too, so its
 // rule is the site's own (site/store.ts; ui.test.ts keeps the two the same): a letter or a digit first, then those,
 // dots, underscores, dashes and spaces, up to NAME_MAX in all. The password: PASSWORD_MIN characters or more, not one
 // of the 10,000 most common passwords (public/common-passwords.txt holds those as long as that, from SecLists' list),

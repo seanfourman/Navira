@@ -63,13 +63,13 @@ mkdirSync(APP_DIR, { recursive: true });
 if (!existsSync(TOKEN_FILE)) writeFileSync(TOKEN_FILE, crypto.randomUUID().replaceAll("-", ""));
 const TOKEN = readFileSync(TOKEN_FILE, "utf8").trim();
 const START_URL = `http://127.0.0.1:${PORT}/?t=${TOKEN}`;
-// The site (remote.ts). PIP_SITE is its address: an installed Pip, which the launcher gives it to, pairs with it as
+// The site (remote.ts). PIP_SITE is its address: an installed Navira, which the launcher gives it to, pairs with it as
 // soon as it starts and opens there; one run from the repository only offers it in the settings.
 const remote = createRemote({
   handle, port: PORT, localToken: TOKEN, defaultSite: process.env.PIP_SITE ?? "", pairWith: process.env.PIP_SITE ?? "", accountName: () => auth.user(),
 });
 
-// Where to open Pip in the browser: straight on its site by a one-time code when linked to one that answers in time
+// Where to open Navira in the browser: straight on its site by a one-time code when linked to one that answers in time
 // (remote.ts), or else here, on the start link; and whether a page of it is open on this computer already, so that no
 // second one opens. A page asks every few seconds (/api/me, /api/state), but one out of sight for a while only once a
 // minute: here it is seen by the server (pageSeen), and on the site by the site.
@@ -86,15 +86,15 @@ const openInBrowser = (url: string) => {
 };
 const openBrowser = async () => {
   const plan = await openPlan();
-  console.log(plan.already ? "Pip is open in the browser already." : `Opening it ${plan.url === START_URL ? "here" : "on the site"}.`);
+  console.log(plan.already ? "Navira is open in the browser already." : `Opening it ${plan.url === START_URL ? "here" : "on the site"}.`);
   if (!plan.already) openInBrowser(plan.url);
 };
 
-// Updates, asked about with the server's key by what updates an installed Pip from its site (installer/launcher.cs, a
-// Mac's update.sh) before it does: whether Pip is in the middle of something an update would cut short (a conversation
+// Updates, asked about with the server's key by what updates an installed Navira from its site (installer/launcher.cs, a
+// Mac's update.sh) before it does: whether Navira is in the middle of something an update would cut short (a conversation
 // running or waiting for an answer, the daily run, a search or a ranking) or someone used a page of it lately (a page
 // says so as it asks, /api/me?active=1), so that an update comes while no one is looking; and, posted, that it is
-// about to update, which the page asks about (/api/me), to wait quietly while Pip is away.
+// about to update, which the page asks about (/api/me), to wait quietly while Navira is away.
 const UPDATING_MS = 5 * 60_000;
 const IDLE_MS = 5 * 60_000;
 let updatingSince = 0;
@@ -222,12 +222,12 @@ const loggedIn = (id: string) => new Response(JSON.stringify({ ok: true }), { he
 // ---------- the accounts: several on this computer, and each on several computers (accounts.ts, sync.ts) ----------
 
 const COMPUTER = computerId();
-// Starts Pip again, to open another account or for its code changed (below): the server stops with RESTART, and the
+// Starts Navira again, to open another account or for its code changed (below): the server stops with RESTART, and the
 // launcher starts it again (installer/launcher.cs), as launchd does on a Mac on any stop that isn't clean, and so does
 // start-web.cmd. Run by hand otherwise, it has to be started again by hand (a server it started itself would go with
 // it on Windows).
 const RESTART = 75;
-function restart(note = "Stopped to open another account: start Pip again to open it.") {
+function restart(note = "Stopped to open another account: start Navira again to open it.") {
   setTimeout(() => {
     remote.stop();
     if (process.env.PIP_LAUNCHER !== "1" && process.env.XPC_SERVICE_NAME !== "com.pip.server") console.log(note);
@@ -237,19 +237,19 @@ function restart(note = "Stopped to open another account: start Pip again to ope
 // Something a restart would cut short: a conversation, a search, a ranking or the daily run at work.
 const working = () => listBusy !== "" || automation.isRunning() || listSessions().some((x) => x.status === "running");
 
-// Run from the repository, Pip starts itself again when its server's code changes, so a change to it shows without
+// Run from the repository, Navira starts itself again when its server's code changes, so a change to it shows without
 // starting it again by hand (Sean 2026-11-22): a few seconds after the last change to a file the server has loaded
 // (Bun's module cache; the interface, which the server builds again itself, build.ts, needs no restart), once nothing
 // is at work that a restart would cut short (a conversation at work or waiting for an answer, a search, a ranking or
 // the daily run), and only when the new code builds, so a change half made leaves this one running till the next. The
-// page is told it is updating first (/api/me), to wait quietly while Pip is away.
+// page is told it is updating first (/api/me), to wait quietly while Navira is away.
 const CODE_SETTLE_MS = 5000;
 let codeChangedAt = 0;
 let codeRestarting = false;
 if (existsSync(path.join(import.meta.dir, "..", ".git"))) {
   const plainPath = (p: string) => path.resolve(p).toLowerCase();
   const SELF = plainPath(path.join(import.meta.dir, "server.ts"));
-  // The files changed since the last start, by name, said in the window as Pip starts again.
+  // The files changed since the last start, by name, said in the window as Navira starts again.
   const changedFiles = new Set<string>();
   try {
     watch(import.meta.dir, { recursive: true }, (_event, file) => {
@@ -275,17 +275,17 @@ if (existsSync(path.join(import.meta.dir, "..", ".git"))) {
       if (codeChangedAt !== seen) return;
       const files = [...changedFiles].join(", ");
       if (!ok) {
-        console.error(`Pip's code changed (${files}) but doesn't build, so this one keeps running: ${why}`);
+        console.error(`Navira's code changed (${files}) but doesn't build, so this one keeps running: ${why}`);
         codeChangedAt = 0;
         changedFiles.clear();
         return;
       }
-      console.log(`Pip's code changed (${files}): starting again with it.`);
+      console.log(`Navira's code changed (${files}): starting again with it.`);
       updatingSince = Date.now();
       restarting = true;
-      setTimeout(() => restart("Stopped to start again with the new code: start Pip again."), 4000);
+      setTimeout(() => restart("Stopped to start again with the new code: start Navira again."), 4000);
     } catch (err) {
-      console.error("Pip's code changed, but its check failed; this one keeps running:", err);
+      console.error("Navira's code changed, but its check failed; this one keeps running:", err);
       codeChangedAt = 0;
     } finally {
       if (!restarting) codeRestarting = false;
@@ -311,7 +311,7 @@ async function openLocal(req: Request, other: LocalAccount, password: unknown): 
 // password, or one this browser has already (rememberedOf). The browser takes the login along and keeps the open
 // account's own with the others it remembers, so going back takes no password either; the key the browser and the
 // launcher open this server with is kept in the account's folder too (each account's folder has one, user/app/token),
-// and Pip starts again with it.
+// and Navira starts again with it.
 function switchTo(req: Request, other: LocalAccount, session: string): Response {
   if (working()) return json({ error: "account_busy" }, 409);
   writeFileSync(path.join(other.dir, "app", "token"), TOKEN);
@@ -419,7 +419,7 @@ async function peerRoutes(req: Request, url: URL): Promise<Response | null> {
   return file ? sealed(file) : json({ error: "not_found" }, 404);
 }
 
-// The open account kept alike with its other computers: soon after Pip starts, every quarter of an hour, and right
+// The open account kept alike with its other computers: soon after Navira starts, every quarter of an hour, and right
 // after a login, while this computer has the account's key.
 let syncing: Promise<void> | null = null;
 function syncNow() {
@@ -521,18 +521,18 @@ const TOKEN_COOKIE = `job_token=${TOKEN}; HttpOnly; SameSite=Strict; Path=/`;
 const LOCAL_PAGE = /^\/(?!\/)[A-Za-z0-9/_.-]{0,200}$/;
 
 // A browser without the cookie that wasn't let in by hand, as one sent by another site's link: a page that says how to
-// go on, in Pip's font, with a link to the same page, which a click lets in (openedByHand). No script runs on it, and
+// go on, in the site's font, with a link to the same page, which a click lets in (openedByHand). No script runs on it, and
 // the path it links to is this site's own.
 function turnedAway(url: URL) {
   const page = LOCAL_PAGE.test(url.pathname) ? url.pathname : "/";
-  const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pip</title><style>
-@font-face { font-family: Rubik; src: url(/fonts/rubik-hebrew.woff2) format("woff2"); unicode-range: U+0590-05FF; font-weight: 300 900; }
-@font-face { font-family: Rubik; src: url(/fonts/rubik-latin.woff2) format("woff2"); unicode-range: U+0000-00FF; font-weight: 300 900; }
-body { margin: 0; display: grid; place-items: center; min-height: 100vh; background: #fff; color: #0f1419; font: 16px/1.6 Rubik, "Segoe UI", system-ui, sans-serif; text-align: center; }
+  const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Navira</title><style>
+@font-face { font-family: Heebo; src: url(/fonts/heebo-hebrew.woff2) format("woff2"); unicode-range: U+0590-05FF; font-weight: 100 900; }
+@font-face { font-family: "Inter Tight"; src: url(/fonts/inter-tight-latin.woff2) format("woff2"); unicode-range: U+0000-00FF; font-weight: 100 900; }
+body { margin: 0; display: grid; place-items: center; min-height: 100vh; background: #fff; color: #0f1419; font: 16px/1.6 "Inter Tight", Heebo, "Segoe UI", system-ui, sans-serif; text-align: center; }
 p { margin: 0 0 8px; } a { color: #2f7a3a; font-weight: 600; }
 </style></head><body><main>
-<p>כדי להיכנס לפיפ, לוחצים כאן: <a href="${page}">כניסה לפיפ</a></p>
-<p dir="ltr" lang="en">To open Pip, click here: <a href="${page}">Open Pip</a></p>
+<p>כדי להיכנס ל-Navira, לוחצים כאן: <a href="${page}">כניסה ל-Navira</a></p>
+<p dir="ltr" lang="en">To open Navira, click here: <a href="${page}">Open Navira</a></p>
 </main></body></html>`;
   return new Response(html, {
     status: 401,
@@ -555,14 +555,14 @@ function rejected(req: Request, url: URL): Response | null {
     if (!req.headers.get("content-type")?.startsWith("application/json")) return new Response("Unsupported", { status: 415 });
   }
   if (!hasCookie(req)) {
-    // A page of Pip opened by hand in another browser on this computer (its address typed, a bookmark, a link from
+    // A page of Navira opened by hand in another browser on this computer (its address typed, a bookmark, a link from
     // another program, or the turned-away page's link), as Sean chose: the cookie, and on to the same page, where the
     // login asks for the account's password. After the host check above, and only a page loaded, never a write.
     if (req.method === "GET" && openedByHand(req.headers) && req.headers.get("x-pip-relayed") !== "1") {
       return new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, Location: LOCAL_PAGE.test(url.pathname) ? url.pathname : "/", "Set-Cookie": TOKEN_COOKIE } });
     }
     // The turned-away page's own font.
-    if (req.method === "GET" && /^\/fonts\/rubik-(hebrew|latin)\.woff2$/.test(url.pathname)) return null;
+    if (req.method === "GET" && /^\/fonts\/(heebo-hebrew|inter-tight-latin)\.woff2$/.test(url.pathname)) return null;
     return turnedAway(url);
   }
   return null;
@@ -809,7 +809,7 @@ async function api(req: Request, url: URL): Promise<Response> {
     if (parts[1] === "alert-test") {
       const settings = loadSettings();
       const he = language() === "he";
-      const desktop = await desktopNotice(he ? "פיפ: התראת בדיקה" : "Pip: a test alert", he ? "כך תיראה התראה על משרה חדשה." : "This is how a new job's alert looks.", `http://localhost:${PORT}/jobs`);
+      const desktop = await desktopNotice(he ? "Navira: התראת בדיקה" : "Navira: a test alert", he ? "כך תיראה התראה על משרה חדשה." : "This is how a new job's alert looks.", `http://localhost:${PORT}/jobs`);
       const to = settings.automation.email || readMailAccount()?.user;
       // The email as an alert looks, with a job made up for it, marked as an example.
       const lang = he ? "he" : "en";
@@ -820,9 +820,9 @@ async function api(req: Request, url: URL): Promise<Response> {
           title: "Junior Backend Developer", company: he ? "חברה לדוגמה" : "An example company", location: he ? "תל אביב" : "Tel Aviv",
           url: `http://localhost:${PORT}/jobs`, action: he ? "לדף המשרות" : "To the jobs page", lang, chips: [chip(he ? "פורסמה היום" : "Published today", "green")],
         })],
-        footer: he ? "נשלח מההתראות החיות של פיפ. אפשר לכבות אותן בהגדרות." : "Sent by Pip's live alerts. They can be turned off in the settings.",
+        footer: he ? "נשלח מההתראות החיות של Navira. אפשר לכבות אותן בהגדרות." : "Sent by Navira's live alerts. They can be turned off in the settings.",
       });
-      const mail = to ? await sendMail({ to, subject: he ? "פיפ: התראת בדיקה" : "Pip: a test alert", body: he ? "אם המייל הזה הגיע, ההתראות החיות יגיעו לכאן." : "If this email reached you, the live alerts will reach you here.", html, attachments: [] }) : { status: "no_address" as const };
+      const mail = to ? await sendMail({ to, subject: he ? "Navira: התראת בדיקה" : "Navira: a test alert", body: he ? "אם המייל הזה הגיע, ההתראות החיות יגיעו לכאן." : "If this email reached you, the live alerts will reach you here.", html, attachments: [] }) : { status: "no_address" as const };
       const telegram = settings.alerts.telegram && readTgAccount() ? await sendTelegram({ kind: "text", text: tgWords(lang).alertTest }, lang) : null;
       return json({ desktop, mail, telegram });
     }
@@ -1043,7 +1043,7 @@ async function tellAlerts(jobs: AlertJob[]) {
 // Every request, from this computer's browser or passed on from the phone by the site (remote.ts).
 async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
-  // Asked where to open Pip, by the launcher (installer/launcher.cs) or a second start, which open it there or, with a
+  // Asked where to open Navira, by the launcher (installer/launcher.cs) or a second start, which open it there or, with a
   // page open already, bring that one up.
   if (url.pathname === "/open" && url.searchParams.get("t") === TOKEN && HOSTS.has(req.headers.get("host") ?? "")) {
     return json(await openPlan());
@@ -1062,7 +1062,7 @@ async function handle(req: Request): Promise<Response> {
   }
   const refusal = rejected(req, url);
   if (refusal) return refusal;
-  // A page of Pip open on this computer, asking as it does every few seconds (not one on the site, passed on).
+  // A page of Navira open on this computer, asking as it does every few seconds (not one on the site, passed on).
   if ((url.pathname === "/api/me" || url.pathname === "/api/state") && req.headers.get("x-pip-relayed") !== "1") pageSeen = Date.now();
   const peer = await peerRoutes(req, url);
   if (peer) return peer;

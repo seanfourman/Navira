@@ -1,16 +1,12 @@
-// The frame: shared state, language, theme and design, the sidebar (or the serious design's header and footer), Pip's
-// notices, and which screen shows.
+// The frame: shared state, language and theme, the header and footer, the notices, and which screen shows.
 import React, { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { translate, translateFor, type Lang } from "./i18n";
-import { AiNewChat, api, copyText, desktopSystem, errorText, goTo, Icon, isComputer, macCommand, ROUTED, type ApiError } from "./kit";
+import { translate, type Lang } from "./i18n";
+import { api, copyText, desktopSystem, errorText, goTo, Icon, isComputer, macCommand, ROUTED, type ApiError } from "./kit";
 import { AccountDialog } from "./accounts";
 import { FloatBar } from "./floatbar";
-import { Pip, PipMark, type Mood } from "./pip";
 import { Apps } from "./views/apps";
 import { Chat } from "./views/chat";
 import { Editor, Files, Rules, Tools } from "./views/docs";
-import { Home, Sprite } from "./views/home";
 import { HomeSerious } from "./views/home-serious";
 import { PageSkeleton } from "./views/skeleton-serious";
 import { pageIn } from "./build-in";
@@ -28,12 +24,12 @@ import { Welcome } from "./views/welcome";
 
 export type AppState = {
   applications: Record<string, any>[]; jobs: Record<string, any>[]; files: { path: string; modified: number }[];
-  // The jobs the user saved themselves (saved.ts), apart from jobs, which Pip's searches found.
+  // The jobs the user saved themselves (saved.ts), apart from jobs, which the searches found.
   saved: { url: string; title: string; company: string; location: string; date: string; saved: string }[];
   // plain: chat only, answered by the settings' AI (agent.ts); engine: the name of the one that answered last.
   // agent: "codex" when ChatGPT works in it as an agent, through Codex (codex.ts).
   sessions: { id: string; title: string; status: string; createdAt: number; model?: string; access?: string; plain?: boolean; engine?: string; agent?: string; pinned?: number; archived?: boolean; project?: string; temporary?: boolean; auto?: boolean }[];
-  // The conversations' projects (projects.ts); a Pip from before them has none.
+  // The conversations' projects (projects.ts); an install from before them has none.
   projects?: { id: string; name: string; createdAt: number }[];
   settings: Record<string, any>; presets: Record<string, { name: string; places: string[] }[]>; profileReady: boolean;
   // Whether a key for ChatGPT (openai) is saved (chatbots.ts); the keys never come here. aiLogins: whether it is
@@ -58,12 +54,9 @@ export type AppState = {
   transcript?: { size: number; joinable: boolean } | null;
 };
 
-type News = { text: string; mood: Mood } | null;
-// Pip updating himself (App): announced and away, back and updated, or neither.
+type News = { text: string } | null;
+// The program updating itself (App): announced and away, back and updated, or neither.
 type Update = "" | "updating" | "updated";
-// The site's two designs (Sean 2026-11-25): the cute one with Pip the fox and the pixel forest, and the serious one,
-// paper and thin rules with no fox (public/serious.css).
-export type Look = "cute" | "serious";
 type Ctx = {
   s: AppState; loaded: boolean; refresh: () => Promise<void>;
   // Whether the page is on screen: the loading screen gone and the state in.
@@ -71,15 +64,13 @@ type Ctx = {
   lang: Lang; setLang: (l: Lang) => void; t: (key: string, params?: Record<string, string | number>) => any; err: (e: unknown) => string;
   // theme is "light", "dark", or "" to follow the computer.
   dark: boolean; toggleTheme: () => void; theme: string; setTheme: (mode: string) => void;
-  // Which of the two designs shows (public/serious.css), kept in this browser.
-  look: Look; setLook: (look: Look) => void;
   view: string; arg?: string;
-  say: (text: string, mood?: Mood, ms?: number) => void; news: News; update: Update;
+  say: (text: string, ms?: number) => void; news: News; update: Update;
   // access is how much the conversation may do without asking (policy.ts); left out, it asks. files are the ids
   // of uploads attached to the first message (uploads.ts).
   start: (prompt: string, model?: string, access?: string, files?: string[], temporary?: boolean, effort?: string) => Promise<void>;
-  // The same in the background: the conversation is made and listed, but the page stays where it is, and Pip
-  // peeks out while it works (PeekingPip).
+  // The same in the background: the conversation is made and listed, but the page stays where it is, and a notice
+  // says so while it works (Notice).
   run: (prompt: string) => Promise<void>;
   draft: React.MutableRefObject<string>;
   logout: () => void;
@@ -164,51 +155,16 @@ export function friendlyTitle(title: string, t: Ctx["t"]) {
   return detail ? `${name}: ${detail}` : name;
 }
 
-// One flat list, like a social site's sidebar; the order still runs from daily use to the advanced pages. The first
-// SHOWN are in the list, and those after them in More's menu at its end, where any page added later goes too.
+// The pages, in order from daily use to the advanced ones: the header's row and its More menu, the footer's columns.
 const NAV: [string, string][] = [
   ["dash", "home"], ["jobs", "jobs"], ["saved", "saved"], ["portals", "portals"], ["apps", "apps"], ["chat", "chat"],
   ["profile", "profile"], ["settings", "settings"], ["rules", "rules"], ["tools", "tools"], ["files", "files"], ["portfolio", "portfolio"], ["companies", "companies"],
 ];
-const SHOWN = 10;
-// Every page an address can open: the sidebar's, a CV or a letter in the editor, the introduction, and a job's own
+// Every page an address can open: the header's, a CV or a letter in the editor, the introduction, and a job's own
 // page (views/job.tsx).
 const PAGES = new Set([...NAV.map(([id]) => id), "cv", "letter", "welcome", "job"]);
 
-// The sidebar. Language and theme live on the settings page; the foot is the account, with its menu (AccountMenu).
-// Beside the logo, here only, a tag that says Pip is still in beta.
-function Sidebar() {
-  const { s, t, view } = useApp();
-  const current = view === "cv" || view === "letter" ? "files" : view;
-  const waiting = s.sessions.filter((x) => x.status === "waiting").length;
-  const more = NAV.slice(SHOWN);
-  // A page's row, in the list or in More's menu; i, its place, is for the menu's rows coming in one after another.
-  const row = ([id, icon]: [string, string], i: number) => (
-    <a key={id} href={pagePath(id)} aria-current={current === id ? "page" : undefined} style={{ "--i": i } as React.CSSProperties}>
-      <span className="nav-icon">
-        <Icon name={icon} filled={current === id} />
-        {id === "chat" && waiting > 0 && <span className="count" aria-label={t("nav.waiting", { n: waiting })}>{waiting}</span>}
-      </span>
-      <span className="nav-label">{t(`nav.${id === "dash" ? "home" : id}`)}</span>
-    </a>
-  );
-  return (
-    <nav className="side" aria-label={t("nav.main")}>
-      <div className="brand-row">
-        <a className="brand" href="/" aria-label={t("brand.name")}><PipMark /></a>
-        <span className="beta">{t("brand.beta")}</span>
-      </div>
-      <div className="nav">
-        {NAV.slice(0, SHOWN).map(row)}
-        {more.length > 0 && <More here={more.some(([id]) => id === current)}>{more.map(row)}</More>}
-      </div>
-      <AiNewChat label={t("chat.new")} />
-      <AccountMenu />
-    </nav>
-  );
-}
-
-// The serious design's header (public/serious.css), across the top in place of the sidebar: the name at the start,
+// The header (public/serious.css), across the top: the name at the start,
 // and at the end the pages as words, More after those the width has room for, a new conversation and the account. The
 // whole list is in the row and again in More's menu, and the stylesheet shows each page in one of them by the
 // window's width; on a phone all of them are in the menu, behind two lines. The page you are on is marked in green as
@@ -224,7 +180,7 @@ const HandRing = () => <svg className="s-ring" viewBox="0 0 182 72" preserveAspe
 // current page's in and the one left behind out.
 const HAND_MARK = "M5 13 C35 11.5 65 10 95 8";
 const HandMark = () => <svg className="s-hl" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d={HAND_MARK} /></svg>;
-// The serious design's name, Navira (Sean 2026-11-26, his pick after many): a flower of eight leaves like a compass
+// The name, Navira (Sean 2026-11-26, his pick after many): a flower of eight leaves like a compass
 // rose, the four main ways long and the four between short, all in ink, beside the name in Libre Baskerville drawn
 // as one path, so no font has to load for it. Under the pointer each leaf sways a little at its own pace, as the
 // reference's logo moves under the pointer (serious.css); when the pointer leaves it stops wherever it is, and
@@ -276,20 +232,20 @@ function Header() {
         <NaviraLogo label="Navira" beta={t("brand.beta")} />
         <nav className="s-nav" aria-label={t("nav.main")}>
           {NAV.map(link)}
-          <PopMenu className="s-more" label={t("nav.more")} near menuClass="s-menu" face={<><span className="s-more-word">{t("nav.more")}</span><span className="s-burger" aria-hidden="true"><i /><i /></span><HandRing /></>}>
+          <PopMenu className="s-more" label={t("nav.more")} menuClass="s-menu" face={<><span className="s-more-word">{t("nav.more")}</span><span className="s-burger" aria-hidden="true"><i /><i /></span><HandRing /></>}>
             {NAV.map(link)}
           </PopMenu>
         </nav>
         <div className="s-tools">
           <a className="s-pill" href="/chat/new"><Icon name="plus" />{t("chat.new")}</a>
-          <AccountMenu compact />
+          <AccountMenu />
         </div>
       </div>
     </header>
   );
 }
 
-// The pages that fill the window and scroll inside themselves, so the serious design's footer isn't under them.
+// The pages that fill the window and scroll inside themselves, so the footer isn't under them.
 const FILLS = new Set(["chat", "cv", "letter"]);
 // Its footer's columns: a few of the pages under a heading each.
 const FOOTER: [string, string[]][] = [
@@ -297,7 +253,7 @@ const FOOTER: [string, string[]][] = [
   ["work", ["apps", "chat", "tools"]],
   ["yours", ["profile", "rules", "files", "portfolio", "settings"]],
 ];
-// The serious design's footer (Sean 2026-11-27, option ב of the boards, "השם בגדול"): on the deep green, which on the
+// The footer (Sean 2026-11-27, option ב of the boards, "השם בגדול"): on the deep green, which on the
 // home page runs on from the hills' front one, the pages in three short rows, each after its group's name in small
 // capitals; the line of what the site is and the copyright at the other side; and under them the name, Navira, as
 // wide as the page, tone on tone, brightening a little under the pointer, sinking into the window's foot like a
@@ -329,26 +285,12 @@ function Footer() {
 const MORE_GAP = 6;
 const MORE_EDGE = 8;
 
-// More, at the end of the sidebar's list, as on a social site: a row like the others, three dots in a circle and the
-// word, that opens a round menu of the pages after the list's first SHOWN (PopMenu). While the page you are on is in
-// it, More is bold and its icon filled, as that page's own row would be.
-function More({ here, children }: { here: boolean; children: React.ReactNode }) {
-  const { t } = useApp();
-  return (
-    <PopMenu className={`nav-more ${here ? "here" : ""}`} face={<><span className="nav-icon"><Icon name="more" filled={here} /></span><span className="nav-label">{t("nav.more")}</span></>}>
-      {children}
-    </PopMenu>
-  );
-}
-
-// The account at the sidebar's foot, as on a social site: one button, the letter, the name, the account's @name and
-// three dots, that opens More's menu itself (PopMenu), its rows as More's are, an icon and the words. This computer's
-// other accounts, each opened with its password, or straight away once this browser has been in it (AccountDialog);
-// adding an account there is already, and making a new one, both on the login's board (Login); and logging out of
-// this one. A new account is made only on the computer itself, not through the site (server.ts).
-// compact: the serious design's, at the header's end: the letter alone in a ring, the name and @name at the head of
-// its menu, which opens beside it.
-function AccountMenu({ compact = false }: { compact?: boolean }) {
+// The account at the header's end: the letter alone in a ring, that opens a menu beside it (PopMenu), the name and
+// @name at its head, then its rows, an icon and the words. This computer's other accounts, each opened with its
+// password, or straight away once this browser has been in it (AccountDialog); adding an account there is already, and
+// making a new one, both on the login's board (Login); and logging out of this one. A new account is made only on the
+// computer itself, not through the site (server.ts).
+function AccountMenu() {
   const { s, t, logout, addAccount } = useApp();
   const [dialog, setDialog] = useState<{ name: string; remembered: boolean } | null>(null);
   const name = String(s.settings.displayName ?? "").trim() || s.account || "";
@@ -356,20 +298,10 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
   const here = ["127.0.0.1", "localhost"].includes(location.hostname);
   const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
   const letter = <span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>;
-  const face = compact ? letter : (
-    <>
-      {letter}
-      <span className="account-names">
-        <span className="account-name">{name}</span>
-        <bdi className="account-handle" dir="ltr">@{s.account ?? ""}</bdi>
-      </span>
-      <Icon name="dots" />
-    </>
-  );
   return (
     <>
-      <PopMenu className={compact ? "account s-account" : "account"} label={t("account.menu")} face={face} near={compact} menuClass={compact ? "s-menu" : ""}>
-        {compact && <div className="s-names"><strong dir="auto">{name}</strong><bdi dir="ltr">@{s.account ?? ""}</bdi></div>}
+      <PopMenu className="account s-account" label={t("account.menu")} face={letter} menuClass="s-menu">
+        <div className="s-names"><strong dir="auto">{name}</strong><bdi dir="ltr">@{s.account ?? ""}</bdi></div>
         {others.map((other, i) => (
           <button key={other} type="button" style={at(i)} onClick={() => setDialog({ name: other, remembered: Boolean(s.remembered?.includes(other)) })}>
             <span className="nav-icon"><span className="avatar" aria-hidden="true">{other.slice(0, 1).toUpperCase()}</span></span>
@@ -393,21 +325,18 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
   );
 }
 
-// The menus that pop out of the sidebar: More's and the account's. Each is round and as wide as the sidebar inside its
-// edges, and opens above its button, over what is before it; under it only where there is no room above (a phone's top
-// bar), as under it, it would lie over part of the main button. It pops out of its button's middle and goes back into
-// it (styles.css). It is a popover, so it stands above everything, and a click outside, Escape, an item picked in it,
-// the page scrolling or the window changing size close it, as they do Select's list. Opened with the keys, its first
-// item takes the focus, the arrow keys go up and down it, and Tab out of either end closes it. face is what the button
-// shows, and label names one that shows only an icon. near: a small menu beside its button instead of one as wide as
-// the sidebar (a conversation's ⋯), under the button or above it where there is no room, kept on the screen; an item
-// marked data-keep (one that opens the menu's next level) leaves it open; onToggle hears it open and close; menuClass
-// is a class of the menu's own.
-export function PopMenu({ className, face, label, children, near = false, onToggle, menuClass = "" }: { className: string; face: React.ReactNode; label?: string; children: React.ReactNode; near?: boolean; onToggle?: (open: boolean) => void; menuClass?: string }) {
+// A menu that pops out of its button (the header's More and account, a conversation's ⋯): small and beside its
+// button, under it or above it where there is no room, kept on the screen. It pops out of the button's middle and goes
+// back into it (styles.css). It is a popover, so it stands above everything, and a click outside, Escape, an item
+// picked in it, the page scrolling or the window changing size close it, as they do Select's list. Opened with the
+// keys, its first item takes the focus, the arrow keys go up and down it, and Tab out of either end closes it. face is
+// what the button shows, and label names one that shows only an icon. An item marked data-keep (one that opens the
+// menu's next level) leaves it open; onToggle hears it open and close; menuClass is a class of the menu's own.
+export function PopMenu({ className, face, label, children, onToggle, menuClass = "" }: { className: string; face: React.ReactNode; label?: string; children: React.ReactNode; onToggle?: (open: boolean) => void; menuClass?: string }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  // Whether the menu was open as More was pressed: the press has closed it already then, and the click that follows
+  // Whether the menu was open as its button was pressed: the press has closed it already then, and the click that follows
   // should not open it again.
   const wasOpen = useRef(false);
   const [open, setOpen] = useState(false);
@@ -430,28 +359,9 @@ export function PopMenu({ className, face, label, children, near = false, onTogg
   }, [open]);
 
   const show = (keys: boolean) => {
-    if (near) { showNear(keys); return; }
-    const el = button.current, pop = menu.current, side = el?.closest<HTMLElement>(".side");
-    if (!el || !pop || !side) return;
-    if (pop.matches(":popover-open")) { pop.hidePopover(); return; }
-    // Inside the sidebar's padding, and its border and scrollbar where it has them.
-    const bar = side.getBoundingClientRect(), pad = getComputedStyle(side);
-    const left = bar.left + side.clientLeft + parseFloat(pad.paddingLeft);
-    pop.style.width = `${side.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)}px`;
-    pop.showPopover();
-    // Then, shown and with its height, above its button or under it, growing from the button's middle, before it is
-    // drawn.
-    const at = el.getBoundingClientRect(), height = pop.offsetHeight;
-    const above = at.top - MORE_GAP - MORE_EDGE;
-    const top = height <= above || above > innerHeight - at.bottom - MORE_GAP - MORE_EDGE ? at.top - MORE_GAP - height : at.bottom + MORE_GAP;
-    Object.assign(pop.style, { left: `${left}px`, top: `${top}px`, transformOrigin: `${at.left + at.width / 2 - left}px ${at.top + at.height / 2 - top}px` });
-    if (keys) pop.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
-  };
-  const showNear = (keys: boolean) => {
     const el = button.current, pop = menu.current;
     if (!el || !pop) return;
     if (pop.matches(":popover-open")) { pop.hidePopover(); return; }
-    pop.style.width = "";
     pop.showPopover();
     const at = el.getBoundingClientRect(), width = pop.offsetWidth, height = pop.offsetHeight;
     const rtl = getComputedStyle(el).direction === "rtl";
@@ -467,7 +377,7 @@ export function PopMenu({ className, face, label, children, near = false, onTogg
       e.preventDefault();
       links[(at + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length]?.focus();
     } else if (e.key === "Tab" && at === (e.shiftKey ? 0 : links.length - 1)) {
-      // Back onto More, or on past it.
+      // Back onto its button, or on past it.
       menu.current?.hidePopover();
       button.current?.focus({ preventScroll: true });
       if (e.shiftKey) e.preventDefault();
@@ -485,7 +395,7 @@ export function PopMenu({ className, face, label, children, near = false, onTogg
       </button>
       {/* popover is not in React 18's types yet, so it goes in as a plain attribute. */}
       <div
-        ref={menu} id={`${id}-menu`} {...{ popover: "auto" }} className={`more-menu ${near ? "near" : ""} ${menuClass}`} onKeyDown={keys}
+        ref={menu} id={`${id}-menu`} {...{ popover: "auto" }} className={`more-menu near ${menuClass}`} onKeyDown={keys}
         onClick={(e) => { const hit = (e.target as Element).closest("a, button"); if (hit && !hit.hasAttribute("data-keep")) menu.current?.hidePopover(); }}
       >
         {children}
@@ -494,41 +404,28 @@ export function PopMenu({ className, face, label, children, near = false, onTogg
   );
 }
 
-export function companionLine(s: AppState, view: string, t: Ctx["t"]): { text: string; mood: Mood; href?: string; action?: string; news?: boolean } {
-  // The daily run's conversations (agent.ts Session.auto) aren't the user's, so Pip never says he is on one for them.
-  const waiting = s.sessions.find((x) => x.status === "waiting" && !x.auto);
-  const running = s.sessions.find((x) => x.status === "running" && !x.auto);
-  if (waiting) return { text: t("pip.waiting"), mood: "ask", href: `/chat/${waiting.id}`, action: t("pip.toChat"), news: true };
-  if (running) return { text: t("pip.running"), mood: "work", href: `/chat/${running.id}`, action: t("pip.watch") };
-  const line = t(`pip.views.${view}`);
-  return { text: typeof line === "string" && !line.startsWith("pip.") ? line : "", mood: "idle" };
-}
-
-// How long Pip takes to slide back behind the sidebar; matches peek-in in styles.css.
+// How long the notice takes to go; matches s-peek-down in serious.css.
 const PEEK_IN_MS = 420;
 
 // The commands that run in the background once started there (run): the smart search, and the ranking from the saved
-// jobs page; with what Pip says while each works, and once it is done or has stopped.
+// jobs page; with what the notice says while each works, and once it is done or has stopped.
 const BACKGROUND: Record<string, { work: string; done: string; stopped: string }> = {
   "/job-scraper": { work: "pip.peekWork", done: "pip.workDone", stopped: "pip.workStopped" },
   "/rank": { work: "pip.peekRank", done: "pip.rankDone", stopped: "pip.rankStopped" },
 };
 const inBackground = (title: string) => Object.hasOwn(BACKGROUND, title);
 
-// What Pip says from behind the sidebar (PeekingPip): its words, his mood, and where a click on him goes, if
-// anywhere, with that said for screen readers. key changes with each new thing he says, which pops the bubble anew.
-type Peek = { key: string; text: string; mood?: Mood; href?: string; label?: string };
+// What the notice says (Peek): its words, and where a click on it goes, if anywhere, with that said for screen
+// readers. key changes with each new thing it says, which brings its words in anew.
+type Peek = { key: string; text: string; href?: string; label?: string };
 
-// Pip peeking out from behind the sidebar at the bottom of the screen (up from the screen's bottom on a phone, where
-// the sidebar is a bar on top), saying what he has to say in a pixel speech bubble. First what matters most: Pip
-// updating himself, while he is away and once he is back (App's update); then what he says after something you did,
-// for a few seconds (say: saved, built, a status changed); then, but on the conversations page, where they are in
-// sight already, a conversation that waits for your answer, quietly, with no "!" (a click opens it, its name in his
-// label for screen readers only), or a command at work in the background, whose end he says too. He slides out,
-// leans out a little further now and then, pops up a new bubble with each new thing, and slides back in when he has
-// nothing to say (kept while he goes). His words are in the app's language and run its way, a line that starts
-// with a Latin company name too. The pages' own Pips stay as they are.
-function PeekingPip() {
+// The notice in the window's corner. First what matters most: the program updating itself, while it is away and once
+// it is back (App's update); then what is said after something you did, for a few seconds (say: saved, built, a
+// status changed); then, but on the conversations page, where they are in sight already, a conversation that waits
+// for your answer (a click opens it, its name in the label for screen readers only), or a command at work in the
+// background, whose end it says too. It comes in with each new thing and goes when there is nothing to say (kept while
+// it goes). Its words are in the app's language and run its way, a line that starts with a Latin company name too.
+function Notice() {
   const { s, t, view, say, news, update } = useApp();
   const waiting = s.sessions.find((x) => x.status === "waiting" && !x.auto);
   const working = s.sessions.find((x) => x.status === "running" && !x.auto && inBackground(x.title));
@@ -536,12 +433,12 @@ function PeekingPip() {
   const work = session === working;
   const workLine = working ? BACKGROUND[working.title].work : "pip.peekWork";
   const now: Peek | null = update
-    ? { key: update, text: t(update === "updating" ? "pip.updating" : "pip.updated"), mood: update === "updating" ? "work" : "happy" }
+    ? { key: update, text: t(update === "updating" ? "pip.updating" : "pip.updated") }
     : news
-      ? { key: `news:${news.text}`, text: news.text, mood: news.mood }
+      ? { key: `news:${news.text}`, text: news.text }
       : session
         ? {
-          key: `${session.id}:${work}`, text: t(work ? workLine : "pip.peek"), mood: work ? "work" : undefined, href: `/chat/${session.id}`,
+          key: `${session.id}:${work}`, text: t(work ? workLine : "pip.peek"), href: `/chat/${session.id}`,
           label: `${t(work ? workLine : "pip.peek")} ${t("pip.peekIn")} ${friendlyTitle(session.title, t)}`,
         }
         : null;
@@ -561,36 +458,20 @@ function PeekingPip() {
       if (x.status === "running") seen.current.add(x.id);
       else if ((x.status === "idle" || x.status === "error") && seen.current.delete(x.id)) {
         const lines = BACKGROUND[x.title];
-        say(t(x.status === "idle" ? lines.done : lines.stopped), x.status === "idle" ? "happy" : "confused");
+        say(t(x.status === "idle" ? lines.done : lines.stopped));
       }
     }
   }, [s.sessions]);
   if (!kept) return null;
-  // One element throughout, a link only while he leads somewhere, so Pip stays out as what he says changes. Where it
-  // leads somewhere, Navira's notice has an arrow at the end of its words, inside its frame (Sean's pick of 2026-11-28,
-  // "המסגרת של הפינה"); the cute design hides it (serious-parts.css).
+  // One element throughout, a link only while it leads somewhere, so it stays out as what it says changes. Where it
+  // leads somewhere, an arrow at the end of its words, inside its frame (Sean's pick of 2026-11-28, "המסגרת של הפינה").
   return (
     <a className={`peek ${leaving ? "leaving" : ""}`} href={kept.href} aria-label={kept.label} role={kept.href ? undefined : "status"}>
-      <Pip className="peek-pip" mood={kept.mood} />
       <span className="peek-say" key={kept.key}>
         <span className="peek-edge"><span className="peek-words">{kept.text}</span></span>
         {kept.href && <svg className="peek-arrow" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11 1l5 5-5 5" /></svg>}
-        <SpeechTail />
       </span>
     </a>
-  );
-}
-
-// The speech bubble's tail, in the bubble's pixels: its outline (k) and fill (w) on a grid of 3-pixel cells, the tip
-// down at the start side, by Pip. Its second row lies over the bubble's bottom edge, so the edge opens into it, and
-// its first, fill alone, over the bubble's white above that, so that wherever the edge falls between pixels, no line
-// of it shows across the opening.
-const TAIL = [".wwww.", "kwwwwk", ".kwwwk", "..kwwk", "...kwk", "....kk"];
-export function SpeechTail() {
-  return (
-    <svg className="peek-tail" viewBox="0 0 6 6" shapeRendering="crispEdges" aria-hidden="true">
-      {TAIL.flatMap((row, y) => [...row].map((c, x) => (c === "." ? null : <rect key={`${x},${y}`} x={x} y={y} width={1} height={1} className={c === "k" ? "tail-edge" : "tail-fill"} />)))}
-    </svg>
   );
 }
 
@@ -599,7 +480,7 @@ export function SpeechTail() {
 let lastChat = "";
 
 function Screen() {
-  const { s, view, arg, look } = useApp();
+  const { s, view, arg } = useApp();
   // A temporary conversation isn't remembered (it goes once left), nor is one that is gone.
   if (view === "chat" && arg && !s.sessions.find((c) => c.id === arg)?.temporary) lastChat = arg;
   if (lastChat && lastChat !== "new" && s.sessions.length && !s.sessions.some((c) => c.id === lastChat)) lastChat = "";
@@ -618,74 +499,41 @@ function Screen() {
     case "files": return <Files />;
     case "settings": return <Settings />;
     case "cv": case "letter": return <Editor key={`${view}/${arg}`} kind={view} name={arg ?? ""} />;
-    default: return look === "serious" ? <HomeSerious /> : <Home />;
+    default: return <HomeSerious />;
   }
 }
 
 // The page shows once its fonts are in, Hebrew and Latin alike, so nothing first shows in a stand-in font;
 // if they take longer than FONT_WAIT_MS it shows anyway.
-const FONTS = ["16px Rubik", "800 16px Handjet"];
-// The serious design's too, when it is the one picked.
-const SERIOUS_FONTS = ["300 16px Heebo", '16px "Inter Tight"', '16px "Libre Baskerville"', '16px "DM Mono"'];
+const FONTS = ["300 16px Heebo", '16px "Inter Tight"', '16px "Libre Baskerville"', '16px "DM Mono"'];
 const FONT_WAIT_MS = 3000;
-// The loading screen (in index.html) stays at least this long from the page opening, so Pip gets to hop and
-// leave its trail rather than flash by.
-const BOOT_MIN_MS = 1000;
 
 // The program stopped with its page open (its icon's Quit, the computer turned off, or from a phone the computer
-// unreachable): the whole page waits under the loading screen's own layout, Pip worried where he hops there, at his
-// size there, and under him, where the paw prints were, what happened and how to bring it back, rising in softly line
-// after line, and a plug inching to its socket while it waits. It asks every few seconds, and once the program answers
-// the page loads afresh, the way it was left.
-// Found so while the loading screen still shows (fromBoot), it doesn't fade in over it but grows out of it: once the
-// loading screen has had its time (ready, the page's booted) and its Pip is on the ground between two hops, he stays
-// there, worried, the paw prints fade under him, and the words rise in (from-boot in styles.css).
+// unreachable): the whole page is covered by what happened and how to bring it back. It asks every few seconds, and
+// once the program answers the page loads afresh, the way it was left. Found so while the loading screen still shows
+// (fromBoot), it grows out of it once the loading screen has had its time (ready, the page's booted), the words rising
+// in (from-boot in serious-entry.css).
 const OFFLINE_RETRY_MS = 2500;
-// An update's moment away, waited out with the page as it is (App); how long Pip says he is updated, once he is; and
-// how lately the page was used to count as in use.
+// An update's moment away, waited out with the page as it is (App); how long the notice says it is updated, once it
+// is; and how lately the page was used to count as in use.
 const UPDATE_QUIET_MS = 90_000;
 const UPDATED_MS = 5000;
 const ACTIVE_MS = 60_000;
-// The loading screen's hop (boot-hop in styles.css): how long one takes, and when in it Pip is up in the air.
-const HOP_MS = 720;
-const HOP_AIR = [0.12 * HOP_MS, 0.64 * HOP_MS];
 // How long the words take to be in.
 const SETTLE_MS = 2200;
-// Waiting for Pip: a plug inching to its socket in hard steps, a spark each time they meet, and back again
-// (offline-plug in styles.css). The plug's metal prongs come out of its body toward the socket, which comes before it
-// in the line, and its cable out of the other side.
-const SOCKET = ["OOOOOOOOO", "OwwwwwwwO", "OwOwwwOwO", "OwOwwwOwO", "OwwwwwwwO", "OwwwOwwwO", "OwwwwwwwO", "OOOOOOOOO"];
-const PLUG = [".....OOOOO...", ".....OyyyOmmm", "cccccOyyyO...", ".....OyyyOmmm", ".....OOOOO..."];
-const SPARK = ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"];
-const PLUG_INK = "#3a2414";
-const PLUG_AMBER = "#ffc94a";
 
-// The download's arrow into its tray, as on the introduction's first step.
-const GET = ["..OOO..", "..OYO..", "OOOYOOO", ".OYYYO.", "O.OYO.O", "O..O..O", "OOOOOOO"];
-const GetIcon = () => <Sprite className="offline-get-icon" rows={GET} colors={{ O: PLUG_INK, Y: PLUG_AMBER }} />;
-
-function Plugging() {
-  return (
-    <span className="offline-plug" aria-hidden="true">
-      <Sprite className="offline-socket" rows={SOCKET} colors={{ O: PLUG_INK, w: "#fffaf0" }} />
-      <Sprite className="offline-spark" rows={SPARK} colors={{ X: PLUG_AMBER }} />
-      <Sprite className="offline-plugged" rows={PLUG} colors={{ O: PLUG_INK, y: PLUG_AMBER, c: PLUG_INK, m: "#9aa0a8" }} />
-    </span>
-  );
-}
-
-// Pip away because it is updating itself (updating, which the program said just before it went): Pip at work rather
-// than worried, words that say so, and no download, Pip being on the computer.
-// In Navira (Sean 2026-11-28, the entry board's option ה, "קו על דיו") there is no fox and no plug: a dark screen with
-// the name very large and faint at its foot, the words, and one line across it broken in the middle, its two ends
-// reaching toward each other and drawing back while it waits; while it updates, the line whole with a green pulse
-// running along it. The download is on a green band at the foot, like the site's footer (serious-entry.css).
+// Away because it is updating itself (updating, which the program said just before it went): words that say so, and
+// no download, the program being on the computer.
+// (Sean 2026-11-28, the entry board's option ה, "קו על דיו") A dark screen with the name very large and faint at its
+// foot, the words, and one line across it broken in the middle, its two ends reaching toward each other and drawing
+// back while it waits; while it updates, the line whole with a green pulse running along it. The download is on a
+// green band at the foot, like the site's footer (serious-entry.css).
 function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: boolean; updating: boolean }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const [phase, setPhase] = useState<"waiting" | "showing" | "settled">(fromBoot ? "waiting" : "settled");
-  // On the site from a computer, in case Pip isn't on it at all: along the foot of the screen, apart from the words,
-  // where to get it for what it runs (the site's installer beside this page there, or on a Mac the command for
-  // Terminal, copied). On the computer's own address Pip is on it already.
+  // On the site from a computer, in case the program isn't on it at all: along the foot of the screen, apart from the
+  // words, where to get it for what it runs (the site's installer beside this page there, or on a Mac the command for
+  // Terminal, copied). On the computer's own address it is on it already.
   const [system] = useState(() => (!["127.0.0.1", "localhost"].includes(location.hostname) && isComputer() ? desktopSystem() : ""));
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   useEffect(() => {
@@ -697,13 +545,9 @@ function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: bool
     return () => { clearInterval(timer); removeEventListener("focus", check); document.removeEventListener("visibilitychange", check); };
   }, []);
   useEffect(() => {
-    if (phase !== "waiting" || !ready) return;
-    const hop = document.querySelector("#boot .boot-pip .pip-bob")?.getAnimations()[0]?.currentTime;
-    const at = typeof hop === "number" ? hop % HOP_MS : 0;
-    const timer = setTimeout(() => setPhase("showing"), at > HOP_AIR[0] && at < HOP_AIR[1] ? HOP_AIR[1] - at : 0);
-    return () => clearTimeout(timer);
+    if (phase === "waiting" && ready) setPhase("showing");
   }, [phase, ready]);
-  // In the same paint as this Pip shows, so the loading screen's and this one are never both or neither on screen; the
+  // In the same paint as this page shows, so the loading screen and this one are never both or neither on screen; the
   // loading screen goes once the words are in and this page is opaque over it.
   useLayoutEffect(() => {
     if (phase === "settled" && fromBoot) document.getElementById("boot")?.remove();
@@ -712,73 +556,45 @@ function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: bool
     const timer = setTimeout(() => setPhase("settled"), SETTLE_MS);
     return () => clearTimeout(timer);
   }, [phase]);
-  if (look === "serious") {
-    const copy = () => copyText(macCommand()).then((ok) => setCopied(ok ? "yes" : "no"));
-    return (
-      <div className={`offline sof ${fromBoot ? "from-boot" : ""} ${phase}`} role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-text">
-        <div className="sof-top"><NaviraLogo label="Navira" beta={t("brand.beta")} /></div>
-        <svg className="sof-giant" viewBox="45 -805 3237 816" aria-hidden="true"><path d={NAVIRA_WORD} /></svg>
-        <div className="sof-words">
-          <h1 id="offline-title">{t(updating ? "offline.updating.title" : "offline.title")}</h1>
-          <div id="offline-text" className="sof-text">
-            <p>{t(updating ? "offline.updating.text" : "offline.text")}</p>
-            <p>{t("offline.then")}</p>
-          </div>
-        </div>
-        {/* Laid out left to right whatever the language: its two ends are the screen's. */}
-        <div className={`sof-line ${updating ? "whole" : ""}`} dir="ltr" aria-hidden="true">
-          {updating
-            ? <><i className="sof-track"><b className="sof-run" /></i><i className="sof-end start" /><i className="sof-end end" /></>
-            : <><i className="sof-half left"><b /></i><i className="sof-half right"><b /></i></>}
-        </div>
-        <p className={`sof-wait ${updating ? "up" : ""}`} role="status">{t("offline.wait")}</p>
-        {system && !updating && (
-          <div className="sof-get">
-            <span key={copied} className="sof-q">{t(copied === "yes" ? "offline.macCopied" : "offline.none")}</span>
-            <span className="sof-side">
-              {copied === "no" && <code className="sof-cmd" dir="ltr">{macCommand()}</code>}
-              {system === "mac"
-                ? (
-                  <button type="button" className={`s-pill ${copied === "yes" ? "copied" : ""}`} onClick={copy}>
-                    <span key={copied} className="sof-swap">
-                      {copied === "yes"
-                        ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
-                        : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" /><path d="M3 10.5V3.5a1 1 0 0 1 1-1h6.5" /></svg>}
-                      {t(copied === "yes" ? "serious.entry.copied" : "offline.macCopy")}
-                    </span>
-                  </button>
-                )
-                : <a className="s-pill" href="/PipSetup.exe" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11" /></svg>{t("offline.get")}</a>}
-            </span>
-          </div>
-        )}
-      </div>
-    );
-  }
+  const copy = () => copyText(macCommand()).then((ok) => setCopied(ok ? "yes" : "no"));
   return (
-    <div className={`offline ${fromBoot ? "from-boot" : ""} ${phase}`} role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-text">
-      <div className="offline-stage">
-        <Pip mood={updating ? "work" : "worried"} className="offline-pip" />
-        <div className="offline-words">
-          <h1 id="offline-title">{t(updating ? "offline.updating.title" : "offline.title")}</h1>
-          <div id="offline-text" className="offline-text">
-            <p>{t(updating ? "offline.updating.text" : "offline.text")}</p>
-            <p>{t("offline.then")}</p>
-          </div>
-          <p className="offline-wait" role="status">{t("offline.wait")}<Plugging /></p>
+    <div className={`offline sof ${fromBoot ? "from-boot" : ""} ${phase}`} role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-text">
+      <div className="sof-top"><NaviraLogo label="Navira" beta={t("brand.beta")} /></div>
+      <svg className="sof-giant" viewBox="45 -805 3237 816" aria-hidden="true"><path d={NAVIRA_WORD} /></svg>
+      <div className="sof-words">
+        <h1 id="offline-title">{t(updating ? "offline.updating.title" : "offline.title")}</h1>
+        <div id="offline-text" className="sof-text">
+          <p>{t(updating ? "offline.updating.text" : "offline.text")}</p>
+          <p>{t("offline.then")}</p>
         </div>
       </div>
+      {/* Laid out left to right whatever the language: its two ends are the screen's. */}
+      <div className={`sof-line ${updating ? "whole" : ""}`} dir="ltr" aria-hidden="true">
+        {updating
+          ? <><i className="sof-track"><b className="sof-run" /></i><i className="sof-end start" /><i className="sof-end end" /></>
+          : <><i className="sof-half left"><b /></i><i className="sof-half right"><b /></i></>}
+      </div>
+      <p className={`sof-wait ${updating ? "up" : ""}`} role="status">{t("offline.wait")}</p>
       {system && !updating && (
-        <div className="offline-get">
-          <span>{t(copied === "yes" ? "offline.macCopied" : "offline.none")}</span>
-          {system === "mac"
-            ? <button type="button" className="offline-get-go" onClick={() => copyText(macCommand()).then((ok) => setCopied(ok ? "yes" : "no"))}><GetIcon />{t("offline.macCopy")}</button>
-            : <a className="offline-get-go" href="/PipSetup.exe" download><GetIcon />{t("offline.get")}</a>}
-          {copied === "no" && <code dir="ltr">{macCommand()}</code>}
+        <div className="sof-get">
+          <span key={copied} className="sof-q">{t(copied === "yes" ? "offline.macCopied" : "offline.none")}</span>
+          <span className="sof-side">
+            {copied === "no" && <code className="sof-cmd" dir="ltr">{macCommand()}</code>}
+            {system === "mac"
+              ? (
+                <button type="button" className={`s-pill ${copied === "yes" ? "copied" : ""}`} onClick={copy}>
+                  <span key={copied} className="sof-swap">
+                    {copied === "yes"
+                      ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
+                      : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" /><path d="M3 10.5V3.5a1 1 0 0 1 1-1h6.5" /></svg>}
+                    {t(copied === "yes" ? "serious.entry.copied" : "offline.macCopy")}
+                  </span>
+                </button>
+              )
+              : <a className="s-pill" href="/NaviraSetup.exe" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11" /></svg>{t("offline.get")}</a>}
+          </span>
         </div>
       )}
-      {/* As tall as the loading screen's paw prints, so Pip stands where he does there. */}
-      <span className="offline-floor" aria-hidden="true" />
     </div>
   );
 }
@@ -796,14 +612,13 @@ export function App() {
   const [needsAccount, setNeedsAccount] = useState(false);
   // On the site, before a phone or a computer reaches a computer of its own: the site answers for it (site/server.ts).
   const [site, setSite] = useState<SiteInfo | null>(null);
-  // The forest run plays when the page opens, not after a logout.
+  // The login's words rise in when the page opens, not after a logout.
   const [intro, setIntro] = useState(true);
   // The login's board over everything while logged in, from the account menu (addAccount).
   const [adding, setAdding] = useState<"" | "join" | "create">("");
   const [[view, arg], setRoute] = useState(readRoute);
   const [lang, setLangState] = useState<Lang>(() => (LANGUAGES_ON && stored("lang") === "en" ? "en" : "he"));
   const [theme, setTheme] = useState(() => (THEMES_ON ? stored("theme") ?? "" : "light"));
-  const [look, setLookState] = useState<Look>(() => (stored("look") === "serious" ? "serious" : "cute"));
   const [news, setNews] = useState<News>(null);
   const newsTimer = useRef<ReturnType<typeof setTimeout>>();
   // The page's scroller, for its floating bar (floatbar.tsx).
@@ -816,10 +631,10 @@ export function App() {
   // loading screen still showed, which Offline then grows out of.
   const [offline, setOffline] = useState<false | "boot" | "later">(false);
   // Said by the program a few seconds before it goes to update itself (web/server.ts's /update): then its moment away
-  // doesn't cover the page. Pip peeks out from behind the sidebar to say he is updating (PeekingPip), the page waits
-  // and, once the new one answers, carries on as it was, logged in still (auth.ts keeps logins), with what was typed
-  // and where it was, and Pip says he is updated before he goes back in. Only an update that takes longer than
-  // UPDATE_QUIET_MS covers the page, Offline saying Pip is updating. As it asks, the page also says whether someone
+  // doesn't cover the page. The notice says it is updating (Notice), the page waits and, once the new one answers,
+  // carries on as it was, logged in still (auth.ts keeps logins), with what was typed and where it was, and the notice
+  // says it is updated before it goes. Only an update that takes longer than UPDATE_QUIET_MS covers the page, Offline
+  // saying it is updating. As it asks, the page also says whether someone
   // used it lately (ACTIVE_MS), and an update waits till no one has for a while.
   const [update, setUpdate] = useState<Update>("");
   const updatingAt = useRef(0);
@@ -835,7 +650,7 @@ export function App() {
       if (updatingAt.current && Date.now() - updatingAt.current < UPDATE_QUIET_MS) return;
       setOffline((was) => was || (document.querySelector("#boot:not(.done)") ? "boot" : "later"));
     };
-    addEventListener("pip-offline", down);
+    addEventListener("navira-offline", down);
     const timer = setInterval(() => {
       api<{ updating?: boolean }>(Date.now() - usedAt.current < ACTIVE_MS ? "me?active=1" : "me").then((me) => {
         if (me.updating) {
@@ -843,7 +658,7 @@ export function App() {
           clearTimeout(updatedTimer.current);
           setUpdate("updating");
         } else if (updatingAt.current) {
-          // Back, updated: the state as it is now, and Pip says so for a moment.
+          // Back, updated: the state as it is now, and the notice says so for a moment.
           updatingAt.current = 0;
           setUpdate("updated");
           updatedTimer.current = setTimeout(() => setUpdate(""), UPDATED_MS);
@@ -853,7 +668,7 @@ export function App() {
     }, 5000);
     return () => {
       for (const kind of kinds) removeEventListener(kind, used, { capture: true });
-      removeEventListener("pip-offline", down);
+      removeEventListener("navira-offline", down);
       clearInterval(timer);
       clearTimeout(updatedTimer.current);
     };
@@ -874,7 +689,7 @@ export function App() {
 
   useEffect(() => {
     const done = () => setFontsReady(true);
-    Promise.allSettled([...FONTS, ...(stored("look") === "serious" ? SERIOUS_FONTS : [])].map((font) => document.fonts.load(font, "Pip פיפ"))).then(done);
+    Promise.allSettled(FONTS.map((font) => document.fonts.load(font, "Navira נווירה"))).then(done);
     const timer = setTimeout(done, FONT_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
@@ -884,26 +699,26 @@ export function App() {
     if (!ready || booted) return;
     const timer = setTimeout(() => {
       setBooted(true);
-      // Grown out of by the offline screen, which takes its Pip over and then takes it away (Offline).
+      // Grown out of by the offline screen, which then takes it away (Offline).
       if (document.querySelector(".offline.from-boot")) return;
       const boot = document.getElementById("boot");
       boot?.classList.add("done");
       setTimeout(() => boot?.remove(), 400);
-    }, Math.max(0, (look === "serious" ? 0 : BOOT_MIN_MS) - performance.now()));
+    }, 0);
     return () => clearTimeout(timer);
-  }, [ready, booted, look]);
+  }, [ready, booted]);
 
-  // In the serious design the page shows as soon as the account is known, the header real and placeholders where its
-  // state will be (PageSkeleton), so the loading screen, the same shape drawn before the script ran (index.html), goes
-  // at once (Sean 2026-11-27: no loading screen, the page with placeholders instead).
+  // The page shows as soon as the account is known, the header real and placeholders where its state will be
+  // (PageSkeleton), so the loading screen, plain paper drawn before the script ran (index.html), goes at once (Sean
+  // 2026-11-27: no loading screen, the page with placeholders instead).
   useEffect(() => {
-    if (look !== "serious" || auth !== "in" || document.querySelector(".offline.from-boot")) return;
+    if (auth !== "in" || document.querySelector(".offline.from-boot")) return;
     const boot = document.getElementById("boot");
     if (!boot) return;
     boot.classList.add("done");
     const timer = setTimeout(() => boot.remove(), 400);
     return () => clearTimeout(timer);
-  }, [look, auth]);
+  }, [auth]);
 
   useEffect(() => {
     api<{ loggedIn: boolean; needsAccount: boolean; site?: boolean; download?: string; mac?: boolean }>("me").then((me) => {
@@ -912,10 +727,10 @@ export function App() {
       setAuth(me.loggedIn ? "in" : "out");
     }).catch(() => setAuth("out"));
     const onExpired = () => { setIntro(false); setAuth("out"); };
-    addEventListener("pip-login-required", onExpired);
+    addEventListener("navira-login-required", onExpired);
     const onScheme = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     prefersDark.addEventListener("change", onScheme);
-    return () => { removeEventListener("pip-login-required", onExpired); prefersDark.removeEventListener("change", onScheme); };
+    return () => { removeEventListener("navira-login-required", onExpired); prefersDark.removeEventListener("change", onScheme); };
   }, [prefersDark]);
 
   // The page from the address as it changes, by Back and Forward (popstate) or in the page (ROUTED: kit's goTo, and the
@@ -968,18 +783,18 @@ export function App() {
     setRoute([page, undefined]);
   }, [auth, loaded, view, s.intro?.done]);
 
-  // In the serious design a page builds itself in, its frame first and then its words (build-in.ts), only after a
+  // A page builds itself in, its frame first and then its words (build-in.ts), only after a
   // wait: the site opening (the header with it), or a page's own data coming in. A page whose data is already in, as
   // on going from page to page, only fades in quickly (Sean 2026-11-27). Before it paints, so nothing shows before it
   // starts.
   const builtOnce = useRef(false);
   useLayoutEffect(() => {
-    if (look !== "serious" || auth !== "in" || !loaded) return;
+    if (auth !== "in" || !loaded) return;
     const main = mainRef.current;
     const first = !builtOnce.current;
     builtOnce.current = true;
     return pageIn(main?.querySelector<HTMLElement>(".main-body") ?? null, first ? main?.querySelector<HTMLElement>(".s-top-row") ?? null : null, first);
-  }, [look, auth, loaded, view]);
+  }, [auth, loaded, view]);
 
   // A language picked before logging in reaches the saved settings once they load.
   useEffect(() => {
@@ -998,22 +813,14 @@ export function App() {
     else delete document.documentElement.dataset.theme;
   }, [theme]);
 
-  useEffect(() => {
-    if (look === "serious") document.documentElement.dataset.look = look;
-    else delete document.documentElement.dataset.look;
-    // Its own icon in the browser's tab, as public/boot.js sets it before the first paint.
-    document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute("href", look === "serious" ? "/navira.svg" : "/icon.ico");
-  }, [look]);
-
-  // In the serious design the site is Navira and there is no one in it (Sean 2026-11-26): its own texts where Pip
-  // spoke, and Navira where he was named (translateFor, i18n.ts).
-  const t = useCallback((key: string, params?: Record<string, string | number>) => translateFor(look, lang, key, params), [lang, look]);
+  const t = useCallback((key: string, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
   const waiting = s.sessions.filter((x) => x.status === "waiting").length;
   // A new user's introduction, until it is finished or put aside, and whenever the home page sends them back to it
   // (its address kept to it as it is arrived at, above).
   const welcome = auth === "in" && loaded && (view === "welcome" || !s.intro?.done);
-  // In the serious design the site is called Navira (Sean 2026-11-26); the cute one keeps Pip.
-  useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}${look === "serious" ? "Navira" : t("brand.name")} / ${t(`nav.${welcome ? "welcome" : view === "dash" ? "home" : view}`)}`; }, [waiting, view, welcome, t, look]);
+  // The tab's title, "Navira / <page>", with the conversations waiting before it: the Windows launcher and the Mac's
+  // tab finder pick the tab by it.
+  useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}Navira / ${t(`nav.${welcome ? "welcome" : view === "dash" ? "home" : view}`)}`; }, [waiting, view, welcome, t]);
 
   const dark = theme === "dark" || (!theme && systemDark);
   // A conversation begun, and the state brought in with it listed. Ranking the new jobs and the smart search, with
@@ -1029,19 +836,11 @@ export function App() {
     return session;
   };
   const ctx: Ctx = {
-    s, loaded, refresh, shown: booted && loaded, lang, t, view, arg, news, update, draft, dark, theme, look,
+    s, loaded, refresh, shown: booted && loaded, lang, t, view, arg, news, update, draft, dark, theme,
     err: (e) => errorText(e as ApiError, lang),
     setTheme: (mode) => {
       setTheme(mode);
       store("theme", mode);
-    },
-    setLook: (next) => {
-      store("look", next);
-      // The whole page changes, so it cross-fades from one design to the other where the browser can.
-      const swap = () => flushSync(() => setLookState(next));
-      const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
-      if (doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(swap);
-      else swap();
     },
     setLang: (l) => {
       setLangState(l);
@@ -1054,9 +853,9 @@ export function App() {
       setTheme(next);
       store("theme", next);
     },
-    say: (text, mood = "wave", ms = 7000) => {
+    say: (text, ms = 7000) => {
       clearTimeout(newsTimer.current);
-      setNews({ text, mood });
+      setNews({ text });
       newsTimer.current = setTimeout(() => setNews(null), ms);
     },
     start: async (prompt, model, access, files, temporary, effort) => {
@@ -1073,26 +872,24 @@ export function App() {
 
   return (
     <AppContext.Provider value={ctx}>
-      {/* Not under Offline, where its forest would run unseen and its field take the focus. */}
+      {/* Not under Offline, where its field would take the focus. */}
       {auth === "out" && booted && !offline && <Login intro={intro} create={needsAccount} site={site} onDone={() => { setNeedsAccount(false); setRoute(readRoute()); setAuth("in"); }} />}
       {/* The same board from the account menu, in place of the page until it opens the account or goes back. */}
       {auth === "in" && adding && !offline && <Login intro={false} create={adding === "create"} join={adding === "join"} onBack={() => setAdding("")} onDone={() => setAdding("")} />}
       {welcome && <div className={`welcome-wrap ${booted ? "entering" : "waiting"}`}><Welcome /></div>}
       {/* Laid out but hidden until the state is in too, so the first thing shown is the real page; then it fades in. */}
       {auth === "in" && !welcome && !adding && (
-        <div className={`shell ${look === "serious" ? "s-live" : booted && loaded ? "entering" : "waiting"}`} aria-busy={!(booted && loaded)}>
-          {look === "serious" ? (
-            // The header scrolls with the page and stays at its top (sticky), so what scrolls is the whole window's
-            // height and its bar runs from the window's top; the page under it is a block at least the window's height,
-            // so the footer starts no higher than the window's foot.
-            <main id="main" tabIndex={-1} ref={mainRef}>
-              <Header />
-              <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton view={view} label={t("common.loading")} />}</div>
-              {!FILLS.has(view) && <Footer />}
-            </main>
-          ) : <><Sidebar /><main id="main" tabIndex={-1} ref={mainRef}><Screen /></main></>}
+        <div className="shell s-live" aria-busy={!(booted && loaded)}>
+          {/* The header scrolls with the page and stays at its top (sticky), so what scrolls is the whole window's
+              height and its bar runs from the window's top; the page under it is a block at least the window's height,
+              so the footer starts no higher than the window's foot. */}
+          <main id="main" tabIndex={-1} ref={mainRef}>
+            <Header />
+            <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton view={view} label={t("common.loading")} />}</div>
+            {!FILLS.has(view) && <Footer />}
+          </main>
           <FloatBar scroller={mainRef} />
-          <PeekingPip />
+          <Notice />
         </div>
       )}
       {offline && <Offline fromBoot={offline === "boot"} ready={booted} updating={update === "updating"} />}

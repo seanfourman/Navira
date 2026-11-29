@@ -1,10 +1,9 @@
-// Companies hiring now in the serious design (Sean 2026-11-28, option ב of the remaining pages board in
-// user/mockups/navira-redesign, "שורות כמו בדף הבית"): one row per company as the home page's rows are, its best fit as a
-// big number at its start, its name in mono with its industry under it, where its jobs are and how many, under a big
-// search on one line. A company opened turns its row into an ink band that stays at the top, and its jobs open under it
-// as the saved page's rows (FoundRow), joined to it by a line. The jobs whose employer isn't named are one entry, "לא
-// ידוע", in a lighter grey. Everything is the cute page's (Companies in views/companies.tsx): the same companies,
-// search and open company, passed in, so switching designs keeps them.
+// Companies hiring now (Sean 2026-11-28, option ב of the remaining pages board in user/mockups/navira-redesign, "שורות
+// כמו בדף הבית"): one row per company as the home page's rows are, its best fit as a big number at its start, its name
+// in mono with its industry under it, where its jobs are and how many, under a big search on one line. A company opened
+// turns its row into an ink band that stays at the top, and its jobs open under it as the saved page's rows (FoundRow),
+// joined to it by a line. The jobs whose employer isn't named are one entry, "לא ידוע", in a lighter grey. The
+// companies, the search and the open company are Companies' (views/companies.tsx), passed in.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app";
 import { External, Icon } from "../kit";

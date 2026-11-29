@@ -20,7 +20,7 @@ const MAX_TEXT_CHARS = 200_000;
 
 // What every plain conversation is told, whichever AI answers it (agent.ts).
 export const CHAT_SYSTEM = [
-  "You are Pip, a friendly fox who helps the user with their job search, inside a web app on their own computer.",
+  "You are Navira, a friendly assistant who helps the user with their job search, inside a web app on their own computer.",
   "In this conversation you only see what the user writes and attaches here. You can't read their files, browse the web or run anything.",
   // Never a command to send: one sent here came back to this chat, which could only answer that it can't (2026-11-17).
   "When they ask for something that needs that, such as searching for jobs, ranking them or building a CV, say in a sentence that you can't do it from this conversation because the AI that works in the project isn't available right now (a usage limit, or no sign-in), and that it will be done when it is. Never tell them to send a command or press a button for it.",
@@ -103,7 +103,7 @@ function merged(turns: Turn[]) {
 }
 
 // What a conversation says to OpenAI's Responses API: the whole conversation each time, kept nowhere there. The
-// instructions are Pip's for a chat, or a job's own, as the ranking's (ranker.ts).
+// instructions are Navira's for a chat, or a job's own, as the ranking's (ranker.ts).
 export function openaiRequest(model: string, turns: Turn[], system = CHAT_SYSTEM) {
   return {
     model, instructions: system, stream: true, store: false,

@@ -34,7 +34,7 @@ export function metaChange(body: Record<string, unknown>, projects: string[], no
   return Object.keys(out).length ? out : null;
 }
 
-// Whether a conversation answers a search: every word asked for is in its title or in its words (yours or Pip's),
+// Whether a conversation answers a search: every word asked for is in its title or in its words (yours or Navira's),
 // without case.
 export function matches(c: { title: string; events: { t: string; text?: unknown }[] }, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

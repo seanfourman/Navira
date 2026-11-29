@@ -1,5 +1,5 @@
 // Secrets kept on this computer (the mail password, the AI keys), sealed for this user: with Windows' own DPAPI, or on
-// a Mac with a key of Pip's own kept in the user's keychain. An agent's command may read files without asking (Codex
+// a Mac with a key of Navira's own kept in the user's keychain. An agent's command may read files without asking (Codex
 // runs plain reads on its own), so a read of the file shows only ciphertext; opening it takes a call to Windows or to
 // the keychain that an agent's command would have to ask for, and the approval shows it. Elsewhere a secret stays as
 // it is, in a file only the user can read. The secret goes to PowerShell through stdin, never an argument, and an
@@ -11,6 +11,7 @@ const MAC_PREFIX = "keychain:";
 const SEAL = "Add-Type -AssemblyName System.Security; $b = [Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b, $null, 'CurrentUser'))";
 const OPEN = "Add-Type -AssemblyName System.Security; $b = [Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Console]::Out.Write([Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect($b, $null, 'CurrentUser')))";
 // The keychain item holding a Mac's key: made by the security tool, which reads it back without asking.
+// Named as before Navira: the key already kept there, under this name, opens what is sealed.
 const KEYCHAIN_ITEM = ["-a", "pip", "-s", "Pip secrets"];
 const opened = new Map<string, string>();
 

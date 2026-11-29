@@ -109,7 +109,7 @@ jobs:
   web-tests:
     # The web app's own suite (web/*.test.ts): the server's modules, the job
     # pipeline, the relay site it starts in-process, and the interface's build
-    # and its two languages. On Windows, where most of Pip's users run it, and
+    # and its two languages. On Windows, where most of Navira's users run it, and
     # on the Bun version the installer pins.
     name: Web app tests (Windows)
     runs-on: windows-latest

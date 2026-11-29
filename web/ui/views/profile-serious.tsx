@@ -1,10 +1,10 @@
-// The profile in the serious design (Sean 2026-11-27, option o5 of the boards in user/mockups/navira-redesign, "a poster
+// The profile (Sean 2026-11-27, option o5 of the boards in user/mockups/navira-redesign, "a poster
 // and a timeline"): the name very large across the width with how to reach the candidate under it; a black band with
 // the profile's health, every check and the ways to update the profile; every role and study on one timeline as
 // coloured bars across the years the file gives, a click opening a bar's details under it; the skills set as large lines
-// of words; the projects as the home page's colour blocks; and the other parts in columns. The same profile, checks and
-// editing as the cute page (views/profile.tsx, profile-parse.ts): each part's pencil opens that part of the file as
-// text in its place (PartEditor), saving itself; the whole file can be read and edited as it is (DocumentCard). Its
+// of words; the projects as the home page's colour blocks; and the other parts in columns. The profile and its checks
+// are read by profile-parse.ts: each part's pencil opens that part of the file as text in its place (PartEditor in
+// views/profile.tsx), saving itself; the whole file can be read and edited as it is (DocumentCard). Its
 // look is in public/serious-profile.css, its words in ui/serious-text/profile.ts.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app";
@@ -140,16 +140,17 @@ function Pen({ label, on, onClick, small = false }: { label: string; on: boolean
   );
 }
 
-// A part's text being edited in the page's place for it (the cute page's editor, in this design's look).
+// A part's text being edited in the page's place for it (PartEditor, in this page's look).
 function Editor({ ctx, part }: { ctx: Ctx; part: string }) {
   return <div className="spf-editor"><PartEditor part={part} doc={ctx.doc} onSaved={ctx.setDoc} onDone={() => ctx.edit(null)} /></div>;
 }
 
-// A check's mark: a solid green circle with a white tick once done, an amber ring with a plus while missing.
+// A check's mark: a solid green square with a white tick once done, an amber square outline with a plus while missing
+// (square, Sean 2026-11-28: "עם גרסה מרובעת").
 function Tick({ ok }: { ok: boolean }) {
   return ok
-    ? <svg className="spf-tick ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" /><path d="M6 10.4l2.7 2.7L14 7.6" /></svg>
-    : <svg className="spf-tick todo" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" /><path d="M10 6.4v7.2M6.4 10h7.2" /></svg>;
+    ? <svg className="spf-tick ok" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" /><path d="M6 10.4l2.7 2.7L14 7.6" /></svg>
+    : <svg className="spf-tick todo" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.4" y="1.4" width="17.2" height="17.2" /><path d="M10 6.4v7.2M6.4 10h7.2" /></svg>;
 }
 
 // Two dates as the file writes them with a short line between them, no dash.

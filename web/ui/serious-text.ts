@@ -1,4 +1,4 @@
-// The serious design's own words for its redone pages, one file each (ui/serious-text/<page>.ts), so each page's
+// The redone pages' own words, one file each (ui/serious-text/<page>.ts), so each page's
 // words are kept with it (Sean 2026-11-27: the pages redone from the boards in user/mockups/navira-redesign). They
 // are put into the dictionaries as serious.<page> (i18n.ts), and read as t("serious.<page>.<key>").
 import apps from "./serious-text/apps";

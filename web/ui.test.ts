@@ -7,9 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { buildInterface } from "./build";
 import { DICTS, translate } from "./ui/i18n";
 import { tabIcon } from "./icon";
-import { foxPixels, ICON, ICON_COLORS, Pip } from "./ui/pip";
 import { commandWords, friendlyTitle } from "./ui/app";
-import { CHAT_THEMES, isTheme } from "./ui/chat-themes";
 import { langDir, Markdown } from "./ui/kit";
 
 const paths = (value: unknown, prefix = ""): string[] =>
@@ -75,8 +73,8 @@ describe("the two languages", () => {
   });
 
   test("fill in values, and keep the same placeholders", () => {
-    expect(translate("en", "home.hi", { name: "Dana" })).toBe("Hi Dana, I'm Pip.");
-    expect(translate("he", "home.hi", { name: "דנה" })).toBe("היי דנה, אני פיפ.");
+    expect(translate("en", "serious.waitMany", { n: 3 })).toBe("3 conversations are waiting for your answer");
+    expect(translate("he", "serious.waitMany", { n: 3 })).toBe("3 שיחות מחכות לתשובה שלך");
     const holes = (s: unknown) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     for (const key of paths(DICTS.he).filter((p) => p.endsWith(":string")).map((p) => p.split(":")[0])) {
       expect(holes(translate("en", key))).toEqual(holes(translate("he", key)));
@@ -103,9 +101,9 @@ describe("the two languages", () => {
     }
   });
 
-  // What Pip says from behind the sidebar breaks only where its words do (\n), each line short enough for one line of
-  // his bubble, a long company name too, so no sentence is cut in the middle and its end carried over.
-  test("give Pip's status lines lines short enough for his bubble", () => {
+  // What the notice in the window's corner says breaks only where its words do (\n), each line short enough for one
+  // line of it, a long company name too, so no sentence is cut in the middle and its end carried over.
+  test("give the notice's status lines lines short enough for it", () => {
     const groups = translate("he", "pip.status") as Record<string, string[]>;
     expect(Object.keys(groups).length).toBeGreaterThan(5);
     for (const [key, lines] of Object.entries(groups)) {
@@ -117,8 +115,8 @@ describe("the two languages", () => {
     }
   });
 
-  // Voice typing's notes are Pip's too (ui/voice.tsx says them from his peek), in both languages.
-  test("give Pip's voice typing notes lines short enough for his bubble", () => {
+  // Voice typing's notes are said in the notice too (ui/voice.tsx), in both languages.
+  test("give voice typing's notes lines short enough for the notice", () => {
     for (const lang of ["he", "en"] as const) {
       for (const key of ["unsupported", "micDenied", "noMic", "network", "langUnsupported", "failed"]) {
         const said = translate(lang, `voice.${key}`, { detail: "not-allowed" }) as string;
@@ -138,19 +136,15 @@ describe("the interface", () => {
     expect(js).not.toMatch(/\beval\(|new Function\(/);
   });
 
-  test("shows the same Pip on the loading screen as in the app", () => {
+  test("is Navira from its first moment: its name and flower in the tab, and plain paper while it loads", () => {
     const html = readFileSync(path.join(import.meta.dir, "public", "index.html"), "utf8");
-    expect(html).toContain(renderToStaticMarkup(createElement(Pip, { mood: "happy", className: "boot-pip" })));
+    expect(html).toContain("<title>Navira</title>");
+    expect(html).toContain('<link rel="icon" href="/navira.svg">');
+    expect(html).toContain('data-look="serious"');
+    expect(html).toMatch(/<div id="boot" class="boot"[^>]*><\/div>/);
   });
 
-  test("has the fox the page shows as its icon, in the tab too", () => {
-    // Every pixel of the fox as the page shows him (a later one drawn over an earlier) in the colour of its block in
-    // the icon, so no detail of his falls between blocks.
-    const shown = new Map(foxPixels("front").map(([x, y, color]) => [`${x},${y}`, color]));
-    const at = [...shown.keys()].map((key) => key.split(",").map(Number));
-    const left = Math.min(...at.map(([x]) => x));
-    const top = Math.min(...at.map(([, y]) => y));
-    for (const [x, y] of at) expect(ICON_COLORS[ICON[(y - top) >> 1][(x - left) >> 1]]).toBe(shown.get(`${x},${y}`));
+  test("has the flower as its icon, as icon.ts draws it", () => {
     expect(readFileSync(path.join(import.meta.dir, "public", "icon.ico")).equals(tabIcon())).toBe(true);
   });
 
@@ -168,7 +162,7 @@ describe("the interface", () => {
   });
 });
 
-describe("Pip's answers", () => {
+describe("the chat's answers", () => {
   test("a list keeps one side, its items' most common language, and an item in the other is set apart in its own", () => {
     expect(langDir("מהנדס פול סטאק, Wix Code")).toBe("rtl");
     expect(langDir("KickstartX 2026")).toBe("ltr");
@@ -189,13 +183,6 @@ describe("Pip's answers", () => {
     expect(html).toContain("</a>: דף המשרות</li>");
     expect(html).toContain('<li><bdi dir="ltr">Python, FastAPI</bdi></li>');
     expect(html).toContain('<p dir="rtl">Diorama');
-  });
-
-  test("every chat theme has its name in both languages, and only those are themes", () => {
-    for (const { id } of CHAT_THEMES) for (const lang of ["he", "en"] as const) expect(String(translate(lang, `chat.theme.names.${id}`))).not.toStartWith("chat.");
-    expect(isTheme("stars")).toBe(true);
-    expect(isTheme("neon")).toBe(false);
-    expect(CHAT_THEMES[0].id).toBe("plain");
   });
 
   test("a message that is a command shows as the command's name, without its options", () => {

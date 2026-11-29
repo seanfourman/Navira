@@ -1,123 +1,36 @@
-// The introduction: what a new user goes through once, in the login's forest, with Pip on a board that changes for
-// each step. Its first is the program itself on the computer, done here by being here (the site waits for it). Then it
-// asks for what everything else needs: the name employers see, an AI to work with, the CV the profile is built from
-// (/setup reads it, in a conversation shown on the board), where to search, and whether to get the daily email. A
-// step can be left and come back to, and the track under the board shows which are done. Finishing it marks it done
-// (server.ts), with or without every step; the home page opens it again while there is no profile.
-// Going to another step is the login's change of language: Pip jumps down off the board, the board flips like a sign
-// to the new step, and Pip jumps back on.
-// In the serious design (Navira) none of that is drawn: no forest, no Pip, no board of planks and nothing in pixels.
+// The introduction: what a new user goes through once. Its first step is the program itself on the computer, done here
+// by being here (the site waits for it). Then it asks for what everything else needs: the name employers see, an AI to
+// work with, the CV the profile is built from (/setup reads it, in a conversation shown on the paper), where to search,
+// and whether to get the daily email. A step can be left and come back to, and the track shows which are done.
+// Finishing it marks it done (server.ts), with or without every step; the home page opens it again while there is no
+// profile.
 // The window is split in two (Sean 2026-11-28, the entry board's introduction, option ג "תא צבע לכל שלב"): the step on
 // paper, and beside it a big cell of one flat colour with a white line drawing, the step's huge number and its name,
 // and the track as eight circles at its foot; going to another step changes the colour and draws the line again, and
-// at the end the cell splits into four that sum up what was set. Every step keeps its behaviour; only what is drawn
-// changes (look === "serious" in each part), and its styles are public/serious-intro.css, under .ni.
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+// at the end the cell splits into four that sum up what was set. Its styles are public/serious-intro.css, under .ni.
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "../app";
-import { paintStill } from "../intro";
-import { jump, OFF_BOARD, type Point } from "../jump";
-// The kit's goTo opens another page of the site; Welcome's own goTo (useStepChange) goes to another step.
-import { api, Btn, Field, goTo as openPage, Spinner } from "../kit";
+import { api, Field, goTo } from "../kit";
 import { SaveNote, useAutoSave } from "../autosave";
 import { FlowerLoader } from "../flower-loader";
-import { Pip, PipSetsOff, pixelPath, type Mood } from "../pip";
 import { ENGLISH_NAME, englishOnly } from "../../names";
 import { INDUSTRIES, PORTALS } from "../../portals";
 import { fromList, type Level, type ListedRole, listedRole, matchListed, type Role, ROLE_FIELDS, roleQuery } from "../../roles";
 import { Conversation, readBase64 } from "./chat";
-import { Digits, PixelArt, Sprite, Tick } from "./home";
 import { AiKeys, marketLabel, MarketsEditor, RUN_TIMES, RUN_TIMES_ADVISED } from "./settings";
 
 const STEPS = ["download", "hello", "name", "ai", "cv", "search", "mail", "done"] as const;
 type Step = (typeof STEPS)[number];
-// The steps with a wider board (the class on welcome-center): wide for the ones with the most on them (the AI's, for
-// its two cards side by side), and the end's as wide as its ticket.
-const WIDTH: Partial<Record<Step, "wide" | "ticket">> = { ai: "wide", cv: "wide", search: "wide", mail: "wide", done: "ticket" };
 // What the server takes into the documents folder (user.ts).
 const DOC_ACCEPT = ".pdf,.docx,.doc,.txt,.md,.rtf";
-// Each half of the board's flip, as the login's (FLIP_MS in ui/login.tsx).
-const FLIP_MS = 180;
-// While the board flips Pip waits up to GAP pixels beside it, far enough that his jumps clear its corner, and stays
-// on the ground LINGER seconds after it opens before jumping back on, so steps changed one after another only turn
-// the board while he waits beside it.
-const GAP = 130;
-const LINGER = 0.45;
-// At the end, Pip setting off from beside the board (useStepChange): how long after the page is stamped he puts the
-// backpack on (or jumps down, if on the board still), how long after landing he pulls it out, how long that takes
-// (pack-out in styles.css), how long he holds it up when pulled out after the page is stamped, how long putting it on
-// takes (pack-on), and how fast he runs off the screen, in pixels a millisecond. While he holds it open each line of
-// the ticket that comes in tosses its picture in, TOSS_MS through the air, rising TOSS_RISE over the straight way.
-// If he isn't ready in READY_BY_MS, the ticket comes in anyway.
-const JUMP_AFTER_MS = 700;
-const PULL_AFTER_MS = 150;
-const PACK_OUT_MS = 600;
-const PULL_MS = 900;
-const PUT_ON_MS = 650;
-const RUN_SPEED = 1.1;
-const TOSS_MS = 520;
-const TOSS_RISE = 90;
-const READY_BY_MS = 3000;
-// Opened at the end, how long after the board pops in he jumps down to pack.
-const DOWN_AFTER_MS = 600;
-
-// The board's own little drawings, in its pixels: a page for a document, and the arrow back (drawn pointing to the
-// start of a right-to-left line, turned round in English by its class, like the site's back icon).
-// Where a document drops: a folder, an arrow falling into it, and the arrow between the steps of LinkedIn's way to
-// save a PDF (drawn going on along a right-to-left line, turned round in English).
-const FOLDER = ["XXXXX.........", "X...X.........", "X...XXXXXXXXXX", "X............X", "X............X", "X............X", "X............X", "X............X", "XXXXXXXXXXXXXX"];
-const DROP_ARROW = ["..XXX..", "..XXX..", "..XXX..", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
-const ONWARD = ["...X", "..XX", ".XX.", "XX..", ".XX.", "..XX", "...X"];
-// Making the CV step's conversation big, four corners pointing out, and small again, pointing in.
-const EXPAND = ["XXX...XXX", "XX.....XX", "X.X...X.X", ".........", "X.X...X.X", "XX.....XX", "XXX...XXX"];
-const SHRINK = ["X.X...X.X", ".XX...XX.", "XXX...XXX", ".........", "XXX...XXX", ".XX...XX.", "X.X...X.X"];
 // The files a drop names; the rest it counts, on a tag of their own with a plus where the others have their tick.
 const SHOWN_FILES = 3;
-const PLUS = ["..XX..", "..XX..", "XXXXXX", "XXXXXX", "..XX..", "..XX.."];
-const BACK = ["X...", "XX..", ".XX.", "..XX", ".XX.", "XX..", "X..."];
-// The opening's list of what Pip does, a line of the paper each, with its picture seven blocks tall: a magnifier, a
-// star, a page, an envelope and a paper plane (drawn going on along a right-to-left line, turned round in English
-// like the site's onward icon). The colours are in the CSS, by key. Sean keeps it short: only what a new user must
-// hear (he took out lines on the portals and on checking CVs as too much), so ask him before adding one; a line goes
-// here, in i18n.ts (welcome.hello.points, both languages) and its colour in the CSS. The magnifier is the level's
-// search box's too (LevelEffect).
-const FIND = ["..XXX...", ".X...X..", ".X...X..", ".X...X..", "..XXXX..", ".....XX.", "......XX"];
-const POINTS: { key: string; rows: string[]; turn?: boolean }[] = [
-  { key: "search", rows: FIND },
-  { key: "rank", rows: ["....X....", "...XXX...", "XXXXXXXXX", ".XXXXXXX.", "..XXXXX..", ".XXX.XXX.", ".X.....X."] },
-  { key: "cv", rows: ["XXXXX..", "X...XX.", "X.XX..X", "X.....X", "X.XXX.X", "X.....X", "XXXXXXX"] },
-  { key: "mail", rows: ["XXXXXXXXX", "XX.....XX", "X.X...X.X", "X..X.X..X", "X...X...X", "X.......X", "XXXXXXXXX"] },
-  { key: "send", rows: [".......XX", ".....XXXX", "...XXXXX.", ".XXXXXX..", "...XXXXX.", ".....XXXX", ".......XX"], turn: true },
-];
-const point = (key: string) => POINTS.find((p) => p.key === key)!.rows;
-// The end's ticket has the points' pictures, and a spark for the AI; a barcode on its stub; and a notch cut out of its
-// edge at each end of the line the stub tears off along, drawn for the top edge and turned over for the bottom one,
-// the cut in the colour of the wood behind it (the CSS's).
-const SPARK = ["...X...", "...X...", "..XXX..", "XXXXXXX", "..XXX..", "...X...", "...X..."];
-const BARCODE = Array<string>(10).fill("X.XX.X..XXX.X.XX..X.X.XXX..X.XX.X");
-const NOTCH = { rows: ["OfffffO", "OfffffO", ".OfffO.", "..OOO.."], colors: { O: "#3a2414", f: "currentColor" } };
-// What glints over Pip's bag as a picture lands in it, drawn outside React (toss), as SVG.
-const GLINT = [".X.", "XXX", ".X."];
-const SVG_NS = "http://www.w3.org/2000/svg";
-// The puff of dust Pip leaves as he runs off at the end.
-const DUST = ["...XX.....", ".XXXXX.XX.", "XXXXXXXXXX", ".XXXXXXXX."];
-// The forest's birds, flying up out of the trees round the board as the stamp lands with its thud: wings up and wings
-// down, taking turns as Pip's steps do (pip-a, pip-b). Each sits out from the board's side (side, x) and down from
-// its top (y), as big as size (1 is 44 pixels wide), flies out and up so far, and goes after so long.
-const BIRD_UP = ["XX.......XX", ".XX.....XX.", "..XX.X.XX..", "...XXXXX...", "....XXX...."];
-const BIRD_DOWN = ["...........", "....XXX....", "..XXXXXXX..", ".XX.XXX.XX.", "XX.......XX"];
-const FLOCK = [
-  { side: -1, x: 90, y: 30, size: 1, out: 220, up: 380, after: 0 },
-  { side: -1, x: 190, y: -20, size: 0.85, out: 300, up: 330, after: 90 },
-  { side: -1, x: 60, y: -90, size: 0.7, out: 160, up: 420, after: 40 },
-  { side: -1, x: 250, y: 110, size: 0.75, out: 340, up: 300, after: 150 },
-  { side: 1, x: 80, y: 10, size: 1, out: 260, up: 360, after: 60 },
-  { side: 1, x: 200, y: -60, size: 0.8, out: 320, up: 320, after: 0 },
-  { side: 1, x: 130, y: 120, size: 0.7, out: 200, up: 440, after: 120 },
-];
-// How long the flock is on screen, its last bird's wait and flight (bird-off in styles.css).
-const BIRDS_MS = 2200;
-type Bird = { left: number; top: number; width: number; dx: number; dy: number; after: number };
+// The opening's list of what Navira does, a line each with its drawing: a magnifier, bars climbing, a page, an envelope
+// and a paper plane (turned round in Hebrew, as it flies on along the line; POINT_LINES). Sean keeps it short: only what
+// a new user must hear (he took out lines on the portals and on checking CVs as too much), so ask him before adding
+// one; a line goes here, in serious-text/intro.ts (points, both languages) and its drawing in POINT_LINES.
+const POINTS: { key: string; turn?: boolean }[] = [{ key: "search" }, { key: "rank" }, { key: "cv" }, { key: "mail" }, { key: "send", turn: true }];
 // The next of the day's run times from now, today's or else tomorrow's first: what automation.ts nextRun says when
 // no run is due, for a server that doesn't say.
 const nextFrom = (times: string[], now = new Date()) => {
@@ -127,9 +40,7 @@ const nextFrom = (times: string[], now = new Date()) => {
   return later ? { day: "today" as const, time: later } : { day: "tomorrow" as const, time: sorted[0] ?? "09:00" };
 };
 
-// ---------- Navira's own marks (the serious design) ----------
-// Its small drawings, lines in the colour of the words with round ends, each on a 24 grid (Line): the ones the board
-// draws for each thing, where the cute design has its pixels.
+// The small drawings, lines in the colour of the words with round ends, each on a 24 grid (Line).
 const LINES = {
   check: "M5 12.5l4.5 4.5L19 7",
   plus: "M12 5v14M5 12h14",
@@ -172,126 +83,28 @@ function Line({ d, className = "ni-ico" }: { d: string; className?: string }) {
 // The big green words' arrow (.s-next, serious.css, turned round in Hebrew there), and the way back's.
 const NEXT_ARROW = <svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H33 M25 2 L33 9 L25 16" /></svg>;
 const BACK_ARROW = <svg className="ni-back-arrow" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6 H21 M16 1 L21 6 L16 11" /></svg>;
-// Whether Navira is the design on screen.
-const useNavira = () => useApp().look === "serious";
-
-// The way on: the board's big button, or in Navira the big green words with their arrow, as the home page's "לשיחה ←".
+// The way on: the big green words with their arrow, as the home page's "לשיחה ←".
 function Go({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  if (!useNavira()) return <Btn kind="cta" {...rest}>{children}</Btn>;
   return <button type="button" className="s-next ni-next" {...rest}>{children}{NEXT_ARROW}</button>;
 }
 
-// The forest at rest, the whole window behind the board, morning or night with the theme.
-function Forest() {
-  const { dark } = useApp();
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const c = ref.current!;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const paint = () => paintStill(c, dark, 0.82);
-    paint();
-    const watch = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(paint, 150); });
-    watch.observe(c);
-    return () => { clearTimeout(timer); watch.disconnect(); };
-  }, [dark]);
-  return <canvas ref={ref} className="welcome-forest" aria-hidden="true" />;
-}
-
-// The page's scrollbar, drawn like the two red pins at its top corners: a red bar in the strip of wood between the
-// board's frame and the page, on the side where a browser puts its own. As long as a browser's, it is to the strip
-// what the part in sight is to the whole page. The page scrolls as it always does, by wheel, keys or touch, and the bar
-// follows; it can be dragged, and a click on the strip turns a page. It shows only when the page has more than fits.
-const BAR_END = 12; // the strip left above and below the bar, so it sets out level with the corner pins
-const BAR_SHORTEST = 24;
-const barFor = (el: HTMLElement) => {
-  const track = el.clientHeight - 2 * BAR_END;
-  // In whole blocks of the board's pixels (4px), as everything on it.
-  const length = Math.min(track, Math.max(BAR_SHORTEST, Math.round((track * el.clientHeight) / el.scrollHeight / 4) * 4));
-  return { length, travel: Math.max(1, track - length), range: el.scrollHeight - el.clientHeight };
-};
-function PageBar({ page }: { page: React.RefObject<HTMLDivElement | null> }) {
-  const rail = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = page.current;
-    if (!el) return;
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      const r = rail.current, p = bar.current;
-      if (!r || !p) return;
-      const { length, travel, range } = barFor(el);
-      r.hidden = range < 1;
-      if (range < 1) return;
-      r.style.top = `${el.offsetTop}px`;
-      r.style.height = `${el.clientHeight}px`;
-      p.style.height = `${length}px`;
-      p.style.transform = `translateY(${Math.round((el.scrollTop / range) * travel)}px)`;
-    };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(place); };
-    // What is written on the page changes with the step, and grows as a conversation goes on.
-    const sizes = new ResizeObserver(soon);
-    const watch = () => { sizes.disconnect(); sizes.observe(el); for (const c of el.children) sizes.observe(c); soon(); };
-    const kids = new MutationObserver(watch);
-    kids.observe(el, { childList: true });
-    el.addEventListener("scroll", place, { passive: true });
-    // What comes in with a step can stand out past the page while it does; once it is in, the bar measures again.
-    el.addEventListener("animationend", soon);
-    watch();
-    return () => {
-      cancelAnimationFrame(frame); sizes.disconnect(); kids.disconnect();
-      el.removeEventListener("scroll", place); el.removeEventListener("animationend", soon);
-    };
-  }, [page]);
-  const drag = (e: React.PointerEvent<HTMLSpanElement>) => {
-    const el = page.current;
-    if (!el || e.button !== 0) return;
-    e.preventDefault();
-    const p = e.currentTarget;
-    p.setPointerCapture(e.pointerId);
-    const y0 = e.clientY, top0 = el.scrollTop;
-    const { travel, range } = barFor(el);
-    const per = range / travel;
-    const move = (m: PointerEvent) => { el.scrollTop = top0 + (m.clientY - y0) * per; };
-    const end = () => { p.classList.remove("held"); p.removeEventListener("pointermove", move); p.removeEventListener("lostpointercapture", end); };
-    p.classList.add("held");
-    p.addEventListener("pointermove", move);
-    p.addEventListener("lostpointercapture", end);
-  };
-  const turn = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = page.current, p = bar.current;
-    if (!el || !p || e.button !== 0 || e.target !== e.currentTarget) return;
-    const down = e.clientY > p.getBoundingClientRect().bottom ? 1 : -1;
-    el.scrollBy({ top: down * el.clientHeight * 0.9, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
-  // The strip is beside the page, not on it, so a wheel over it is passed on.
-  const wheel = (e: React.WheelEvent) => page.current?.scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY });
-  return (
-    <div ref={rail} className="welcome-rail" aria-hidden="true" hidden onPointerDown={turn} onWheel={wheel}>
-      <span ref={bar} className="welcome-rail-bar" onPointerDown={drag} />
-    </div>
-  );
-}
-
-// The board's foot, on the wood under the page that scrolls (welcome-body), where each step puts its Actions. In
-// Navira, the paper's foot under the step, and the end of the paper's top bar (Top), where whether it is saved shows.
+// The paper's foot under the step, where each step puts its Actions, and the end of the paper's top bar (Top), where
+// whether it is saved shows.
 const Foot = createContext<HTMLElement | null>(null);
 const Top = createContext<HTMLElement | null>(null);
 
-// A step's buttons: back on the start side with another way beside it (note), whatever moves on at the end, and in
-// the middle what Pip is doing meanwhile (status, a StatusPlate). They go in the board's foot, so they stay in sight
-// and nothing scrolls under them; a form's submit button there names its form (the form attribute). saved: whether
-// what was chosen is saved, beside the way back, or in Navira at the end of the paper's top bar, as the board has it.
+// A step's buttons: back as grey words with their arrow on the start side, another way beside it (note), what is under
+// way in the middle (status, a StatusPlate), and the big green words at the end. They go in the paper's foot, so they
+// stay in sight and nothing scrolls under them; a form's submit button there names its form (the form attribute).
+// saved: whether what was chosen is saved, at the end of the paper's top bar, as the board has it.
 function Actions({ back, note, status, saved, children }: {
   back?: () => void; note?: React.ReactNode; status?: React.ReactNode; saved?: React.ReactNode; children?: React.ReactNode;
 }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const foot = useContext(Foot);
   const top = useContext(Top);
   if (!foot) return null;
-  // Navira: back as grey words with their arrow, the other way beside it, what is under way in the middle, and the big
-  // green words at the end.
-  if (look === "serious") return (
+  return (
     <>
       {createPortal(
         <div className="ni-actions">
@@ -305,91 +118,36 @@ function Actions({ back, note, status, saved, children }: {
       {saved && top && createPortal(saved, top)}
     </>
   );
-  return createPortal(
-    <div className="welcome-actions">
-      <div className="welcome-aside">
-        {back && <button type="button" className="welcome-back" onClick={back}><PixelArt className="icon-back welcome-arrow" rows={BACK} />{t("welcome.back")}</button>}
-        {note}
-        {saved}
-      </div>
-      {status}
-      <div className="welcome-go">{children}</div>
-    </div>,
-    foot,
-  );
 }
 
-// A word on a dark plate on the foot's wood, as the steps' names under the board are: Pip at work while the user may
-// go on (busy, three blocks lighting in turn, as the computer's screen does while it waits), or waiting for the user
-// (ask) or stopped (stop), with a red "!" as the CV's step has on the track then. In Navira, a line in the foot's
-// middle: the flower turning while at work, a yellow light breathing while it waits, a red one once it stopped.
+// What is under way while the user may go on, a line in the foot's middle: the flower turning while at work (busy), a
+// yellow light breathing while it waits for the user (ask), a red one once it stopped (stop).
 function StatusPlate({ kind, children }: { kind: "busy" | "ask" | "stop"; children: React.ReactNode }) {
-  if (useNavira()) return (
+  return (
     <p className={`ni-status ${kind}`} role="status" dir="auto">
       {kind === "busy" ? <FlowerLoader size={18} /> : <i className={`ni-dot ${kind === "ask" ? "wait" : "stop"}`} aria-hidden="true" />}
       <span>{children}</span>
     </p>
   );
-  return (
-    <p className={`welcome-status ${kind}`} role="status" dir="auto">
-      {kind === "busy" ? <span className="welcome-status-dots" aria-hidden="true"><i /><i /><i /></span>
-        : <span className="welcome-status-mark" aria-hidden="true">!</span>}
-      <span>{children}</span>
-    </p>
-  );
 }
 
-// The computer the first step waits for: a monitor on its stand, drawn round a screen that is the night's navy with
-// three dots taking turns while Pip isn't on it; once he is, the morning sky, Pip himself rising into it from its
-// foot and waving, and the power light by the screen's foot green. The screen and its light are their own boxes under
-// and over the drawing, for their colours to fade. children put something else on the screen: the site's way to Pip
-// on a computer (ui/login.tsx).
-const MONITOR = [
-  "OOOOOOOOOOOOOOOOOOOOOOOO", "OccccccccccccccccccccccO", "OcOOOOOOOOOOOOOOOOOOOOcO", ...Array<string>(10).fill("OcO..................OcO"),
-  "OcOOOOOOOOOOOOOOOOOOOOcO", "Occcccccccccccccccc..ccO", "OOOOOOOOOOOOOOOOOOOOOOOO", ".........OddddO.........", ".........OddddO.........",
-  "......OOOOOOOOOOOO......", "......OccccccccccO......", "......OOOOOOOOOOOO......",
-];
-const MONITOR_COLORS = { O: "#3a2414", c: "#f1dfb6", d: "#c9a46a" };
-
-export function Monitor({ on, children }: { on: boolean; children?: React.ReactNode }) {
-  return (
-    <span className={`welcome-monitor ${on ? "on" : ""}`} aria-hidden="true">
-      <span className="welcome-monitor-screen">
-        {children ?? (on ? <span className="welcome-monitor-pip"><Pip mood="wave" /></span> : <><i /><i /><i /></>)}
-      </span>
-      <Sprite className="welcome-monitor-art" rows={MONITOR} colors={MONITOR_COLORS} />
-      <span className="welcome-monitor-light" />
-    </span>
-  );
-}
-
-// The first step: Pip's program on the computer, as the three little steps to it beside the computer, only what to do
-// (whether the file came down or was opened can't be known here, only whether the program is on), and under them, on
-// a note of its own, whether it is on. Here, in the program, it is: the program is what shows this, so it says so
-// and moves on. On the site (on false), before the program is found, the computer waits, and the way on is the
-// download. The steps' pictures in their own colours: an arrow coming down into a tray, the page that came down, and
-// Pip; the note's a light, green and steady once on, amber and blinking while it waits.
-const INK = "#3a2414";
-const DOWNLOAD_STEPS = [
-  { key: "get", rows: ["..OOO..", "..OYO..", "OOOYOOO", ".OYYYO.", "O.OYO.O", "O..O..O", "OOOOOOO"] },
-  { key: "open", rows: ["OOOOO..", "OpppOO.", "OpbbpOO", "OpppppO", "ObbbbpO", "OpppppO", "OOOOOOO"] },
-  { key: "link", rows: ["O.......O", "OoO...OoO", "OooOOOooO", "OokoookoO", ".OwwkwwO.", "..OwwwO..", "...OOO..."] },
-];
-const STEP_COLORS = { O: INK, Y: "#ffc94a", p: "#fffaf0", b: "#2f6fb0", o: "#f2892e", w: "#fff2df", k: "#2a2236" };
-const LED = ["..OOO..", ".OhLLO.", "OhLLLLO", "OLLLLLO", "OLLLLLO", ".OLLLO.", "..OOO.."];
-
-// In Navira the computer is the colour cell's drawing (StepCell), and here are the three steps as ruled rows, a
-// number, a drawing and the words, ticked once the program is on, and under them its light and what it says.
+// The first step: the program on the computer, as the three little steps to it, only what to do (whether the file
+// came down or was opened can't be known here, only whether the program is on), and under them whether it is on.
+// Here, in the program, it is: the program is what shows this, so it says so and moves on. On the site (on false),
+// before the program is found, it waits, and the way on is the download. The computer is the colour cell's drawing
+// (StepCell); here are the three steps as ruled rows, a number, a drawing and the words, ticked once the program is
+// on, and under them its light and what it says.
+const DOWNLOAD_STEPS = ["get", "open", "link"] as const;
 const DOWNLOAD_LINES: Record<string, string> = { get: LINES.get, open: LINES.page, link: LINES.link };
 
-export function DownloadStep({ on = true, next, download }: { on?: boolean; next?: () => void; download?: string }) {
-  const { t, look } = useApp();
-  if (look === "serious") return (
+function DownloadStep({ on = true, next, download }: { on?: boolean; next?: () => void; download?: string }) {
+  const { t } = useApp();
+  return (
     <>
       <ol className="ni-rows ni-dl">
-        {DOWNLOAD_STEPS.map((s, i) => (
-          <li key={s.key}>
-            <b>{i + 1}</b><Line d={DOWNLOAD_LINES[s.key]} /><span dir="auto">{t(`welcome.download.steps.${s.key}`)}</span>
+        {DOWNLOAD_STEPS.map((key, i) => (
+          <li key={key}>
+            <b>{i + 1}</b><Line d={DOWNLOAD_LINES[key]} /><span dir="auto">{t(`welcome.download.steps.${key}`)}</span>
             {on && <Line d={LINES.check} className="ni-ico ni-ok" />}
           </li>
         ))}
@@ -402,32 +160,6 @@ export function DownloadStep({ on = true, next, download }: { on?: boolean; next
       <Actions>
         {on ? <Go autoFocus onClick={next}>{t("welcome.next")}</Go>
           : download && <a className="s-next ni-next" href={download}>{t("welcome.download.get")}{NEXT_ARROW}</a>}
-      </Actions>
-    </>
-  );
-  return (
-    <>
-      <div className="welcome-download">
-        <Monitor on={on} />
-        <ol className="welcome-download-steps">
-          {DOWNLOAD_STEPS.map((s) => (
-            <li key={s.key}>
-              <Sprite className="welcome-download-icon" rows={s.rows} colors={STEP_COLORS} />
-              <span dir="auto">{t(`welcome.download.steps.${s.key}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className={`welcome-download-note ${on ? "on" : ""}`} role="status">
-        <Sprite className="welcome-download-led" rows={LED} colors={{ O: INK, h: "#ffffff", L: on ? "#5fae44" : "#ffc94a" }} />
-        <p dir="auto">
-          <strong>{t(on ? "welcome.download.on" : "welcome.download.waiting")}</strong>
-          <span>{t(on ? "welcome.download.onWhy" : "welcome.download.waitingWhy")}</span>
-        </p>
-      </div>
-      <Actions>
-        {on ? <Btn kind="cta" autoFocus onClick={next}>{t("welcome.next")}</Btn>
-          : download && <a className="btn cta" href={download}>{t("welcome.download.get")}</a>}
       </Actions>
     </>
   );
@@ -478,22 +210,21 @@ function AiStep({ next, back }: { next: () => void; back: () => void }) {
   };
   return (
     <>
-      <AiKeys bare primary={String(s.settings.aiPrimary ?? "claude")} onPrimary={primary} />
+      <AiKeys primary={String(s.settings.aiPrimary ?? "claude")} onPrimary={primary} />
       {!any && <p className="note" role="status">{t("welcome.ai.need")}</p>}
       <Actions back={back}><Go disabled={!any} onClick={next}>{t("welcome.next")}</Go></Actions>
     </>
   );
 }
 
-// A place to drop documents, or click to pick them: a folder with an arrow falling into it, "drop here", what goes
-// in, and what it takes (the kinds of file, or LinkedIn's way to save one); once something is there, the files as
-// tags from the left, as their names read (the first few, then how many more), and the arrow rests.
-// In Navira: a dashed frame that turns solid under the pointer or a file held over it, a folder drawn in lines with the
-// arrow dropping into it, and the files as round tags with a tick; the flower turns beside its name while they go in.
+// A place to drop documents, or click to pick them: a dashed frame that turns solid under the pointer or a file held
+// over it, a folder drawn in lines with the arrow dropping into it, "drop here", what goes in, and what it takes (the
+// kinds of file, or LinkedIn's way to save one); once something is there, the files as round tags with a tick, from the
+// left as their names read (the first few, then how many more). The flower turns beside its name while they go in.
 function Drop({ label, takes, files, busy, onFiles }: { label: string; takes: React.ReactNode; files: string[]; busy: boolean; onFiles: (f: FileList | null) => void }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const [over, setOver] = useState(false);
-  if (look === "serious") return (
+  return (
     <label
       className={`ni-drop ${over ? "over" : ""} ${files.length ? "has" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
@@ -517,39 +248,15 @@ function Drop({ label, takes, files, busy, onFiles }: { label: string; takes: Re
       {takes}
     </label>
   );
-  return (
-    <label
-      className={`welcome-drop ${over ? "over" : ""} ${files.length ? "has" : ""}`}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-      onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}
-    >
-      <input type="file" accept={DOC_ACCEPT} multiple className="welcome-file" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
-      <span className="welcome-drop-art"><PixelArt className="welcome-drop-arrow" rows={DROP_ARROW} /><PixelArt className="welcome-drop-folder" rows={FOLDER} /></span>
-      {!files.length && <><span className="welcome-drop-call">{t("welcome.cv.dropHere")}</span><span className="note">{t("welcome.cv.orPick")}</span></>}
-      <strong className="welcome-drop-what">{label}{busy && <Spinner />}</strong>
-      {files.length ? (
-        <>
-          <span className="welcome-drop-files" dir="ltr">
-            {files.slice(0, SHOWN_FILES).map((f) => <span key={f} className="tag"><Tick /><bdi>{f}</bdi></span>)}
-            {files.length > SHOWN_FILES && (
-              <span className="tag welcome-drop-rest">
-                <PixelArt className="tick" rows={PLUS} />
-                <bdi dir="auto">{files.length - SHOWN_FILES === 1 ? t("welcome.cv.oneMore") : t("welcome.cv.nMore", { n: files.length - SHOWN_FILES })}</bdi>
-              </span>
-            )}
-          </span>
-        </>
-      ) : takes}
-    </label>
-  );
 }
 
-// The CV step's conversation box, which can be made big: the box itself leaves the board for nearly the whole window,
-// over a dimmed introduction, and comes back, keeping its frame and bar and the one conversation in it, which fills
-// each size as the box grows and shrinks, so nothing in it is drawn again. While it is out, an empty room of the same
-// size keeps its place on the board, and Escape, or a click anywhere outside it, brings it back.
+// The CV step's conversation box, a panel in a fine rule on the paper, its bar in small mono letters with a round pill
+// to make it big: the box itself leaves the paper for nearly the whole window, in an ink rule over the step dimmed with
+// the paper (never blurred), and comes back, keeping its frame and bar and the one conversation in it, which fills each
+// size as the box grows and shrinks, so nothing in it is drawn again. While it is out, an empty room of the same size
+// keeps its place on the paper, and Escape, or a click anywhere outside it, brings it back.
 function ConversationBox({ id }: { id: string }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const [big, setBig] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
@@ -584,9 +291,7 @@ function ConversationBox({ id }: { id: string }) {
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   });
-  // Navira: a panel in a fine rule on the paper, its bar in small mono letters with a round pill to make it big; big,
-  // it stands over the whole window in an ink rule, the step behind it dimmed with the paper, never blurred.
-  if (look === "serious") return (
+  return (
     <>
       {big && <div className="ni-shade" ref={shade} onClick={() => resize(false)} />}
       {big && <div className="ni-convo-room" ref={room} />}
@@ -595,23 +300,6 @@ function ConversationBox({ id }: { id: string }) {
           <span>{t("serious.intro.convo")}</span>
           <button type="button" className="ni-big" onClick={() => resize(!big)}>
             {t(big ? "welcome.cv.smaller" : "welcome.cv.bigger")}<Line d={big ? LINES.shrink : LINES.expand} />
-          </button>
-        </div>
-        <Conversation key={id} id={id} bare />
-      </div>
-    </>
-  );
-  return (
-    <>
-      {big && <div className="big-chat-shade" ref={shade} onClick={() => resize(false)} />}
-      {big && <div className="welcome-convo-room" ref={room} />}
-      {/* Its lists (the access to pick) stay in it, in the site's look, not the board's (select.tsx). */}
-      <div className={`welcome-convo ${big ? "big" : ""}`} ref={box} data-popovers="" role={big ? "dialog" : undefined} aria-modal={big || undefined} aria-label={big ? t("welcome.cv.convo") : undefined}>
-        {/* A bar over it, as a window's: what it is, and at its end the way to make it big or small again. */}
-        <div className="welcome-convo-bar">
-          <span>{t("welcome.cv.convo")}</span>
-          <button type="button" className="welcome-convo-big" onClick={() => resize(!big)}>
-            {t(big ? "welcome.cv.smaller" : "welcome.cv.bigger")}<PixelArt className="welcome-convo-big-icon" rows={big ? SHRINK : EXPAND} />
           </button>
         </div>
         <Conversation key={id} id={id} bare />
@@ -629,24 +317,23 @@ const SETUP_ACCESS = "auto";
 const latestSetup = (sessions: any[]) => sessions.filter((x) => /^\/setup\b/.test(x.title)).sort((a, b) => b.createdAt - a.createdAt)[0];
 
 // The CV and a LinkedIn PDF go into the documents folder, and the way on starts /setup reading them in the
-// background: the introduction goes on, Pip working on every step and the track marking this one until the profile
-// is saved, and the step shows the conversation when it is back to (it asks there what it needs). Without a CV the
+// background: the introduction goes on, the reading at work on every step and the track marking this one until the
+// profile is saved, and the step shows the conversation when it is back to (it asks there what it needs). Without a CV the
 // red button interviews instead, here, or goes back to the interview already under way. The step opens on the
 // conversation while it goes, before the profile is saved, or once the interview was started here (talk), unless the
 // files were asked for in it (filesFor, the conversation's id, kept by Welcome so coming back to the step keeps
 // them). From the conversation the way to the files and the way on are always there, whatever it is doing, so the
-// step never holds anyone in it. Shown, it tells the board what it is (onConversation), for the words over it, and it
-// can be made big (ConversationBox).
+// step never holds anyone in it. Shown, it tells the introduction what it is (onConversation), for the words over it,
+// and it can be made big (ConversationBox).
 function CvStep({ next, back, onConversation, filesFor, onFiles }: {
   next: () => void; back: () => void; onConversation: (kind: string) => void; filesFor: string; onFiles: (id: string) => void;
 }) {
-  const { s, t, err, refresh, look } = useApp();
-  const navira = look === "serious";
+  const { s, t, err, refresh } = useApp();
   const docs = s.intro?.documents ?? { cv: [], linkedin: [] };
   const setup = latestSetup(s.sessions);
   const working = setup?.status === "running" || setup?.status === "waiting";
   const [talk, setTalk] = useState(false);
-  // On the way on from the files: they stay on the board as it turns, rather than the reading that starts.
+  // On the way on from the files: they stay on the paper as it turns, rather than the reading that starts.
   const [leaving, setLeaving] = useState(false);
   const shown = Boolean(setup && !leaving && filesFor !== setup.id && (talk || working || !s.profileReady));
   const kind = !shown ? "" : /--interview\b/.test(setup!.title) ? "interview" : /--from-documents\b/.test(setup!.title) ? "reading" : "other";
@@ -713,81 +400,62 @@ function CvStep({ next, back, onConversation, filesFor, onFiles }: {
   if (setup && shown) {
     // In the middle of the foot, what the conversation is doing: reading at work (an interview at work shows it in
     // the conversation itself), waiting for the user, or stopped before the profile was saved.
-    const plate = setup.status === "running" ? (kind === "reading" && <StatusPlate kind="busy">{t(navira ? "serious.intro.working" : "welcome.cv.working")}</StatusPlate>)
+    const plate = setup.status === "running" ? (kind === "reading" && <StatusPlate kind="busy">{t("serious.intro.working")}</StatusPlate>)
       : setup.status === "error" ? (!s.profileReady && <StatusPlate kind="stop">{t("welcome.cv.stuck")}</StatusPlate>)
-      : (setup.status === "waiting" || !s.profileReady) && <StatusPlate kind="ask">{t(navira ? "serious.intro.asks" : "welcome.cv.asks")}</StatusPlate>;
+      : (setup.status === "waiting" || !s.profileReady) && <StatusPlate kind="ask">{t("serious.intro.asks")}</StatusPlate>;
     const again = () => { setTalk(false); onFiles(setup.id); };
     return (
       <>
         <ConversationBox id={setup.id} />
         <Actions back={back} status={plate || undefined}
-          note={navira ? <button type="button" className="s-pill ni-pill" onClick={again}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</button>
-            : <Btn className="welcome-other welcome-again" onClick={again}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</Btn>}>
+          note={<button type="button" className="s-pill ni-pill" onClick={again}>{t(s.profileReady ? "welcome.cv.newCv" : "welcome.cv.upload")}</button>}>
           <Go onClick={next}>{t("welcome.next")}</Go>
         </Actions>
       </>
     );
   }
   // What each drop takes, under it: the kinds of file, or LinkedIn's way to save one as a PDF, its steps with the
-  // arrow between them (drawn in lines in Navira).
+  // arrow between them.
   const kinds = t("welcome.cv.kinds").split("|");
   const path = t("welcome.cv.linkedinSteps").split("|").map((step: string, i: number) => (
-    <React.Fragment key={step}>{i > 0 && (navira ? <Line d={LINES.chev} className="ni-ico ni-onward" /> : <PixelArt className="icon-onward" rows={ONWARD} />)}<span>{step}</span></React.Fragment>
+    <React.Fragment key={step}>{i > 0 && <Line d={LINES.chev} className="ni-ico ni-onward" />}<span>{step}</span></React.Fragment>
   ));
   return (
     <>
-      <div className={navira ? "ni-drops" : "welcome-drops"}>
+      <div className="ni-drops">
         <Drop label={t("welcome.cv.cv")} files={docs.cv} busy={busy === "cv"} onFiles={(f) => upload("cv", f)}
-          takes={navira ? <span className="ni-drop-note">{kinds.map((k: string, i: number) => <React.Fragment key={k}>{i > 0 && " · "}<bdi>{k}</bdi></React.Fragment>)}</span>
-            : <span className="welcome-kinds">{kinds.map((k: string) => <span key={k}>{k}</span>)}</span>} />
+          takes={<span className="ni-drop-note">{kinds.map((k: string, i: number) => <React.Fragment key={k}>{i > 0 && " · "}<bdi>{k}</bdi></React.Fragment>)}</span>} />
         <Drop label={t("welcome.cv.linkedin")} files={docs.linkedin} busy={busy === "linkedin"} onFiles={(f) => upload("linkedin", f)}
-          takes={<span className={navira ? "ni-path" : "welcome-path"}>{path}</span>} />
+          takes={<span className="ni-path">{path}</span>} />
       </div>
       {error && <p className="error-line" role="alert" dir="auto">{error}</p>}
-      {/* Without a CV file, the step's other way, a red button, starts the interview instead, straight away; in Navira
-          quiet words underlined, beside the way back. */}
-      <Actions back={back} note={navira ? <button type="button" className="ni-quiet" onClick={interview}>{t("welcome.cv.none")}</button>
-        : <Btn className="welcome-other" onClick={interview}>{t("welcome.cv.none")}</Btn>}>
+      {/* Without a CV file, the step's other way, quiet words underlined beside the way back, starts the interview
+          instead, straight away. */}
+      <Actions back={back} note={<button type="button" className="ni-quiet" onClick={interview}>{t("welcome.cv.none")}</button>}>
         <Go disabled={!any && !s.profileReady} onClick={onward}>{t("welcome.next")}</Go>
       </Actions>
     </>
   );
 }
 
-// Where to search, as on the settings screen, in tabs like a notebook's dividers: the markets, the level, the roles
-// from the ready-made list, and the industries, one at a time on a panel the open tab is joined to, each tab with its
-// picture and what is chosen on it so far. The way on and back go from tab to tab before they leave the step, which
-// needs a market and a role: the way on from the last tab with one missing opens its tab instead, which says then
-// what is missing (tried), and not before. /setup may have chosen roles already; they show here picked.
+// Where to search, as on the settings screen, in tabs: the markets, the level, the roles from the ready-made list, and
+// the industries, one at a time on a panel under the tabs, each tab with what is chosen on it so far. The way on and
+// back go from tab to tab before they leave the step, which needs a market and a role: the way on from the last tab
+// with one missing opens its tab instead, which says then what is missing (tried), and not before. /setup may have
+// chosen roles already; they show here picked.
 const SEARCH_TABS = ["places", "level", "roles", "industries"] as const;
 type SearchTab = (typeof SEARCH_TABS)[number];
-const TAB_PICTURES: Record<SearchTab, string[]> = {
-  places: ["..XXXXX..", ".XX...XX.", "XX..X..XX", "XX.XXX.XX", "XX..X..XX", ".XX...XX.", "..XX.XX..", "...XXX...", "....X...."],
-  level: ["......XXX", "......X.X", "...XXXX.X", "...X....X", "XXXX....X", "X.......X", "XXXXXXXXX"],
-  roles: ["...XXX...", "...X.X...", "XXXXXXXXX", "X.......X", "X.......X", "XXXXXXXXX", "X.......X", "XXXXXXXXX"],
-  industries: ["X........", "X.X.X....", "XXXXXXXXX", "X.X.X.X.X", "X.......X", "X.XX.XX.X", "XXXXXXXXX"],
-};
 const LEVELS: Level[] = ["any", "junior", "middle", "senior"];
-// A level's picture, the tab's steps as three bars climbing: its own lit and the others in outline, all of them lit
-// for any level. They climb the way the cards run, turned round in Hebrew by the CSS.
-const STEP_HEIGHTS = [4, 7, 10];
-const steps = (on: (step: number, x: number, y: number, top: number) => boolean) =>
-  Array.from({ length: 10 }, (_, y) => STEP_HEIGHTS.map((h, i) => [0, 1, 2, 3].map((x) => (y >= 10 - h && on(i, x, y, 10 - h) ? "X" : ".")).join("")).join("."));
-// In Navira the three bars are drawn in thin lines, the lit ones filled (bright green on the card picked, which is ink).
+// A level's picture, three bars climbing in thin lines: its own lit and the others in outline, all of them lit for any
+// level (bright green on the card picked, which is ink).
 const BAR_X = [28, 15, 2];
 const BAR_H = [12, 20, 28];
 function LevelSteps({ level }: { level: Level }) {
   const lit = (step: number) => level === "any" || LEVELS.indexOf(level) === step + 1;
-  if (useNavira()) return (
+  return (
     <svg className="ni-bars" viewBox="0 0 40 30" aria-hidden="true">
       {BAR_H.map((h, i) => <rect key={i} className={lit(i) ? "lit" : ""} x={BAR_X[i]} y={29 - h} width={10} height={h} />)}
     </svg>
-  );
-  return (
-    <span className="level-steps">
-      <PixelArt className="level-step-off" rows={steps((i, x, y, top) => !lit(i) && (x === 0 || x === 3 || y === top || y === 9))} />
-      <PixelArt className="level-step-on" rows={steps(lit)} />
-    </span>
   );
 }
 
@@ -815,9 +483,9 @@ function useTyped(word: string) {
 // What the level does to the search: one of the roles chosen from the list, or Backend before any is, searched as
 // it will be, in a box like a search's. The word the level adds is typed in as it changes, each letter dropping into
 // place, the caret where the letters go meanwhile and at the end after; once typed, the highlighter is drawn over
-// it. The tab has no heading, for all of it to fit on the board without scrolling: the cards say what the level is.
+// it. The tab has no heading, for all of it to fit without scrolling: the cards say what the level is.
 function LevelEffect({ roles, level }: { roles: any[]; level: Level }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const role = roles.map((r) => listedRole(r.id)).find((r) => r && !r.fixed) ?? listedRole("backend")!;
   const added = roleQuery(role, level).slice(0, -role.title.length).trim();
   const shown = useTyped(added);
@@ -825,7 +493,7 @@ function LevelEffect({ roles, level }: { roles: any[]; level: Level }) {
   const caret = <span className={`level-caret ${typing ? "typing" : ""}`} />;
   return (
     <div className="level-query" dir="ltr" role="img" aria-label={t("welcome.search.levelSearch", { query: roleQuery(role, level) })}>
-      {look === "serious" ? <Line d={LINES.find} className="ni-ico level-query-find" /> : <PixelArt className="level-query-find" rows={FIND} />}
+      <Line d={LINES.find} className="ni-ico level-query-find" />
       <span>
         {shown && <span className={`level-added ${typing ? "" : "inked"}`}>{[...shown].map((c, i) => <span key={i} className="level-letter">{c}</span>)}</span>}
         {typing && caret}
@@ -837,12 +505,12 @@ function LevelEffect({ roles, level }: { roles: any[]; level: Level }) {
   );
 }
 
-// The roles, as a notebook's index: the fields down the start side, the open one in the highlighter, each with how
+// The roles, as an index: the fields down the start side, the open one in the highlighter, each with how
 // many of its roles are chosen, and the open field's roles beside them, a block each in rows of three, green with a
 // tick once chosen. A box above them finds roles in the whole list by any of their names, in either language, and
 // offers what is typed as a role of one's own when the list has none of that name, which the search then looks for
 // as typed (roles.ts). Enter does what the box offers. One's own roles have a field at the end while there are any,
-// where a click removes one. All of it fits the panel of the tallest board, as the level's does.
+// where a click removes one. All of it fits the panel of the tallest step, as the level's does.
 const OWN = "own";
 // The most roles the box's finds show: rows of three, one of them taken by the offer of one's own when there is one.
 const FOUND_MOST = 9;
@@ -854,9 +522,9 @@ const namesOf = (r: ListedRole) => [r.title, r.he, r.en, r.hebrew ?? ""].map(pla
 const fieldOf = (r: ListedRole) => ROLE_FIELDS.find((f) => f.roles.includes(r))!.id;
 
 function RolesPicker({ draft, update, missing = false }: { draft: any; update: (fn: (d: any) => void) => void; missing?: boolean }) {
-  const { t, lang, look } = useApp();
-  // The tick on a role chosen, and the plus on the offer of one's own: pixels on the board, lines in Navira.
-  const tick = look === "serious" ? <Line d={LINES.check} /> : <Tick />;
+  const { t, lang } = useApp();
+  // The tick on a role chosen.
+  const tick = <Line d={LINES.check} />;
   const roles: Role[] = draft.roles;
   const own = roles.filter((r) => !listedRole(r.id));
   const picked = (id: string) => roles.some((x) => x.id === id);
@@ -918,14 +586,14 @@ function RolesPicker({ draft, update, missing = false }: { draft: any; update: (
               if (e.key === "Enter") { e.preventDefault(); take(); }
               else if (e.key === "Escape" && query) { e.preventDefault(); setQuery(""); }
             }} />
-          {look === "serious" ? <Line d={LINES.find} className="ni-ico role-find-icon" /> : <PixelArt className="role-find-icon" rows={FIND} />}
+          <Line d={LINES.find} className="ni-ico role-find-icon" />
         </label>
         {missing && !roles.length && <p className="error-line" role="alert">{t("welcome.search.noRole")}</p>}
         <div className="role-grid" role="group" aria-label={words ? t("welcome.search.rolesFind") : index.find((f) => f.id === open)!.name}>
           {shown}
           {offer && (
             <button type="button" className="role-pick role-add" onClick={take}>
-              {look === "serious" ? <Line d={LINES.plus} /> : <PixelArt className="tick" rows={PLUS} />}<span>{t("welcome.search.addOwn")} <bdi>{query.trim()}</bdi></span>
+              <Line d={LINES.plus} /><span>{t("welcome.search.addOwn")} <bdi>{query.trim()}</bdi></span>
             </button>
           )}
         </div>
@@ -940,20 +608,6 @@ function RolesPicker({ draft, update, missing = false }: { draft: any; update: (
 // lit as the industries, with high-tech kept among them for the daily run to go on searching it (settings.ts), or
 // none for all of them; and outside high-tech on while any tile but defence is lit. With none lit, no employer is.
 const TILES = INDUSTRIES.filter((i) => i.id !== "hightech");
-const TILE_PICTURES: Record<string, string[]> = {
-  health: ["...XXX...", "...X.X...", "XXXX.XXXX", "X.......X", "XXXX.XXXX", "...X.X...", "...XXX..."],
-  insurance: ["....X....", "..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "....X....", "....X....", "..X.X....", "...X....."],
-  finance: ["XXXXXXXXX", "X.......X", "X..XXX..X", "X.X...X.X", "X..XXX..X", "X.......X", "XXXXXXXXX"],
-  government: ["....X....", "..XX.XX..", "XX.....XX", "XXXXXXXXX", ".X.X.X.X.", ".X.X.X.X.", ".X.X.X.X.", "XXXXXXXXX"],
-  local: ["....X....", "...XXX...", "..XX.XX..", ".XX...XX.", "XXXXXXXXX", ".X.....X.", ".X.XXX.X.", ".X.X.X.X."],
-  academia: ["XX.....XX", "X.XX.XX.X", "X...X...X", "X...X...X", "X...X...X", "XXX.X.XXX", "...XXX..."],
-  telecom: [".X.....X.", "..X...X..", "...X.X...", "XXXXXXXXX", "X.......X", "X.......X", "XXXXXXXXX", ".X.....X."],
-  retail: ["XX.......", ".X.......", ".XXXXXXXX", "..X....X.", "..XXXXXX.", "..X......", "..XXXXXX.", "...X..X.."],
-  industry: [".......XX", "......XX.", "X..X..XX.", "XX.XX.XX.", "XXXXXXXXX", "X.......X", "X.XX.XX.X", "XXXXXXXXX"],
-  energy: ["....XXXX.", "...XXXX..", "..XXXX...", ".XXXXXXX.", "....XXX..", "...XXX...", "..XX.....", ".X......."],
-  transport: ["XXXXXXXXX", "X.X.X.X.X", "XXXXXXXXX", "X.......X", "XXXXXXXXX", ".XX...XX."],
-  defense: ["XXXXXXXXX", "X...X...X", "X...X...X", "X...X...X", ".X..X..X.", ".X..X..X.", "..X.X.X..", "...XXX..."],
-};
 // How many of each industry's employers are read, and of them all, in round hundreds once there are a hundred
 // ("100+").
 const EMPLOYERS: Record<string, number> = Object.fromEntries(TILES.map((i) => [i.id, PORTALS.filter((p) => p.kind === "employer" && p.how === "read" && p.industry === i.id).length]));
@@ -970,8 +624,7 @@ const WAVE_MS = TILES.length * 35 + 340;
 // The tiles, under what they are about and a switch of two, all of them or high-tech only. They come in with a wave,
 // and the switch turns them over in another (switched), the grid drawn again for it to start over.
 function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) => void) => void }) {
-  const { t, lang, look } = useApp();
-  const navira = look === "serious";
+  const { t, lang } = useApp();
   const lit = tilesLit(draft);
   const [waves, setWaves] = useState(0);
   const [wave, setWave] = useState(true);
@@ -1005,8 +658,8 @@ function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) =>
             <button key={i.id} type="button" className="ind-tile" style={{ "--i": n } as React.CSSProperties} aria-pressed={on}
               aria-label={`${i[lang]}, ${t("welcome.search.employers", { n: EMPLOYERS[i.id] })}`}
               onClick={() => light((id) => (id === i.id ? !on : lit.includes(id)))}>
-              <span className="ind-count">{navira ? EMPLOYERS[i.id] : <Digits n={EMPLOYERS[i.id]} />}</span>
-              {navira ? <Line d={INDUSTRY_LINES[i.id] ?? LINES.page} className="ni-ico ind-icon" /> : <PixelArt className="ind-icon" rows={TILE_PICTURES[i.id]} />}
+              <span className="ind-count">{EMPLOYERS[i.id]}</span>
+              <Line d={INDUSTRY_LINES[i.id] ?? LINES.page} className="ni-ico ind-icon" />
               <span className="ind-name">{t(`welcome.search.industry.${i.id}`)}</span>
             </button>
           );
@@ -1017,8 +670,7 @@ function IndustryTiles({ draft, update }: { draft: any; update: (fn: (d: any) =>
 }
 
 function SearchStep({ next, back }: { next: () => void; back: () => void }) {
-  const { s, t, lang, refresh, look } = useApp();
-  const navira = look === "serious";
+  const { s, t, lang, refresh } = useApp();
   const [draft, setDraft] = useState<any>(() => structuredClone(s.settings));
   const saving = useAutoSave(draft, async (d) => { await api("settings", { ...d, language: lang }); await refresh(); });
   const update = (fn: (d: any) => void) => { const n = structuredClone(draft); fn(n); setDraft(n); };
@@ -1035,7 +687,7 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
   };
   const count = (n: number | string, on: boolean) => <span className={`welcome-count ${on ? "on" : ""}`}>{n}</span>;
   const lit = tilesLit(draft).length;
-  const tick = navira ? <Line d={LINES.check} className="ni-ico ni-ok" /> : <Tick />;
+  const tick = <Line d={LINES.check} className="ni-ico ni-ok" />;
   const status: Record<SearchTab, React.ReactNode> = {
     places: draft.markets.length ? tick : null,
     level: tick,
@@ -1047,14 +699,14 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
       <div className="search-tabs" role="tablist" aria-label={t("welcome.search.title")}>
         {SEARCH_TABS.map((x) => (
           <button key={x} type="button" role="tab" id={`search-tab-${x}`} aria-selected={tab === x} aria-controls="search-panel"
-            className={`search-tab ${navira ? "s-pill" : ""} ${tab === x ? "here" : ""}`} onClick={() => setTab(x)}>
-            {!navira && <PixelArt className="search-tab-picture" rows={TAB_PICTURES[x]} />}{t(`welcome.search.tabs.${x}`)}{status[x]}
+            className={`search-tab s-pill ${tab === x ? "here" : ""}`} onClick={() => setTab(x)}>
+            {t(`welcome.search.tabs.${x}`)}{status[x]}
           </button>
         ))}
       </div>
       <div key={tab} className="search-panel" id="search-panel" role="tabpanel" aria-labelledby={`search-tab-${tab}`}>
-        {/* In Navira its pins, × and + are the site's line icons (not bare), restyled under .ni. */}
-        {tab === "places" && <MarketsEditor bare={!navira} quiet={!tried} draft={draft} update={update} title={<h2 className="welcome-sub">{t("settings.markets")}</h2>} />}
+        {/* Its pins, × and + are the site's line icons (not bare), restyled under .ni. */}
+        {tab === "places" && <MarketsEditor quiet={!tried} draft={draft} update={update} title={<h2 className="welcome-sub">{t("settings.markets")}</h2>} />}
         {tab === "level" && (
           <>
             <div className="level-picks" role="group" aria-label={t("settings.seniority")}>
@@ -1071,15 +723,15 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
                 </button>
               ))}
             </div>
-            {navira && <span className="ni-kicker ni-q-label">{t("serious.intro.inQuery")}</span>}
+            <span className="ni-kicker ni-q-label">{t("serious.intro.inQuery")}</span>
             <LevelEffect roles={draft.roles} level={draft.seniority} />
           </>
         )}
         {tab === "roles" && <RolesPicker draft={draft} update={update} missing={tried} />}
         {tab === "industries" && <IndustryTiles draft={draft} update={update} />}
       </div>
-      {/* In Navira whether it is saved says so the whole time, at the top of the paper. */}
-      <Actions back={() => (at > 0 ? setTab(SEARCH_TABS[at - 1]) : back())} saved={<SaveNote state={saving} all={navira} />}>
+      {/* Whether it is saved says so the whole time, at the top of the paper. */}
+      <Actions back={() => (at > 0 ? setTab(SEARCH_TABS[at - 1]) : back())} saved={<SaveNote state={saving} all />}>
         <Go onClick={onward}>{t("welcome.next")}</Go>
       </Actions>
     </>
@@ -1089,64 +741,28 @@ function SearchStep({ next, back }: { next: () => void; back: () => void }) {
 // Google's page for making an app password, and the code that opens it on a phone (public/app-passwords-qr.svg,
 // made from this address).
 const APP_PASSWORDS = "https://myaccount.google.com/apppasswords";
-// Going on to the phone in that window: when the phone's page goes on, the other still falling, and how long it takes
-// to go on (page-fall and page-stick in styles.css).
-const STICK_AT_MS = 360;
-const STICK_MS = 300;
-// How long the window takes to go away; matches pop-out in styles.css.
+// How long the sheet takes to go away; matches its closing in serious-intro.css.
 const CLOSE_MS = 240;
-// The × on its pages, as the places' in the settings.
-const CROSS = ["XX...XX", "XXX.XXX", ".XXXXX.", "..XXX..", ".XXXXX.", "XXX.XXX", "XX...XX"];
-// A picture for each of the phone's steps rather than a number, on the board's paper in its colours: the phone with
-// the code being scanned, a fingerprint, the keyboard with a key down.
-const PHONE_STEPS: { key: "scan" | "confirm" | "type"; rows: string[]; colors: Record<string, string> }[] = [
-  {
-    key: "scan",
-    rows: [
-      "...OOOOOOO...", "..OOOwwwOOO..", "..OsssssssO..", "..OsggsggsO..", "..OsgsssgsO..", "..OsssssssO..", "..OrrrrrrrO..",
-      "..OsssssssO..", "..OsgsssgsO..", "..OsggsggsO..", "..OsssssssO..", "..OOOOwOOOO..", "...OOOOOOO...",
-    ],
-    colors: { O: "#3a2414", w: "#a58a6a", s: "#ffffff", g: "#367a32", r: "#d0302f" },
-  },
-  {
-    key: "confirm",
-    rows: [
-      "....XXXXX....", "..XX.....XX..", ".X..XXXXX..X.", "X..X.....X..X", "X.X..XXX..X.X", "X.X.X...X.X.X", "..X.X.X.X.X.X",
-      ".X..X.X.X.X..", ".X.X..X.X..X.", "...X.X..X..X.", "..X..X.X..X..", ".X..X..X.....", "...X..X......",
-    ],
-    colors: { X: "#367a32" },
-  },
-  {
-    key: "type",
-    rows: [
-      ".............", ".............", ".OOOOOOOOOOO.", "OkkOkkOkkOkkO", "OddOddOddOddO", "OOOOOOOOOOOOO", "OkkOkkOyyOkkO",
-      "OddOddOYYOddO", "OOOOOOOOOOOOO", "OkOkkkkkkkOkO", "OdOdddddddOdO", ".OOOOOOOOOOO.", ".............",
-    ],
-    colors: { O: "#3a2414", k: "#fffaf0", d: "#ead8b2", y: "#ffc94a", Y: "#c98a1a" },
-  },
-];
+// The phone's steps, each numbered with a drawing that draws itself: the phone with the code being scanned, a
+// fingerprint, the keyboard.
+const PHONE_STEPS = ["scan", "confirm", "type"] as const;
+const PHONE_LINES = { scan: "phone", confirm: "finger", type: "keys" } as const;
 
 // How to make an app password (MailStep): Google asks to confirm the sign-in with a fingerprint, a face or a passkey,
 // which a desktop computer often can't give. So first which computer this is: on one that can, Google's page opens
-// at once; otherwise the password is made on the phone, through the code or the address, and typed in here. A small
-// board over the step with a ruled page on it, as the board's is; the page's ×, a click outside it or Escape closes
-// it. Both pages are on it one over the other, the one not shown hidden, so the board is the same size for each.
-// Going on to the phone, the page falls off the board and the phone's is stuck on in its place. However it closes, it
-// pops away first, its backdrop with it, and only then goes. With reduced motion all of it just happens.
-// In Navira (Sean 2026-11-28, the entry board's app password, option ב "גיליון מהצד") it is a sheet the full height of
-// the window from the side of the colour cell, the mail step still in sight on the other: the question is a choice of
+// at once; otherwise the password is made on the phone, through the code or the address, and typed in here. Its ×, a
+// click outside it or Escape closes it; however it closes, it goes away first, its backdrop with it, and only then
+// goes. With reduced motion it just goes.
+// It is (Sean 2026-11-28, the entry board's app password, option ב "גיליון מהצד") a sheet the full height of the window
+// from the side of the colour cell, the mail step still in sight on the other: the question is a choice of
 // two rows, and the row chosen unrolls in place, the laptop's with the way to Google's page (which opens it and
 // closes the sheet), the desktop's with the code, the phone's steps numbered with a drawing each that draws itself,
 // the address, and the way back to type the password in. Picking the other row rolls the first back up.
 function AppPasswordHelp({ onClose, onTyping }: { onClose: () => void; onTyping: () => void }) {
-  const { t, look } = useApp();
+  const { t } = useApp();
   const box = useRef<HTMLDialogElement>(null);
-  const phoneView = useRef<HTMLDivElement>(null);
-  const [phone, setPhone] = useState(false);
-  // The page falling, and then the phone's going on while it still is.
-  const [turn, setTurn] = useState<"" | "fall" | "stick">("");
   const [closing, setClosing] = useState(false);
-  // Navira's row chosen, none at first.
+  // The row chosen, none at first.
   const [way, setWay] = useState<"" | "laptop" | "desktop">("");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
@@ -1161,135 +777,76 @@ function AppPasswordHelp({ onClose, onTyping }: { onClose: () => void; onTyping:
     setClosing(true);
     timers.current.push(setTimeout(go, CLOSE_MS));
   };
-  if (look === "serious") {
-    // A row of the choice, and under it what it unrolls (rolled up and out of the keyboard's way while not chosen).
-    const row = (key: "laptop" | "desktop", body: React.ReactNode) => (
-      <div className={`ni-way ${way === key ? "on" : ""}`}>
-        <button type="button" className="ni-way-row" aria-expanded={way === key} aria-controls={`ni-way-${key}`} onClick={() => setWay(way === key ? "" : key)}>
-          <i aria-hidden="true" />{t(`welcome.mail.help.${key}`)}<Line d={LINES.down} className="ni-ico ni-way-chev" />
-        </button>
-        <div className="ni-roll" id={`ni-way-${key}`} ref={(el) => { if (el) el.inert = way !== key; }}>
-          <div className="ni-roll-in">{body}</div>
-        </div>
+  // A row of the choice, and under it what it unrolls (rolled up and out of the keyboard's way while not chosen).
+  const row = (key: "laptop" | "desktop", body: React.ReactNode) => (
+    <div className={`ni-way ${way === key ? "on" : ""}`}>
+      <button type="button" className="ni-way-row" aria-expanded={way === key} aria-controls={`ni-way-${key}`} onClick={() => setWay(way === key ? "" : key)}>
+        <i aria-hidden="true" />{t(`welcome.mail.help.${key}`)}<Line d={LINES.down} className="ni-ico ni-way-chev" />
+      </button>
+      <div className="ni-roll" id={`ni-way-${key}`} ref={(el) => { if (el) el.inert = way !== key; }}>
+        <div className="ni-roll-in">{body}</div>
       </div>
-    );
-    return (
-      <dialog ref={box} className={`ni-ask ${closing ? "closing" : ""}`} aria-labelledby="welcome-ask-title"
-        onClose={onClose} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>
-        <div className="ni-ask-bar">
-          <span className="ni-kicker">{t("serious.intro.help.kicker")}</span>
-          <button type="button" className="ni-x" aria-label={t("common.close")} onClick={() => close()}><Line d={LINES.x} /></button>
-        </div>
-        <div className="ni-ask-in">
-          <h2 id="welcome-ask-title">{t("welcome.mail.help.title")}</h2>
-          <p>{t("welcome.mail.help.text")}</p>
-          <span className="ni-kicker ni-ask-q">{t("welcome.mail.help.question")}</span>
-          <div className="ni-ways">
-            {row("laptop", (
-              <div className="ni-lap">
-                <p>{t("serious.intro.help.laptop")}</p>
-                <a className="s-next ni-next sm" href={APP_PASSWORDS} target="_blank" rel="noopener noreferrer" onClick={() => close()}>{t("serious.intro.help.google")}{NEXT_ARROW}</a>
-              </div>
-            ))}
-            {row("desktop", (
-              <>
-                <div className="ni-phone">
-                  <img className="ni-qr" src="/app-passwords-qr.svg" width={164} height={164} alt={t("welcome.mail.help.code")} />
-                  <ol>
-                    {PHONE_STEPS.map((step, i) => (
-                      <li key={step.key} style={{ "--i": i } as React.CSSProperties}>
-                        <span className="ni-step-mark">
-                          <svg className="ni-ico" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d={LINES[({ scan: "phone", confirm: "finger", type: "keys" } as const)[step.key]]} /></svg>
-                          <b aria-hidden="true">{i + 1}</b>
-                        </span>
-                        <span>{t(`welcome.mail.help.${step.key}`)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                <p className="ni-addr">{t("welcome.mail.help.address")} <bdi dir="ltr">myaccount.google.com/apppasswords</bdi></p>
-                <div className="ni-ask-done"><button type="button" className="s-pill ink" onClick={() => close(onTyping)}>{t("welcome.mail.help.done")}</button></div>
-              </>
-            ))}
-          </div>
-        </div>
-      </dialog>
-    );
-  }
-  const cross = (
-    <button type="button" className="welcome-ask-x" aria-label={t("common.close")} onClick={() => close()}>
-      <PixelArt className="welcome-ask-x-art" rows={CROSS} />
-    </button>
+    </div>
   );
-  const toPhone = () => {
-    if (turn) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The phone's page, its button taking the focus from the one pressed, now going.
-    const show = () => {
-      flushSync(() => { setPhone(true); if (!calm) setTurn("stick"); });
-      phoneView.current?.querySelector<HTMLButtonElement>(".welcome-ask-foot button")?.focus();
-    };
-    if (calm) return show();
-    setTurn("fall");
-    timers.current.push(setTimeout(show, STICK_AT_MS), setTimeout(() => setTurn(""), STICK_AT_MS + STICK_MS));
-  };
   return (
-    <dialog ref={box} className={`welcome-ask ${closing ? "closing" : ""}`} aria-labelledby={phone ? "welcome-ask-phone-title" : "welcome-ask-title"}
+    <dialog ref={box} className={`ni-ask ${closing ? "closing" : ""}`} aria-labelledby="welcome-ask-title"
       onClose={onClose} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>
-      {/* The interface's own words, in its direction: dir="auto" would turn a line starting with Google round. */}
-      <div className={`welcome-ask-page ${turn ? "fall" : ""}`} hidden={phone && !turn}>
-        <h2 id="welcome-ask-title">{t("welcome.mail.help.title")}</h2>
-        {cross}
-        <p>{t("welcome.mail.help.text")}</p>
-        <p className="welcome-ask-q">{t("welcome.mail.help.question")}</p>
-        <div className="welcome-ask-choices">
-          <a className="btn" href={APP_PASSWORDS} target="_blank" rel="noopener noreferrer" onClick={() => close()}>{t("welcome.mail.help.laptop")}</a>
-          <Btn onClick={toPhone}>{t("welcome.mail.help.desktop")}</Btn>
-        </div>
+      <div className="ni-ask-bar">
+        <span className="ni-kicker">{t("serious.intro.help.kicker")}</span>
+        <button type="button" className="ni-x" aria-label={t("common.close")} onClick={() => close()}><Line d={LINES.x} /></button>
       </div>
-      <div className={`welcome-ask-page ${turn === "stick" ? "stick" : ""}`} hidden={!phone} ref={phoneView}>
-        <h2 id="welcome-ask-phone-title">{t("welcome.mail.help.phoneTitle")}</h2>
-        {cross}
-        <div className="welcome-ask-phone">
-          <img src="/app-passwords-qr.svg" width={148} height={148} alt={t("welcome.mail.help.code")} />
-          {/* Each step a line, its picture at its start, the address to open by hand on a line of its own under them,
-              and the button under that, beside the code. */}
-          <div className="welcome-ask-steps">
-            <ol>
-              {PHONE_STEPS.map((step) => (
-                <li key={step.key}><Sprite className="welcome-ask-icon" rows={step.rows} colors={step.colors} />{t(`welcome.mail.help.${step.key}`)}</li>
-              ))}
-            </ol>
-            <p className="welcome-ask-or">{t("welcome.mail.help.address")} <span className="welcome-ask-url" dir="ltr">myaccount.google.com/apppasswords</span></p>
-            <div className="welcome-ask-foot"><Btn kind="cta" onClick={() => close(onTyping)}>{t("welcome.mail.help.done")}</Btn></div>
-          </div>
+      <div className="ni-ask-in">
+        <h2 id="welcome-ask-title">{t("welcome.mail.help.title")}</h2>
+        <p>{t("welcome.mail.help.text")}</p>
+        <span className="ni-kicker ni-ask-q">{t("welcome.mail.help.question")}</span>
+        <div className="ni-ways">
+          {row("laptop", (
+            <div className="ni-lap">
+              <p>{t("serious.intro.help.laptop")}</p>
+              <a className="s-next ni-next sm" href={APP_PASSWORDS} target="_blank" rel="noopener noreferrer" onClick={() => close()}>{t("serious.intro.help.google")}{NEXT_ARROW}</a>
+            </div>
+          ))}
+          {row("desktop", (
+            <>
+              <div className="ni-phone">
+                <img className="ni-qr" src="/app-passwords-qr.svg" width={164} height={164} alt={t("welcome.mail.help.code")} />
+                <ol>
+                  {PHONE_STEPS.map((step, i) => (
+                    <li key={step} style={{ "--i": i } as React.CSSProperties}>
+                      <span className="ni-step-mark">
+                        <svg className="ni-ico" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d={LINES[PHONE_LINES[step]]} /></svg>
+                        <b aria-hidden="true">{i + 1}</b>
+                      </span>
+                      <span>{t(`welcome.mail.help.${step}`)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <p className="ni-addr">{t("welcome.mail.help.address")} <bdi dir="ltr">myaccount.google.com/apppasswords</bdi></p>
+              <div className="ni-ask-done"><button type="button" className="s-pill ink" onClick={() => close(onTyping)}>{t("welcome.mail.help.done")}</button></div>
+            </>
+          ))}
         </div>
       </div>
     </dialog>
   );
 }
 
-// The hours of the day in the strip for the daily email's times (HourStrip), midnight first: the sky at each, and the
-// night's, with stars in their sky.
+// The hours of the day in the strip for the daily email's times (HourStrip), midnight first: the sky's colour at each
+// (--sky), and the night's hours.
 const SKY = [
   "#1a1f52", "#1a1f52", "#1d2360", "#222a6e", "#2f3a8a", "#5b4a96", "#ee9b90", "#f6c28b", "#a9dcef", "#94d2ec", "#86c7e6", "#7fc2e4",
   "#7abfe3", "#7fc2e4", "#86c7e6", "#94cde8", "#a7cfe0", "#f3c26b", "#ef8f5a", "#a8578f", "#5b3f8f", "#33337a", "#262c6e", "#1f2463",
 ];
 const NIGHT = new Set([0, 1, 2, 3, 4, 20, 21, 22, 23]);
-// What flies in an hour's sky once it is picked, the moon at midnight and the sun at noon.
-const HOUR_MAIL = { rows: ["OOOOOOOOO", "OOpppppOO", "OpOpppOpO", "OppOpOppO", "OpppOpppO", "OpppppppO", "OOOOOOOOO"], colors: { O: "#3a2414", p: "#fffaf0" } };
-const MOON = { rows: ["..MMM.", ".MMm..", "MMm...", "MMm...", "MMm...", ".MMm..", "..MMM."], colors: { M: "#fff3c4", m: "#e8d48a" } };
-const SUN = { rows: ["..Y.Y..", ".......", "Y.YYY.Y", "..YYY..", "Y.YYY.Y", ".......", "..Y.Y.."], colors: { Y: "#ffc94a" } };
 const hourTime = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
-// The daily email's times on the board: a strip of the day's sky in pixels, an hour to each column with its number
-// under it, from midnight at the start round to the last hour. An hour pressed lights up, an envelope flying in its
-// sky, as many as wanted but one at least: taking the last away, the strip shakes its head. Times saved with minutes
-// light their hour. One stop for Tab, the arrows going along it the way it runs on the screen.
-// In Navira: 24 cells in fine rules, the night's on the soft grey, the moon at midnight and the sun at noon in lines,
-// the hours picked green with an envelope, and the strip shaking its head the same way.
+// The daily email's times: 24 cells in fine rules, an hour to each with its number under it, from midnight at the
+// start round to the last hour, the night's on the soft grey, the moon at midnight and the sun at noon in lines. An
+// hour pressed lights up green with an envelope, as many as wanted but one at least: taking the last away, the strip
+// shakes its head. Times saved with minutes light their hour. One stop for Tab, the arrows going along it the way it
+// runs on the screen.
 function HourStrip({ times, onChange, labelledBy }: { times: string[]; onChange: (times: string[]) => void; labelledBy: string }) {
-  const navira = useNavira();
   const lit = new Set(times.map((x) => parseInt(x, 10)));
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(() => (lit.size ? Math.min(...lit) : 9));
@@ -1322,58 +879,26 @@ function HourStrip({ times, onChange, labelledBy }: { times: string[]; onChange:
         <button key={h} type="button" className={`hour ${NIGHT.has(h) ? "night" : ""}`} style={{ "--sky": sky } as React.CSSProperties}
           aria-label={hourTime(h)} aria-pressed={lit.has(h)} tabIndex={h === at ? 0 : -1}
           onClick={() => toggle(h)} onKeyDown={move}>
-          {navira ? (
-            <>
-              <span className="hour-sky">
-                {lit.has(h) ? <Line d={LINES.mail} className="ni-ico hour-mail" /> : h === 0 ? <Line d={LINES.moon} /> : h === 12 ? <Line d={LINES.sun} /> : null}
-              </span>
-              <span className="hour-n">{String(h).padStart(2, "0")}</span>
-            </>
-          ) : (
-            <>
-              <span className="hour-sky">
-                {lit.has(h) ? <Sprite className="hour-mail" rows={HOUR_MAIL.rows} colors={HOUR_MAIL.colors} />
-                  : h === 0 ? <Sprite className="hour-moon" rows={MOON.rows} colors={MOON.colors} />
-                  : h === 12 ? <Sprite className="hour-sun" rows={SUN.rows} colors={SUN.colors} /> : null}
-              </span>
-              <span className="hour-n"><Digits n={h} /></span>
-            </>
-          )}
+          <span className="hour-sky">
+            {lit.has(h) ? <Line d={LINES.mail} className="ni-ico hour-mail" /> : h === 0 ? <Line d={LINES.moon} /> : h === 12 ? <Line d={LINES.sun} /> : null}
+          </span>
+          <span className="hour-n">{String(h).padStart(2, "0")}</span>
         </button>
       ))}
     </div>
   );
 }
 
-// Claude's quota, in the note under the hours once more are picked than are advised: a battery whose four bars
-// drain as more are picked, three of them at four to six hours a day and one fewer every three hours more, in hotter
-// colours, empty from thirteen.
-const BATTERY = [
-  "OOOOOOOOOOOOOOO..", "O.............O..", "O.11.22.33.44.O..", "O.11.22.33.44.OOO", "O.11.22.33.44.OOO",
-  "O.11.22.33.44.OOO", "O.11.22.33.44.O..", "O.............O..", "OOOOOOOOOOOOOOO..",
-];
-const BATTERY_BARS = ["", "#d0302f", "#f39c3c", "#ffc94a"];
+// Claude's quota, in the note under the hours once more are picked than are advised: a battery drawn in lines whose
+// four bars drain as more are picked, three of them at four to six hours a day and one fewer every three hours more,
+// in hotter colours (red, orange and yellow), empty from thirteen.
 const batteryBars = (hours: number) => Math.max(0, 3 - Math.floor((hours - 4) / 3));
-// Navira's bars, in its own red, orange and yellow.
 const NI_BARS = ["", "#ba080d", "#f5571c", "#fab23a"];
-const batteryFor = (hours: number) => BATTERY.map((row) => row.replace(/[1-4]/g, (bar) => (Number(bar) <= batteryBars(hours) ? "l" : ".")));
-
-// The daily email on: an envelope with a green tick, beside that it is on, and when and where it goes.
-const MAIL_ON = {
-  rows: [
-    "OOOOOOOOOOOOOOOOOOOOO...", "OOfffffffffffffffffOO...", "OpOfffffffffffffffOpO...", "OpppOfffffffffffOpppO...", "OppppOfffffffffOppppO...",
-    "OpppppOfffffffOpppppO...", "OppppppOfffffOppppppO...", "OpppppppOfffOpppppppO...", "OppppppppOfOppppppppO...", "OpppppppppppppppOOOOO...",
-    "OppppppppppppppOGGGGGO..", "OpppppppppppppOGGGGGGwO.", "OppppppppppppOGGGGGGwwGO", "OOOOOOOOOOOOOOGwGGGwwGGO", ".............OGwwGwwGGGO",
-    ".............OGGwwwGGGGO", "..............OGGwGGGGO.", "...............OGGGGGO..", "................OOOOO...",
-  ],
-  colors: { O: "#3a2414", p: "#fffaf0", f: "#ead8b2", G: "#367a32", w: "#ffffff" },
-};
 
 // The daily email: the Gmail account it goes out from, and the same address to get it, and at the bottom the hours
 // it runs at. Saved, the run is on; it can wait, and the settings screen turns it on later.
 function MailStep({ next, back }: { next: () => void; back: () => void }) {
-  const { s, t, lang, err, refresh, look } = useApp();
-  const navira = look === "serious";
+  const { s, t, lang, err, refresh } = useApp();
   const on = Boolean(s.settings.automation?.enabled);
   const [email, setEmail] = useState(String(s.settings.automation?.email ?? ""));
   const [password, setPassword] = useState("");
@@ -1402,9 +927,8 @@ function MailStep({ next, back }: { next: () => void; back: () => void }) {
     return (
       <>
         <div className="welcome-mail-on" role="status">
-          {navira
-            ? <svg className="ni-mail-on" viewBox="0 0 64 52" aria-hidden="true"><path pathLength={1} d="M3 7h46v32H3z M4 8l22 17 22-17" /><circle cx="50" cy="38" r="11" /><path pathLength={1} d="M45 38.5l3.5 3.5 6.5-7" /></svg>
-            : <Sprite className="welcome-mail-on-art" rows={MAIL_ON.rows} colors={MAIL_ON.colors} />}
+          {/* An envelope with a green tick, beside that it is on, and when and where it goes. */}
+          <svg className="ni-mail-on" viewBox="0 0 64 52" aria-hidden="true"><path pathLength={1} d="M3 7h46v32H3z M4 8l22 17 22-17" /><circle cx="50" cy="38" r="11" /><path pathLength={1} d="M45 38.5l3.5 3.5 6.5-7" /></svg>
           <p><strong>{t("welcome.mail.onTitle")}</strong><span>{t("welcome.mail.onWhen", { times: hours, email: s.settings.automation.email })}</span></p>
         </div>
         <Actions back={back}><Go onClick={next}>{t("welcome.next")}</Go></Actions>
@@ -1433,120 +957,22 @@ function MailStep({ next, back }: { next: () => void; back: () => void }) {
       </div>
       {times.length > RUN_TIMES_ADVISED && (
         <div className="welcome-hours-note" role="status">
-          {/* In Navira a battery drawn in lines, its bars filled in the same hotter colours as they drain. */}
-          {navira ? (
-            <svg className="ni-battery" viewBox="0 0 34 18" aria-hidden="true" style={{ "--bar": NI_BARS[batteryBars(times.length)] } as React.CSSProperties}>
-              <path d="M1.5 1.5h27v15h-27z M28.5 6.5h3v5h-3" />
-              {[0, 1, 2, 3].map((i) => <rect key={i} className={i < batteryBars(times.length) ? "lit" : ""} x={4 + i * 6} y={4.5} width={4} height={9} />)}
-            </svg>
-          ) : <Sprite className="welcome-hours-battery" rows={batteryFor(times.length)} colors={{ O: "#3a2414", l: BATTERY_BARS[batteryBars(times.length)] }} />}
+          <svg className="ni-battery" viewBox="0 0 34 18" aria-hidden="true" style={{ "--bar": NI_BARS[batteryBars(times.length)] } as React.CSSProperties}>
+            <path d="M1.5 1.5h27v15h-27z M28.5 6.5h3v5h-3" />
+            {[0, 1, 2, 3].map((i) => <rect key={i} className={i < batteryBars(times.length) ? "lit" : ""} x={4 + i * 6} y={4.5} width={4} height={9} />)}
+          </svg>
           <p><strong>{t("settings.runTimesManyTitle")}</strong><span>{t("settings.runTimesManyWhy")} <b>{t("settings.runTimesManyQuota")}</b></span></p>
         </div>
       )}
       {help && <AppPasswordHelp onClose={() => setHelp(false)} onTyping={() => passwordBox.current?.focus()} />}
       {error && <p className="error-line" role="alert" dir="auto">{error}</p>}
-      <Actions back={back} note={<button type="button" className={navira ? "ni-quiet" : "welcome-link"} onClick={next}>{t("welcome.mail.later")}</button>}>
-        <Go type="submit" form="welcome-mail" disabled={busy || !email.trim() || !password}>{t(navira ? "serious.intro.enable" : "welcome.mail.enable")}</Go>
+      <Actions back={back} note={<button type="button" className="ni-quiet" onClick={next}>{t("welcome.mail.later")}</button>}>
+        <Go type="submit" form="welcome-mail" disabled={busy || !email.trim() || !password}>{t("serious.intro.enable")}</Go>
       </Actions>
     </form>
   );
 }
 
-// Pip's paw stamped in ink at the end, as a real one is and not drawn in the board's pixels: the big pad and four
-// toes, their edges ragged, the ink solid but thinner in patches and with the paper showing through in a few specks,
-// some spatters, and a faint smear where it slid; the word across the pad in the paper's colour, a little ragged too.
-function PawStamp({ word }: { word: string }) {
-  return (
-    <svg className="welcome-paw-art" viewBox="0 0 140 130">
-      <defs>
-        <filter id="paw-ink" x="-15%" y="-15%" width="130%" height="130%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves={2} seed={4} result="warp" />
-          <feDisplacementMap in="SourceGraphic" in2="warp" scale={7} xChannelSelector="R" yChannelSelector="G" result="ragged" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={1} seed={10} result="grain" />
-          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 0 0 0 -1.2" result="specks" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={1} seed={22} result="patch" />
-          <feColorMatrix in="patch" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.4 0 0 0 0.45" result="density" />
-          <feComposite in="ragged" in2="specks" operator="in" result="specked" />
-          <feComposite in="specked" in2="density" operator="in" />
-        </filter>
-        <filter id="paw-word" x="-10%" y="-30%" width="120%" height="160%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves={1} seed={6} result="warp" />
-          <feDisplacementMap in="SourceGraphic" in2="warp" scale={1.6} xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-      <g filter="url(#paw-ink)" fill="#9e1f16">
-        <path opacity={0.25} d="M48 96 C47 74 62 69 75 75 C88 69 104 74 104 96 C104 113 90 119 75 113 C60 119 48 113 48 96 Z" />
-        <ellipse cx={32} cy={46} rx={12} ry={15.5} transform="rotate(-24 32 46)" />
-        <ellipse cx={56} cy={27} rx={12.5} ry={16} transform="rotate(-8 56 27)" />
-        <ellipse cx={84} cy={27} rx={12.5} ry={16} transform="rotate(9 84 27)" />
-        <ellipse cx={108} cy={47} rx={12} ry={15.5} transform="rotate(25 108 47)" />
-        <path d="M38 90 C37 64 55 59 70 66 C85 59 103 64 102 90 C102 109 86 115 70 109 C54 115 38 109 38 90 Z" />
-        {[[16, 70, 3], [22, 80, 1.6], [121, 76, 2.4], [127, 66, 1.4], [70, 4, 1.8], [96, 8, 1.2], [112, 104, 2.8], [118, 112, 1.5]].map(([cx, cy, r]) => (
-          <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />
-        ))}
-        <ellipse cx={29} cy={104} rx={4} ry={1.6} transform="rotate(30 29 104)" />
-      </g>
-      <text className="welcome-paw-word" filter="url(#paw-word)" x={70} y={97} textAnchor="middle" transform="rotate(-6 70 90)">{word}</text>
-    </svg>
-  );
-}
-
-// The board taking the blow as the end's stamp lands: pressed down a little and back up, past where it was, quickly.
-const thud = (el: Element) => el.closest(".welcome-board")?.animate(
-  [{ translate: "0 0" }, { translate: "0 6px", offset: 0.3 }, { translate: "0 -2px", offset: 0.7 }, { translate: "0 0" }],
-  { duration: 260, easing: "ease-out" },
-);
-
-type TicketLine = { key: string; rows: string[]; label: string; text: string; quiet?: boolean };
-
-// Words on the ticket in the board's pixel font, which runs the way the page does whatever language they start in;
-// their numbers and times in its pixel digits (Digits), as the font's own 0 looks like an 8, read out as they are.
-function PixelWords({ text }: { text: string }) {
-  return <>{text.split(/(\d+(?::\d+)?)/).map((part, i) => (i % 2 ? <span key={i} className="welcome-ticket-num" role="img" aria-label={part}><Digits n={part} /></span> : part))}</>;
-}
-
-// The end's ticket for the road (Welcome, every step done), pinned to the board in the notebook page's place: the
-// title, then where Pip is headed, what is packed, who navigates and the postcard home, a line each with the points'
-// pictures, coming in one after another (--i) once he holds his bag open (ready), each tossing its picture into it
-// as it starts to (toss); on its stub, past the line it tears off along, when it leaves (the next daily run, or now
-// with the daily run off, as Pip sets off now), with a barcode; then his paw stamped on it (stamped, once it has come
-// down).
-function Ticket({ title, lines, leaves, ready, toss, stamped }: {
-  title: string; lines: TicketLine[]; leaves: { day: "now" | "today" | "tomorrow"; time: string }; ready: boolean;
-  toss: (picture: Element | null) => void; stamped: (paw: Element) => void;
-}) {
-  const { t } = useApp();
-  return (
-    <div className={`welcome-ticket ${ready ? "go" : ""}`} role="group" aria-label={t("welcome.done.ticket.label")} style={{ "--n": lines.length } as React.CSSProperties}>
-      <div className="welcome-ticket-main">
-        <h1 id="welcome-title" dir="auto"><span className="welcome-mark">{title}</span></h1>
-        <ul className="welcome-points welcome-ticket-lines">
-          {lines.map((line, i) => (
-            <li key={line.key} data-point={line.key} className={line.quiet ? "quiet" : ""} style={{ "--i": i } as React.CSSProperties}
-              onAnimationStart={(e) => { if (e.target === e.currentTarget) toss(e.currentTarget.querySelector(".welcome-point")); }}>
-              <PixelArt className="welcome-point" rows={line.rows} />
-              <b>{line.label}</b>
-              <span><PixelWords text={line.text} /></span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="welcome-ticket-stub">
-        <Sprite className="welcome-ticket-notch" rows={NOTCH.rows} colors={NOTCH.colors} />
-        <Sprite className="welcome-ticket-notch bottom" rows={NOTCH.rows} colors={NOTCH.colors} />
-        <span className="welcome-ticket-leaves">{t("welcome.done.ticket.leaves")}</span>
-        <strong dir="auto">{t(`welcome.done.ticket.${leaves.day}`)}</strong>
-        {leaves.day !== "now" && <span className="welcome-ticket-time" role="img" aria-label={leaves.time}><Digits n={leaves.time} /></span>}
-        <PixelArt className="welcome-ticket-code" rows={BARCODE} />
-      </div>
-      <span className="welcome-paw" aria-hidden="true" onAnimationEnd={(e) => { if (e.animationName === "paw-down") stamped(e.currentTarget); }}>
-        <PawStamp word={t("welcome.done.stamp")} />
-      </span>
-    </div>
-  );
-}
-
-// ---------- Navira's frame for the introduction ----------
 // The name at the top of the paper, as the site's header has it: the flower, whose leaves sway under the pointer, the
 // word, and the beta tag. Not a link, as the site isn't open yet.
 const PETAL = "M0 0C-6.5-4-7.5-15 0-24C7.5-15 6.5-4 0 0Z";
@@ -1659,15 +1085,15 @@ const STAMP_RING = "M150 9 C 192 14, 200 52, 158 69 C 118 82, 40 80, 13 57 C -5 
 const POINT_LINES: Record<string, string> = { search: LINES.find, rank: LINES.rank, cv: LINES.page, mail: LINES.mail, send: LINES.send };
 
 export function Welcome() {
-  const { s, t, lang, refresh, look } = useApp();
+  const { s, t, lang, refresh } = useApp();
   const logins = s.aiLogins ?? {};
   const setup = latestSetup(s.sessions);
   const documents = s.intro?.documents ?? { cv: [], linkedin: [] };
-  // The CV's step is done once the profile is saved, or while Pip reads the files given him for it: the user's part is
+  // The CV's step is done once the profile is saved, or while the files given for it are read: the user's part is
   // done then. A reading that waits for the user, or stopped, needs them again (the track's red mark).
   const readingFiles = Boolean(setup && /--from-documents\b/.test(setup.title) && setup.status === "running" && documents.cv.length + documents.linkedin.length > 0);
   const done: Record<Step, boolean> = {
-    // Pip's program is on this computer: it is what shows this.
+    // The program is on this computer: it is what shows this.
     download: true,
     hello: Boolean(s.intro?.name),
     name: Boolean(s.intro?.name),
@@ -1681,55 +1107,44 @@ export function Welcome() {
   const [step, setStep] = useState<Step>(() => (!done.name ? "hello" : (["ai", "cv", "search", "mail"] as Step[]).find((x) => !done[x]) ?? "done"));
   const at = STEPS.indexOf(step);
   // The end names what is still to do, if anything, with a way back to each; it can still be finished. With every
-  // step done it has a ticket for the road instead (Ticket), filled in while Pip packs, and stamped with his paw;
-  // then he sets off (useStepChange).
+  // step done it says when the first search goes out, and the four cells beside it sum up what was set.
   const missing = (["name", "ai", "cv", "search"] as Step[]).filter((x) => !done[x]);
-  const goTo = useStepChange(step, setStep, missing.length ? null : "done");
   const [foot, setFoot] = useState<HTMLDivElement | null>(null);
-  // Navira's top bar's end, where whether the step is saved shows.
+  // The top bar's end, where whether the step is saved shows.
   const [top, setTop] = useState<HTMLDivElement | null>(null);
   // What the CV step's conversation is, while it shows one: the words over it are about it, not the files.
   const [cvTalk, setCvTalk] = useState("");
   // The conversation the CV step's files were asked for in, so the step opens on them while that is the newest.
   const [cvFiles, setCvFiles] = useState("");
-  const go = (i: number) => goTo.to(STEPS[Math.max(0, Math.min(STEPS.length - 1, i))]);
-  // When the next search is, for the end's ticket to say (automation.ts nextRun); none while the daily run is off.
+  const go = (i: number) => setStep(STEPS[Math.max(0, Math.min(STEPS.length - 1, i))]);
+  // When the next search is, for the end to say (automation.ts nextRun); none while the daily run is off.
   const [nextSearch, setNextSearch] = useState<{ day: "now" | "today" | "tomorrow"; time: string } | null>(null);
   useEffect(() => {
     if (step === "done") api("automation").then((a) => setNextSearch(a.next ?? null)).catch(() => setNextSearch(null));
   }, [step]);
-  // The forest's birds while they fly up from round the board, after the end's stamp lands.
-  const [birds, setBirds] = useState<Bird[] | null>(null);
-  useEffect(() => {
-    if (!birds) return;
-    const gone = setTimeout(() => setBirds(null), BIRDS_MS);
-    return () => clearTimeout(gone);
-  }, [birds]);
   const next = () => go(at + 1);
   const back = () => go(at - 1);
   // Finished, the home page in its place, so Back doesn't lead into it again.
   const finish = async () => {
     await api("intro/done", {}).catch(() => {});
     await refresh();
-    openPage("/", true);
+    goTo("/", true);
   };
   const almost = step === "done" && missing.length > 0;
   const ending = step === "done" && !almost;
-  const title = t(almost ? "welcome.done.almostTitle" : `welcome.${step}.title`);
-  // The opening has its list of points instead, and the end its ticket.
+  // The opening has its list of points instead, and the end its cells.
   const text = step === "hello" || ending ? "" : String(t(almost ? "welcome.done.missing" : step === "cv" && cvTalk ? `welcome.cv.talk.${cvTalk}` : `welcome.${step}.text`));
-  // What the end's ticket says, a line each: what is looked for, the CV packed, the AI navigating, and the daily email
-  // as a postcard home, or quieter that it is off; and on its stub when the next search is, worked out here from the
-  // run times when the server doesn't say.
+  // What the end says: what is looked for, the CV, the AI, and the daily email, or that it is off; and when the next
+  // search is, worked out here from the run times when the server doesn't say.
   const roles: string[] = (s.settings.roles ?? []).map((r: Role) => r.label);
   const hours: string[] = s.settings.automation?.runTimes ?? [];
   const mailOn = Boolean(s.settings.automation?.enabled);
   const ai = s.settings.aiPrimary === "openai" || (!logins.claude && logins.openai) ? "ChatGPT" : "Claude";
   const tk = (key: string, vars?: Record<string, string | number>) => String(t(`welcome.done.ticket.${key}`, vars));
   const list = (items: string[]) => new Intl.ListFormat(lang, { type: "conjunction" }).format(items);
-  // The same list for Navira's end cells, each item isolated for its own direction (a name in English in a Hebrew
-  // line), and a joining word written onto the item after it ("ו-LinkedIn") kept on one line with it; and a text with
-  // such a list in it, at {list}.
+  // The same list for the end cells, each item isolated for its own direction (a name in English in a Hebrew line),
+  // and a joining word written onto the item after it ("ו-LinkedIn") kept on one line with it; and a text with such a
+  // list in it, at {list}.
   const listed = (items: string[]) => {
     const parts = new Intl.ListFormat(lang, { type: "conjunction" }).formatToParts(items);
     const out: React.ReactNode[] = [];
@@ -1745,45 +1160,21 @@ export function Welcome() {
   const withList = (text: string, nodes: React.ReactNode) => { const [before, after = ""] = text.split("\u0001"); return <>{before}{nodes}{after}</>; };
   const mailText = hours.length >= RUN_TIMES ? tk("mailHourly") : hours.length > RUN_TIMES_ADVISED ? tk("mailMany", { n: hours.length })
     : tk("mailText", { hours: list(hours.map((time) => t("welcome.mail.atTime", { time }))) });
-  const ticket: TicketLine[] = !ending ? [] : [
-    { key: "search", rows: FIND, label: tk("search"), text: roles.length > 2 ? tk("more", { list: roles.slice(0, 2).join(", "), n: roles.length - 2 }) : roles.join(", ") },
-    { key: "cv", rows: point("cv"), label: tk("cv"), text: tk("cvText") },
-    { key: "ai", rows: SPARK, label: tk("ai"), text: ai },
-    mailOn
-      ? { key: "mail", rows: point("mail"), label: tk("mail"), text: mailText }
-      : { key: "mail", rows: point("mail"), label: tk("mail"), text: tk("mailOff"), quiet: true },
-  ];
   const leaves = mailOn ? nextSearch ?? nextFrom(hours) : { day: "now" as const, time: "" };
-  // The ticket stamped: the board takes the blow, the forest's birds fly up out of the trees round it (those with
-  // room on the screen), and a moment after Pip sets off.
-  const stamped = (paw: Element) => {
-    thud(paw);
-    const b = paw.closest(".welcome-board")?.getBoundingClientRect();
-    if (b) {
-      setBirds(FLOCK.map((f) => {
-        const width = 44 * f.size;
-        return { left: f.side < 0 ? b.left - f.x - width : b.right + f.x, top: b.top + f.y, width, dx: f.side * f.out, dy: -f.up, after: f.after };
-      }).filter((x) => x.left >= 0 && x.left + x.width <= innerWidth));
-    }
-    goTo.off(JUMP_AFTER_MS);
-  };
-  // Pip reading the CV, in the background of the steps after it, until the profile is saved: working while /setup
-  // runs, and otherwise waiting for the user (an approval, his questions, or a run that stopped).
+  // The CV read in the background of the steps after it, until the profile is saved: working while /setup runs, and
+  // otherwise waiting for the user (an approval, its questions, or a run that stopped).
   const reading: "" | "work" | "ask" = !setup || s.profileReady ? "" : setup.status === "running" ? "work" : "ask";
-  const mood: Mood = step === "hello" ? "wave" : step === "download" ? "happy" : step === "done" ? (missing.length ? "idle" : "happy")
-    : reading === "work" ? "work" : reading === "ask" ? "ask" : "idle";
-  const navira = look === "serious";
   const body: Record<Step, React.ReactNode> = {
     download: <DownloadStep next={next} />,
-    hello: <Actions><Go autoFocus onClick={next}>{t(navira ? "serious.intro.go" : "welcome.hello.go")}</Go></Actions>,
+    hello: <Actions><Go autoFocus onClick={next}>{t("serious.intro.go")}</Go></Actions>,
     name: <NameStep next={next} back={back} />,
     ai: <AiStep next={next} back={back} />,
     cv: <CvStep next={next} back={back} onConversation={setCvTalk} filesFor={cvFiles} onFiles={setCvFiles} />,
     search: <SearchStep next={next} back={back} />,
     mail: <MailStep next={next} back={back} />,
-    // In Navira the end's paper has the word ringed by hand and when the first search goes out; what was set, or is
-    // missing, is in the four cells beside it, and a name still missing, which has no cell, here.
-    done: navira ? (
+    // The end's paper has the word ringed by hand and when the first search goes out; what was set, or is missing, is
+    // in the four cells beside it, and a name still missing, which has no cell, here.
+    done: (
       <>
         {ending ? (
           <div className="ni-end-paper">
@@ -1796,559 +1187,70 @@ export function Welcome() {
         ) : !done.name && (
           <p className="ni-miss">
             <span>{t("serious.intro.end.noName")}</span>
-            <button type="button" className="s-next ni-next sm" onClick={() => goTo.to("name")}>{t("serious.intro.end.fill")}{NEXT_ARROW}</button>
+            <button type="button" className="s-next ni-next sm" onClick={() => setStep("name")}>{t("serious.intro.end.fill")}{NEXT_ARROW}</button>
           </p>
         )}
         <Actions back={back}><Go autoFocus onClick={finish}>{t("welcome.done.go")}</Go></Actions>
       </>
-    ) : (
-      <>
-        {almost ? (
-          <div className="chips welcome-missing">
-            {missing.map((x) => <button key={x} type="button" className="role-pick" onClick={() => goTo.to(x)}>{t(`welcome.${x}.short`)}</button>)}
-          </div>
-        ) : (
-          <Ticket title={title} lines={ticket} leaves={leaves} ready={goTo.ready} toss={goTo.toss} stamped={stamped} />
-        )}
-        <Actions back={back}><Btn kind="cta" autoFocus onClick={finish}>{t("welcome.done.go")}</Btn></Actions>
-      </>
     ),
   };
-  if (navira) {
-    const track = <Track step={step} done={done} reading={reading} onStep={goTo.to} />;
-    const fill = (x: Step) => () => goTo.to(x);
-    const end = (key: string) => String(t(`serious.intro.end.${key}`));
-    const markets: any[] = s.settings.markets ?? [];
-    const places = listed(markets.map((m) => `${m.city ? `${m.city}, ` : ""}${marketLabel(m, lang, t)}`));
-    const roleText = roles.length > 3 ? withList(tk("more", { list: "\u0001", n: roles.length - 2 }), listed(roles.slice(0, 2))) : listed(roles);
-    const level = t(`settings.levels.${s.settings.seniority ?? "any"}`);
-    const files = [...documents.cv, ...(documents.linkedin.length ? ["LinkedIn"] : [])];
-    const other = ai === "Claude" ? "ChatGPT" : "Claude";
-    const cells: EndCell[] = step !== "done" ? [] : [
-      done.search
-        ? { key: "search", tone: "green", kicker: end("search"), icon: <Line d={LINES.find} className="ni-ec-ico" />,
-          title: roles.length === 1 ? t("serious.intro.end.oneRole", { level }) : t("serious.intro.end.roles", { n: roles.length, level }), note: <>{roleText} · {places}</> }
-        : { key: "search", tone: "", kicker: end("search"), icon: null, hole: "missing", title: markets.length ? end("noRole") : end("noPlace"), fill: fill("search") },
-      done.cv
-        ? { key: "cv", tone: "blue", kicker: end("cv"), icon: <Line d={LINES.page} className="ni-ec-ico" />,
-          title: s.profileReady ? end("built") : end("reading"), note: files.length ? withList(end("from").replace("{list}", "\u0001"), listed(files)) : end("fromTalk") }
-        : { key: "cv", tone: "", kicker: end("cv"), icon: null, hole: "missing", title: end("noProfile"), fill: fill("cv") },
-      done.ai
-        ? { key: "ai", tone: "yellow", kicker: end("ai"), icon: <svg className="ni-ec-ico flower" viewBox="0 0 100 100" aria-hidden="true">{petals((d, transform, i) => <path key={i} d={d} transform={transform} />)}</svg>,
-          title: <bdi>{ai}</bdi>, note: logins.claude && logins.openai ? t("serious.intro.end.backup", { name: other }) : undefined }
-        : { key: "ai", tone: "", kicker: end("ai"), icon: null, hole: "missing", title: end("needAi"), fill: fill("ai") },
-      mailOn
-        ? { key: "mail", tone: "black", kicker: end("mail"), icon: <Line d={LINES.mail} className="ni-ec-ico" />, title: mailText, note: <bdi>{t("serious.intro.end.to", { email: s.settings.automation?.email ?? "" })}</bdi> }
-        : { key: "mail", tone: "", kicker: end("mail"), icon: null, hole: "off", title: end("mailOff") },
-    ];
-    const heading = t(`serious.intro.title.${almost ? "almost" : step}`);
-    const said = almost ? String(t("serious.intro.missing")) : text;
-    return (
-      // The lists its boxes open are put here (select.tsx), so they take Navira's look (serious-parts.css).
-      <div className="ni" data-popovers="">
-        <Foot.Provider value={foot}>
-          <Top.Provider value={top}>
-            <section className="ni-paper" aria-labelledby="welcome-title">
-              <div className="ni-top"><IntroLogo /><div className="ni-top-end" ref={setTop} /></div>
-              {/* Each step comes in on the paper with a short rise; what doesn't fit scrolls above the foot, which stays. */}
-              <div key={step} className={`ni-body ${step === "cv" && cvTalk ? "fill" : ""}`}>
-                <span className="ni-kicker">{t(`serious.intro.kicker.${step}`)}</span>
-                <h1 id="welcome-title" className={`ni-h1 ${step === "search" ? "sm" : ending ? "lg" : ""}`}>{heading}</h1>
-                {said && <p className="ni-text">{said.split(/(?<=[.!?])\s+/).map((line, i) => <span key={i}>{line}</span>)}</p>}
-                {step === "hello" && (
-                  <>
-                    <ol className="ni-rows ni-points">
-                      {POINTS.map((p, i) => (
-                        <li key={p.key}><b>{i + 1}</b><Line d={POINT_LINES[p.key]} className={`ni-ico ${p.turn ? "ni-turn" : ""}`} /><span>{t(`serious.intro.points.${p.key}`)}</span></li>
-                      ))}
-                    </ol>
-                    <p className="ni-text ni-start">{t("serious.intro.start")}</p>
-                  </>
-                )}
-                {body[step]}
-              </div>
-              <div className="ni-foot" ref={setFoot} />
-            </section>
-            {step === "done" ? <EndCells cells={cells} track={track} /> : <StepCell step={step} at={at} track={track} />}
-          </Top.Provider>
-        </Foot.Provider>
-      </div>
-    );
-  }
+  const track = <Track step={step} done={done} reading={reading} onStep={setStep} />;
+  const fill = (x: Step) => () => setStep(x);
+  const end = (key: string) => String(t(`serious.intro.end.${key}`));
+  const markets: any[] = s.settings.markets ?? [];
+  const places = listed(markets.map((m) => `${m.city ? `${m.city}, ` : ""}${marketLabel(m, lang, t)}`));
+  const roleText = roles.length > 3 ? withList(tk("more", { list: "\u0001", n: roles.length - 2 }), listed(roles.slice(0, 2))) : listed(roles);
+  const level = t(`settings.levels.${s.settings.seniority ?? "any"}`);
+  const files = [...documents.cv, ...(documents.linkedin.length ? ["LinkedIn"] : [])];
+  const other = ai === "Claude" ? "ChatGPT" : "Claude";
+  const cells: EndCell[] = step !== "done" ? [] : [
+    done.search
+      ? { key: "search", tone: "green", kicker: end("search"), icon: <Line d={LINES.find} className="ni-ec-ico" />,
+        title: roles.length === 1 ? t("serious.intro.end.oneRole", { level }) : t("serious.intro.end.roles", { n: roles.length, level }), note: <>{roleText} · {places}</> }
+      : { key: "search", tone: "", kicker: end("search"), icon: null, hole: "missing", title: markets.length ? end("noRole") : end("noPlace"), fill: fill("search") },
+    done.cv
+      ? { key: "cv", tone: "blue", kicker: end("cv"), icon: <Line d={LINES.page} className="ni-ec-ico" />,
+        title: s.profileReady ? end("built") : end("reading"), note: files.length ? withList(end("from").replace("{list}", "\u0001"), listed(files)) : end("fromTalk") }
+      : { key: "cv", tone: "", kicker: end("cv"), icon: null, hole: "missing", title: end("noProfile"), fill: fill("cv") },
+    done.ai
+      ? { key: "ai", tone: "yellow", kicker: end("ai"), icon: <svg className="ni-ec-ico flower" viewBox="0 0 100 100" aria-hidden="true">{petals((d, transform, i) => <path key={i} d={d} transform={transform} />)}</svg>,
+        title: <bdi>{ai}</bdi>, note: logins.claude && logins.openai ? t("serious.intro.end.backup", { name: other }) : undefined }
+      : { key: "ai", tone: "", kicker: end("ai"), icon: null, hole: "missing", title: end("needAi"), fill: fill("ai") },
+    mailOn
+      ? { key: "mail", tone: "black", kicker: end("mail"), icon: <Line d={LINES.mail} className="ni-ec-ico" />, title: mailText, note: <bdi>{t("serious.intro.end.to", { email: s.settings.automation?.email ?? "" })}</bdi> }
+      : { key: "mail", tone: "", kicker: end("mail"), icon: null, hole: "off", title: end("mailOff") },
+  ];
+  const heading = t(`serious.intro.title.${almost ? "almost" : step}`);
+  const said = almost ? String(t("serious.intro.missing")) : text;
   return (
-    // The lists its boxes open are put here, so they take the board's look (select.tsx, styles.css).
-    <div className="welcome" data-popovers="">
-      <Forest />
-      <main className="welcome-stage">
-        {/* The board is centred in the window, as tall as its step, with Pip on its top edge; the steps under it are
-            fixed on the screen (welcome-track), so they stay where they are from step to step. */}
-        <div className={`welcome-center ${WIDTH[step] ?? ""} ${step === "hello" ? "fit" : ""}`}>
-          {/* Off the board, so the board's flip leaves Pip as he is; hidden while he jumps (the one in goTo.flying). */}
-          <span ref={goTo.perch} className={`welcome-pip ${goTo.flying ? "away" : ""}`}><Pip mood={mood} /></span>
-          {/* It pops in when the page opens, like the login's; after that a new step flips it. */}
-          <section ref={goTo.board} className={`welcome-board ${goTo.flip}`} aria-labelledby="welcome-title">
-            {/* A board of planks with a page of a notebook pinned to it, and at the end a ticket for the road in its
-                place (Ticket). The board grows with its step up to a limit;
-                what does not fit, the title too, scrolls on the page, above the step's buttons on the wood under it,
-                which stay put. Which step this is shows only in the track under the board. */}
-            <Foot.Provider value={foot}>
-              <div className="welcome-body" ref={goTo.scroller}>
-                {/* The title marked over in yellow, as with a highlighter; the end's is on its ticket. */}
-                {!ending && <h1 id="welcome-title" dir="auto"><span className="welcome-mark">{title}</span></h1>}
-                {step === "hello" ? (
-                  <>
-                    <ul className="welcome-points">
-                      {POINTS.map((p) => (
-                        <li key={p.key} data-point={p.key}>
-                          <PixelArt className={`welcome-point ${p.turn ? "icon-onward" : ""}`} rows={p.rows} />
-                          <span dir="auto">{t(`welcome.hello.points.${p.key}`)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    {/* After a line left empty, the way in, with no picture. */}
-                    <p className="welcome-text welcome-start" dir="auto">{t("welcome.hello.start")}</p>
-                  </>
-                ) : ending ? null : (
-                  /* Each sentence on a line of its own. */
-                  <p className="welcome-text" dir="auto">{text.split(/(?<=[.!?])\s+/).map((line, i) => <span key={i} className="hero-line">{line}</span>)}</p>
-                )}
-                {body[step]}
-              </div>
-            </Foot.Provider>
-            <PageBar page={goTo.scroller} />
-            <div className="welcome-foot" ref={setFoot} />
+    // The lists its boxes open are put here (select.tsx), so they take the introduction's look (serious-parts.css).
+    <div className="ni" data-popovers="">
+      <Foot.Provider value={foot}>
+        <Top.Provider value={top}>
+          <section className="ni-paper" aria-labelledby="welcome-title">
+            <div className="ni-top"><IntroLogo /><div className="ni-top-end" ref={setTop} /></div>
+            {/* Each step comes in on the paper with a short rise; what doesn't fit scrolls above the foot, which stays. */}
+            <div key={step} className={`ni-body ${step === "cv" && cvTalk ? "fill" : ""}`}>
+              <span className="ni-kicker">{t(`serious.intro.kicker.${step}`)}</span>
+              <h1 id="welcome-title" className={`ni-h1 ${step === "search" ? "sm" : ending ? "lg" : ""}`}>{heading}</h1>
+              {said && <p className="ni-text">{said.split(/(?<=[.!?])\s+/).map((line, i) => <span key={i}>{line}</span>)}</p>}
+              {step === "hello" && (
+                <>
+                  <ol className="ni-rows ni-points">
+                    {POINTS.map((p, i) => (
+                      <li key={p.key}><b>{i + 1}</b><Line d={POINT_LINES[p.key]} className={`ni-ico ${p.turn ? "ni-turn" : ""}`} /><span>{t(`serious.intro.points.${p.key}`)}</span></li>
+                    ))}
+                  </ol>
+                  <p className="ni-text ni-start">{t("serious.intro.start")}</p>
+                </>
+              )}
+              {body[step]}
+            </div>
+            <div className="ni-foot" ref={setFoot} />
           </section>
-          <ol className="welcome-track" aria-label={t("welcome.label")}>
-            {STEPS.map((x, i) => (
-              <li key={x} className={`${done[x] ? "done" : ""} ${x === step ? "here" : ""} ${x === "cv" && reading ? `reading ${reading}` : ""}`}>
-                <button type="button" aria-current={x === step ? "step" : undefined} onClick={() => goTo.to(x)}
-                  aria-label={`${i + 1}. ${t(`welcome.${x}.title`)}${x === "cv" && reading ? `, ${t(reading === "work" ? "welcome.cv.reading" : "welcome.cv.waiting")}` : ""}`}>
-                  <span className="flag">
-                    {done[x] && x !== step ? <Tick /> : <Digits n={i + 1} />}
-                    {/* The CV's step while Pip reads it: a light blinking while he works, a red mark while he waits. */}
-                    {x === "cv" && reading && <span className="welcome-track-mark" aria-hidden="true">{reading === "ask" ? "!" : ""}</span>}
-                  </span>
-                  <span className="welcome-track-name">{t(`welcome.${x}.short`)}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </main>
-      {goTo.flying && (
-        <span ref={goTo.flyer} className={`welcome-pip-fly ${goTo.flying.behind ? "behind" : ""} ${goTo.scene} ${goTo.returning ? "back" : ""}`} style={{ left: goTo.flying.left, top: goTo.flying.top, width: goTo.flying.width }}>
-          {goTo.scene ? <PipSetsOff scene={goTo.scene} /> : <Pip mood="happy" leaps />}
-        </span>
-      )}
-      {/* The puff of dust he leaves as he runs off. */}
-      {goTo.dust && <span className="welcome-dust" style={{ left: goTo.dust.left, top: goTo.dust.top }}><PixelArt className="welcome-dust-art" rows={DUST} /></span>}
-      {/* The birds flying up out of the trees round the board as the end's stamp lands, flapping as they go. */}
-      {birds?.map((b, i) => (
-        <span key={i} className="welcome-bird" aria-hidden="true"
-          style={{ left: b.left, top: b.top, width: b.width, animationDelay: `${b.after}ms`, "--dx": `${b.dx}px`, "--dy": `${b.dy}px` } as React.CSSProperties}>
-          <svg viewBox="0 0 11 5" shapeRendering="crispEdges">
-            <path className="pip-a" d={pixelPath(BIRD_UP)} fill="currentColor" />
-            <path className="pip-b" d={pixelPath(BIRD_DOWN)} fill="currentColor" />
-          </svg>
-        </span>
-      ))}
+          {step === "done" ? <EndCells cells={cells} track={track} /> : <StepCell step={step} at={at} track={track} />}
+        </Top.Provider>
+      </Foot.Provider>
     </div>
   );
-}
-
-// One of Pip's jumps (jump.ts), moving el from one offset to another every frame, px the size of one of his
-// pixels: in the air he takes his leaping pose (the class air), and his feet stay put as he squashes
-// (transform-origin in the CSS). It returns how to stop it.
-function leap(el: HTMLElement, from: Point, to: Point, px: number, done: () => void) {
-  const path = jump(from, to, px);
-  const start = performance.now();
-  let frame = 0;
-  const draw = (now: number) => {
-    const s = (now - start) / 1000;
-    const pose = path.at(s);
-    el.style.translate = `${Math.round(pose.x)}px ${Math.round(pose.y)}px`;
-    el.style.scale = `${pose.sx} ${pose.sy}`;
-    el.classList.toggle("air", pose.air);
-    if (s < path.length) frame = requestAnimationFrame(draw);
-    else done();
-  };
-  frame = requestAnimationFrame(draw);
-  return () => cancelAnimationFrame(frame);
-}
-
-// Going to another step, as the login's change of language: Pip jumps from his spot on the board down to the ground
-// beside it; once he is off it the board narrows to nothing, the new step goes in and it opens again; and once he has
-// landed, it is open and LINGER has passed with no other step asked for, he jumps back on, to where his spot is on the
-// new step's board (wider for some). A step asked for while he waits on the ground only turns the board again, and
-// if its board is wider than where he stands he hops aside first; one asked for while he is in the air or the board
-// is turning goes as soon as it can (queued). His ground is the foot of the tallest board, just over the steps'
-// track, so a board that grows or shrinks while he waits never leaves him standing in the air. When the board fills
-// the width there is no ground beside it, so he jumps down behind it instead, to under the steps, and back up from
-// behind it. While he is off the board a copy of him at a fixed place on the screen does the jumping, so the board
-// changing size under him moves nothing. With reduced motion the step just changes.
-// At the end (end, the last step with every other done) he doesn't jump back on after the change: he stays on the
-// ground beside the board and packs to set off and look for jobs (scene). He pulls a backpack out over his head and
-// holds it open, and only then does the end's ticket come in (ready), each line tossing its picture down into the bag
-// as it does (toss). Once the ticket is stamped (off) he turns round, puts the bag on, and runs off the screen on his
-// side of it on his two legs, leaving a puff of dust. Stamped before he is down, he pulls the bag out, holds it up and
-// goes; on the board still (the end opened without a change), he jumps down first. Another step asked for brings him
-// back to where he landed, to jump on from there. With no room beside the board he stays on it, and the ticket comes
-// in at once.
-function useStepChange(step: Step, setStep: (s: Step) => void, end: Step | null) {
-  const perch = useRef<HTMLSpanElement>(null);
-  const board = useRef<HTMLElement>(null);
-  const flyer = useRef<HTMLSpanElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-  // The board pops in when the page opens, and only then: after the first flip it never pops again.
-  const [flip, setFlip] = useState<"" | "pop" | "flip-out" | "flip-in">("pop");
-  // Where the copy starts (left, top, width), and whether it goes behind the board.
-  const [flying, setFlying] = useState<{ left: number; top: number; width: number; behind: boolean } | null>(null);
-  // The step on screen, and the last one asked for while it can't go yet (queued), so a click during a change is not
-  // lost.
-  const current = useRef(step);
-  current.current = step;
-  const ends = useRef(end);
-  ends.current = end;
-  const queued = useRef<Step | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const stop = useRef(() => {});
-  // Pip off the board: the spot on it he left (where his copy starts), where he waits, as an offset from that spot,
-  // the size of one of his pixels, whether he is behind the board, and what he is doing.
-  const away = useRef<{ from: DOMRect; wait: Point; px: number; behind: boolean; state: "down" | "ground" | "holding" | "up" | "off" } | null>(null);
-  const turning = useRef(false);
-  const jumpOff = useRef(false);
-  const back = useRef<ReturnType<typeof setTimeout>>();
-  const calm = useRef(matchMedia("(prefers-reduced-motion: reduce)").matches).current;
-  const [scene, setScene] = useState<"" | "pull" | "on" | "run">("");
-  // Whether he runs back in, the other way (runBack).
-  const [returning, setReturning] = useState(false);
-  const [dust, setDust] = useState<{ left: number; top: number } | null>(null);
-  // Setting off: whether the page is stamped while he can't go yet, and what is under way once he does.
-  const wantsOff = useRef(false);
-  const offing = useRef<{ timers: ReturnType<typeof setTimeout>[]; run?: Animation } | null>(null);
-  // At the end: whether its ticket can come in, held back until he holds the bag open for it (or READY_BY_MS), from
-  // the start when it opens there; whether he holds it open now, catching what is tossed; and what is on its way
-  // through the air.
-  const [ready, setReady] = useState(() => calm || step !== end);
-  const readyBy = useRef<ReturnType<typeof setTimeout>>();
-  const catching = useRef(false);
-  const tossed = useRef(new Set<Element>());
-  useEffect(() => () => {
-    timers.current.forEach(clearTimeout);
-    clearTimeout(back.current);
-    clearTimeout(readyBy.current);
-    stop.current();
-    offing.current?.timers.forEach(clearTimeout);
-    catching.current = false;
-    tossed.current.forEach((el) => el.remove());
-  }, []);
-  const at = (seconds: number, fn: () => void) => { timers.current.push(setTimeout(fn, seconds * 1000)); };
-  // Going to the end with room beside the board: the ticket waits for him.
-  const awaitBag = () => {
-    setReady(false);
-    clearTimeout(readyBy.current);
-    readyBy.current = setTimeout(() => setReady(true), READY_BY_MS);
-  };
-  const letIn = () => {
-    clearTimeout(readyBy.current);
-    setReady(true);
-  };
-
-  // Where he waits while the board turns to next, as an offset from the spot on the board he left: beside the wider
-  // of the board now and next's (its width is measured by putting its class on for a moment, in between two paints,
-  // so it never shows), off its start end, where he stands, on his ground; or, with no room beside it, behind it.
-  const spotFor = (next: Step, from: DOMRect) => {
-    const b = board.current!.getBoundingClientRect();
-    const center = board.current!.parentElement!;
-    const was = center.className;
-    center.classList.remove("wide", "ticket");
-    if (WIDTH[next]) center.classList.add(WIDTH[next]!);
-    const n = center.getBoundingClientRect();
-    center.className = was;
-    const left = Math.min(b.left, n.left);
-    const right = Math.max(b.right, n.right);
-    const rtl = getComputedStyle(board.current!).direction === "rtl";
-    const room = rtl ? innerWidth - right : left;
-    const gap = Math.min(GAP, room - from.width - 16);
-    const behind = gap < 14;
-    const tallest = parseFloat(getComputedStyle(board.current!).maxHeight);
-    const ground = Number.isFinite(tallest) ? Math.max(b.bottom, innerHeight / 2 + tallest / 2) : b.bottom;
-    const spot = behind
-      ? { left: from.left, top: Math.min(innerHeight - from.height, b.bottom + 76) }
-      : { left: rtl ? right + gap : left - gap - from.width, top: ground - from.height };
-    return { wait: [spot.left - from.left, spot.top - from.top] as Point, behind };
-  };
-
-  // The board turning to next, with Pip off it: it narrows to nothing, the new step goes in and it opens again.
-  const turn = (next: Step, delay: number) => {
-    turning.current = true;
-    at(delay, () => setFlip("flip-out"));
-    at(delay + FLIP_MS / 1000, () => { setStep(next); setFlip("flip-in"); scroller.current?.scrollTo({ top: 0 }); });
-    at(delay + (2 * FLIP_MS) / 1000, () => { setFlip(""); turning.current = false; settle(); });
-  };
-
-  // Once the board is open and he is on the ground: a step asked for meanwhile goes now; at the end he stays down and
-  // packs (hold), or goes at once if it is stamped already; otherwise he jumps back on after LINGER, unless another
-  // is asked for first.
-  const settle = () => {
-    const a = away.current;
-    if (!a || turning.current || a.state !== "ground") return;
-    const then = queued.current;
-    queued.current = null;
-    if (then && then !== current.current) return change(then);
-    clearTimeout(back.current);
-    if (current.current === ends.current && !a.behind) return wantsOff.current ? setOff() : hold();
-    back.current = setTimeout(up, LINGER * 1000);
-  };
-  // An end that stops being one while he packs for it or waits for it on the ground (a step undone meanwhile): he
-  // puts the bag away and jumps back on.
-  useEffect(() => {
-    if (away.current?.state === "holding" && current.current !== end) comeBack();
-    settle();
-  }, [end]);
-
-  // What setting off has under way, for comeBack to stop.
-  const later = (ms: number, fn: () => void) => {
-    offing.current ??= { timers: [] };
-    offing.current.timers.push(setTimeout(fn, ms));
-  };
-  // Down at the end before its ticket is in: he pulls the backpack out and holds it open, and then the ticket comes in.
-  const hold = () => {
-    away.current!.state = "holding";
-    later(PULL_AFTER_MS, () => setScene("pull"));
-    later(PULL_AFTER_MS + PACK_OUT_MS, () => {
-      catching.current = true;
-      letIn();
-    });
-  };
-  // A line of the ticket come in while he holds the bag open: a copy of its picture, in its own colours alone, flies
-  // from it in an arc down into the bag, smaller as it goes in, and the bag dips as it lands, with a glint over it.
-  // Otherwise nothing: the line is on the ticket all the same.
-  const toss = (picture: Element | null) => {
-    const pack = flyer.current?.querySelector(".pip-pack");
-    if (!picture || !pack || !catching.current) return;
-    const from = picture.getBoundingClientRect();
-    const to = pack.getBoundingClientRect();
-    const copy = picture.cloneNode(true) as SVGElement;
-    copy.setAttribute("class", "welcome-toss");
-    Object.assign(copy.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, color: getComputedStyle(picture).color });
-    document.body.append(copy);
-    tossed.current.add(copy);
-    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-    const dy = to.top - (from.top + from.height / 2);
-    const path = Array.from({ length: 9 }, (_, i) => {
-      const s = i / 8;
-      return { translate: `${Math.round(dx * s)}px ${Math.round(dy * s - Math.sin(Math.PI * s) * TOSS_RISE)}px`, scale: `${1 - 0.4 * s}` };
-    });
-    copy.animate(path, { duration: TOSS_MS, easing: "ease-in" }).onfinish = () => {
-      copy.remove();
-      tossed.current.delete(copy);
-      if (!catching.current) return;
-      pack.animate([{ translate: "0 0" }, { translate: "0 1px" }, { translate: "0 0" }], { duration: 200, easing: "ease-out" });
-      const glint = document.createElement("span");
-      glint.className = "welcome-glint";
-      const art = document.createElementNS(SVG_NS, "svg");
-      art.setAttribute("viewBox", "0 0 3 3");
-      art.setAttribute("shape-rendering", "crispEdges");
-      const dot = document.createElementNS(SVG_NS, "path");
-      dot.setAttribute("d", pixelPath(GLINT));
-      dot.setAttribute("fill", "currentColor");
-      art.append(dot);
-      glint.append(art);
-      Object.assign(glint.style, { left: `${to.right - 4}px`, top: `${to.top - 14}px` });
-      glint.addEventListener("animationend", () => { glint.remove(); tossed.current.delete(glint); });
-      document.body.append(glint);
-      tossed.current.add(glint);
-    };
-  };
-
-  // Down off the board to beside it, from where he stands on it, unless there is no room there.
-  const jumpDown = () => {
-    const from = perch.current!.getBoundingClientRect();
-    const spot = spotFor(current.current, from);
-    if (spot.behind) return false;
-    away.current = { from, wait: spot.wait, px: from.width / 22, behind: false, state: "down" };
-    jumpOff.current = true;
-    setFlying({ left: from.left, top: from.top, width: from.width, behind: false });
-    return true;
-  };
-  // Opened at the end, every step done before: once the board has popped in he jumps down beside it and packs, as
-  // when it is come to, the ticket waiting for him.
-  useEffect(() => {
-    if (calm || step !== end) return;
-    awaitBag();
-    at(DOWN_AFTER_MS / 1000, () => {
-      if (away.current || current.current !== ends.current) return;
-      if (!perch.current || !board.current || !jumpDown()) letIn();
-    });
-  }, []);
-
-  // The ticket is stamped: after a moment he puts the bag he holds on and goes; still on the ground from the step's
-  // change and not yet packing, he packs and goes; on the board, he jumps down off it to beside it first. Unless
-  // another step has come meanwhile.
-  const off = (delay: number) => {
-    const at0 = current.current;
-    at(delay / 1000, () => {
-      if (calm || current.current !== at0 || !perch.current || !board.current) return;
-      wantsOff.current = true;
-      const a = away.current;
-      if (a) {
-        if (a.state === "holding") putOn();
-        else if (a.state === "ground" && !turning.current) settle();
-        return;
-      }
-      if (!jumpDown()) wantsOff.current = false;
-    });
-  };
-  // From where he stands to past the screen's edge on his side, faster as he goes.
-  const run = () => {
-    const el = flyer.current;
-    const a = away.current;
-    if (!el || !a) return;
-    setScene("run");
-    const r = el.getBoundingClientRect();
-    const rtl = getComputedStyle(el).direction === "rtl";
-    const by = rtl ? innerWidth - r.left + 20 : -(r.right + 20);
-    setDust({ left: rtl ? r.left - 24 : r.right - 16, top: r.bottom - 18 });
-    later(500, () => setDust(null));
-    offing.current!.run = el.animate([{ translate: `${a.wait[0]}px ${a.wait[1]}px` }, { translate: `${a.wait[0] + by}px ${a.wait[1]}px` }],
-      { duration: Math.abs(by) / RUN_SPEED, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
-  };
-  const putOn = () => {
-    away.current!.state = "off";
-    wantsOff.current = false;
-    catching.current = false;
-    setScene("on");
-    later(PUT_ON_MS, run);
-  };
-  const setOff = () => {
-    away.current!.state = "off";
-    wantsOff.current = false;
-    later(PULL_AFTER_MS, () => setScene("pull"));
-    later(PULL_AFTER_MS + PULL_MS, () => setScene("on"));
-    later(PULL_AFTER_MS + PULL_MS + PUT_ON_MS, run);
-  };
-  // Back from packing or setting off, to where he waited on the ground, as he was there; the ticket no longer waits.
-  const comeBack = () => {
-    const o = offing.current;
-    wantsOff.current = false;
-    catching.current = false;
-    tossed.current.forEach((el) => el.remove());
-    tossed.current.clear();
-    letIn();
-    if (!o) return;
-    o.timers.forEach(clearTimeout);
-    o.run?.cancel();
-    offing.current = null;
-    setScene("");
-    setDust(null);
-    if (away.current) away.current.state = "ground";
-  };
-  // Run off the screen at the end, or on his way: another step asked for brings him running back in from where he
-  // is, the other way, to beside the board as it turns to it, slowing as he comes; he stops in a puff of dust, the
-  // bag put away, and jumps on as from any wait on the ground. With no room beside the board for it, not.
-  const runBack = (next: Step) => {
-    const a = away.current!;
-    const el = flyer.current;
-    const o = offing.current!;
-    const spot = spotFor(next, a.from);
-    if (!el || spot.behind) return false;
-    const now = getComputedStyle(el).translate;
-    const [x, y = 0] = now === "none" ? [0, 0] : now.split(" ").map(parseFloat);
-    o.timers.forEach(clearTimeout);
-    o.run?.cancel();
-    offing.current = null;
-    letIn();
-    setDust(null);
-    a.state = "down";
-    a.wait = spot.wait;
-    setReturning(true);
-    el.animate([{ translate: `${x}px ${y}px` }, { translate: `${spot.wait[0]}px ${spot.wait[1]}px` }],
-      { duration: Math.abs(x - spot.wait[0]) / RUN_SPEED, easing: "cubic-bezier(0, 0, 0.6, 1)" }).onfinish = () => {
-      setScene("");
-      setReturning(false);
-      const r = el.getBoundingClientRect();
-      setDust({ left: r.left + r.width / 2 - 20, top: r.bottom - 18 });
-      at(0.5, () => setDust(null));
-      landed();
-    };
-    el.style.translate = `${spot.wait[0]}px ${spot.wait[1]}px`;
-    turn(next, 0);
-    return true;
-  };
-  const landed = () => {
-    if (!away.current) return;
-    away.current.state = "ground";
-    settle();
-  };
-
-  // He is on the ground already: the board turns at once, and if the next step's board is wider than where he
-  // stands, he hops aside first, the board waiting until he is off the ground.
-  const change = (next: Step) => {
-    const a = away.current!;
-    clearTimeout(back.current);
-    const spot = spotFor(next, a.from);
-    const moves = spot.behind !== a.behind || Math.abs(spot.wait[0] - a.wait[0]) > 2 || Math.abs(spot.wait[1] - a.wait[1]) > 2;
-    if (moves && flyer.current) {
-      const from = a.wait;
-      a.wait = spot.wait;
-      a.behind = spot.behind;
-      a.state = "down";
-      if (spot.behind) setFlying((f) => f && { ...f, behind: true });
-      stop.current = leap(flyer.current, from, spot.wait, a.px, landed);
-    }
-    if (next === ends.current && !spot.behind) awaitBag();
-    turn(next, moves ? OFF_BOARD : 0);
-  };
-
-  // He jumps back on, to his spot on the board as it is now; a step asked for meanwhile goes a moment after, once
-  // his copy is gone.
-  const up = () => {
-    const a = away.current;
-    if (!a) return;
-    const done = () => {
-      setFlying(null);
-      away.current = null;
-      const then = queued.current;
-      queued.current = null;
-      if (then) at(0.06, () => to(then));
-    };
-    const now = perch.current?.getBoundingClientRect();
-    if (!flyer.current || !now) return done();
-    a.state = "up";
-    stop.current = leap(flyer.current, a.wait, [now.left - a.from.left, now.top - a.from.top], a.px, done);
-  };
-
-  // The jump down, once the copy is on screen.
-  useLayoutEffect(() => {
-    const a = away.current;
-    if (!flying || !flyer.current || !a || !jumpOff.current) return;
-    jumpOff.current = false;
-    stop.current = leap(flyer.current, [0, 0], a.wait, a.px, landed);
-  }, [flying]);
-
-  const to = (next: Step) => {
-    const a = away.current;
-    wantsOff.current = false;
-    if (a) {
-      // Run off at the end: he runs back in for another step, and the end's own leaves him gone.
-      if (offing.current?.run && (next === current.current || runBack(next))) return;
-      comeBack();
-      // Off the board already: from the ground the board turns now; in the air or while it turns, the step waits.
-      if (a.state !== "ground" || turning.current) queued.current = next;
-      else if (next !== current.current) change(next);
-      return;
-    }
-    if (next === current.current) return;
-    if (calm || !perch.current || !board.current) { setStep(next); return; }
-    const from = perch.current.getBoundingClientRect();
-    const spot = spotFor(next, from);
-    // The sprite is 22 of his pixels wide (pip.tsx).
-    away.current = { from, wait: spot.wait, px: from.width / 22, behind: spot.behind, state: "down" };
-    jumpOff.current = true;
-    setFlying({ left: from.left, top: from.top, width: from.width, behind: spot.behind });
-    if (next === ends.current && !spot.behind) awaitBag();
-    turn(next, OFF_BOARD);
-  };
-  return { to, off, toss, ready, perch, board, flyer, scroller, flip, flying, scene, returning, dust };
 }

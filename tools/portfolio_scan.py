@@ -97,7 +97,7 @@ def norm_remote(url: str) -> str:
 def github_repos(user: str) -> tuple[list[dict], str]:
     fields = ("name full_name description html_url homepage language topics stargazers_count forks_count fork archived "
               "created_at pushed_at size default_branch open_issues_count license").split()
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "pip-portfolio-scan"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "navira-portfolio-scan"}
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
     gh = bool(shutil.which("gh")) and subprocess.run(["gh", "auth", "status"], capture_output=True).returncode == 0
@@ -139,7 +139,7 @@ def current_name(key: str) -> str:
     """A repository's address now, for one renamed since a folder was cloned: GitHub answers the old address with
     the repository under its new name. One call each, only for remotes that matched nothing."""
     owner_name = key.removeprefix("github.com/")
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "pip-portfolio-scan"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "navira-portfolio-scan"}
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
     try:
@@ -154,7 +154,7 @@ def github_readme(full_name: str, branch: str) -> dict | None:
     for name in ("README.md", "readme.md", "Readme.md"):
         url = f"https://raw.githubusercontent.com/{full_name}/{branch}/{name}"
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "pip-portfolio-scan"}), timeout=15) as res:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "navira-portfolio-scan"}), timeout=15) as res:
                 return readme_facts(res.read().decode("utf-8", "replace"))
         except (urllib.error.URLError, TimeoutError):
             continue

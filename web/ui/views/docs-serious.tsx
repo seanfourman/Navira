@@ -1,4 +1,4 @@
-// The tools, the CV rules, the files and the CV and letter editor in the serious design (Sean's picks of 2026-11-28 from
+// The tools, the CV rules, the files and the CV and letter editor (Sean's picks of 2026-11-28 from
 // the remaining pages board in user/mockups/navira-redesign). The tools (option ג, "תא צבע לכל קבוצה"): each group a
 // flat colour cell with a white drawing, its tools in a list beside it, each with its field where it takes one and a
 // round button that runs it. The rules (option ב, "אינדקס בצד"): the four parts in an index at the side that follows the
@@ -6,8 +6,8 @@
 // edited in place, and a way to ask for a change in words. The files (option ג, "טבלה ועץ"): the CVs and letters in one
 // table, the workspace's files as a tree, and the open file beside it, on grey paper when it can only be read. The
 // editor (option ד, "הבנייה כדרך"): the build's steps in a row, as build.py really goes, ending with the ATS score when
-// it gives one, then all the build said, and the source and the PDF side by side. Everything they do is the cute
-// pages' (views/docs.tsx): the same hooks, the same saves, the same conversations started.
+// it gives one, then all the build said, and the source and the PDF side by side. What they do is views/docs.tsx's
+// hooks: the saves, the builds and the conversations started.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { COMMANDS, useApp } from "../app";
 import { SaveNote } from "../autosave";

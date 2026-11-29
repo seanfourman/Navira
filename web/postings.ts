@@ -3,7 +3,7 @@
 // candidate, and whether they applied. A job is read with no AI, as a crawler would (ranker.ts fetchPosting): its
 // words, its facts from the page's own data and from its words (the years it asks, experience.ts; how and where it is
 // worked, posting-words.ts), and the skills it names. The AI reads it only when the user asks (analyze): one ranking
-// answer, which scores it as /rank does and lays its posting out for the page. A job on Pip's list that a junior
+// answer, which scores it as /rank does and lays its posting out for the page. A job on Navira's list that a junior
 // search shouldn't see (three years or more asked, or a senior title) is left out of the list once read
 // (rank_state.py's "filtered"). The listed jobs not read yet are read in the background, one at a time and slowly
 // (crawl), so each has its automatic score (match.ts) and the list knows each one's years. A job doesn't stay on the
@@ -22,7 +22,7 @@ import { fetchPosting, parseScore, postingLines, PYTHON, scoringPrompt, scoringS
 import { jobId, plainUrl } from "./ui/jobid";
 
 export type Basics = { url: string; title: string; company: string; location: string; date?: string };
-// What the AI's answer gave a job that isn't on Pip's list, kept here as rank_state.py keeps a listed job's.
+// What the AI's answer gave a job that isn't on Navira's list, kept here as rank_state.py keeps a listed job's.
 type Match = { score: number; verdict: string; location_verdict: string; language_gate: string; language_note?: string; strengths: string[]; gaps: string[]; at: string; by?: string };
 export type Posting = Basics & {
   id: string;
@@ -73,7 +73,7 @@ const NOT_RECHECKED = /(^|\.)t\.me$/i;
 const RECHECKERS = 2;
 const OPEN_RECHECK_MS = 6 * 3600_000;
 // How long a job stays on the list, in days from the earliest day known of it: the list's posted day, the one its
-// page's own data gives, or the day Pip first saw it. A job on its employer's own site stays past it while its page,
+// page's own data gives, or the day Navira first saw it. A job on its employer's own site stays past it while its page,
 // looked at again every few days, still has it; one whose page didn't read twice in a row then goes.
 const MAX_AGE_DAYS = 30;
 const MISSES_OUT = 2;
@@ -102,7 +102,7 @@ export type Deps = {
   // The level searched for (the settings' seniority), and the profile's text, for the skills it shows.
   seniority: () => string;
   profile: () => string;
-  // Pip's list (seen_jobs.json's "seen") and the applications (the tracker's rows).
+  // Navira's list (seen_jobs.json's "seen") and the applications (the tracker's rows).
   seen: () => Record<string, Record<string, any>>;
   tracker: () => Record<string, string>[];
   // Writes listed jobs' scores through rank_state.py, or holds them while a run over the list is writing it.
@@ -506,7 +506,7 @@ export async function applyThroughTool(rows: Record<string, unknown>[], run: Run
   }
 }
 
-// Pip's list as rank_state.py keeps it, read again only when it changed.
+// Navira's list as rank_state.py keeps it, read again only when it changed.
 export function seenReader(file: string) {
   let at = -1;
   let seen: Record<string, Record<string, any>> = {};

@@ -90,7 +90,7 @@ export function withoutJobSiteCopies<T extends { url: string; title: string; com
   return jobs.filter((j) => !gone.has(j));
 }
 
-// The area the home base is in, among those the settings list, for the jobs near home on Pip's treasure.
+// The area the home base is in, among those the settings list, for the jobs near home on Navira's treasure.
 export function homeArea(settings: Pick<Settings, "home" | "areas">): Area | null {
   if (!settings.home) return null;
   return settings.areas.find((a) => a.tier !== "far" && classifyLocation(settings.home, [a]) !== "unknown") ?? null;
@@ -135,7 +135,7 @@ function seenJobs(settings: Settings, auto?: AutoScores) {
     portalId: String(j.portal_id ?? "") || undefined,
     // A high-tech company's or a known employer's, or another's (groups.ts), for the list's filter.
     group: jobGroup({ portalId: String(j.portal_id ?? ""), company: String(j.company ?? ""), url: String(j.url ?? "") }),
-    // Its employer's industry (groups.ts), and whether it is in the home base's area, for Pip's treasure (ui/loot.ts).
+    // Its employer's industry (groups.ts), and whether it is in the home base's area, for Navira's treasure (ui/loot.ts).
     industry: jobIndustry({ portalId: String(j.portal_id ?? ""), company: String(j.company ?? ""), url: String(j.url ?? "") }),
     home: home ? classifyLocation(String(j.location ?? ""), [home]) !== "unknown" : false,
     };
@@ -209,7 +209,7 @@ export function readCard(cvFile: string, root = REPO): ScoreCard | null {
 export function cardLine(card: ScoreCard, lang: "he" | "en") {
   const names: Record<string, string> = {
     google: "Google", amazon: "Amazon", meta: "Meta", microsoft: "Microsoft", nvidia: "Nvidia", ibm: "IBM", deloitte: "Deloitte", workday: "Workday",
-    systems: lang === "he" ? "מערכות הגיוס" : "Hiring systems", ats: "ATS", pip: lang === "he" ? "פיפ" : "Pip",
+    systems: lang === "he" ? "מערכות הגיוס" : "Hiring systems", ats: "ATS", pip: "Navira",
   };
   const lenses = card.lenses.filter((l) => l.score !== null).map((l) => `${names[l.id] ?? l.id} ${l.grade ? `${l.grade} (${l.score})` : l.score}`);
   return [...lenses, `${lang === "he" ? "כללי" : "Overall"} ${card.overall ?? "–"}`].join(", ");
@@ -239,7 +239,7 @@ const DOCUMENT_PATH = /(?:user\/)?(?:(?:cv|cover_letters|reports)\/[^\s"'`)\]/]+
 export const documentPaths = (text: string) => (text.replaceAll("\\", "/").match(DOCUMENT_PATH) ?? []).map(inUserFolder);
 
 // The documents a conversation made or changed that are there now, newest first: those its tools wrote or a
-// command of its named, and those Pip's messages name; a CV's or letter's .tex stands for its PDF. Tool results
+// command of its named, and those Navira's messages name; a CV's or letter's .tex stands for its PDF. Tool results
 // are left out, since a listing or a search names files the conversation only looked at.
 export function conversationFiles(events: Record<string, unknown>[]): { path: string; name: string; modified: number }[] {
   const named = events.flatMap((e) => [
