@@ -1,0 +1,165 @@
+/* The hiring panel ("ועדת קבלה") in a conversation, as its track (views/council.tsx; Sean's pick on the council board,
+   2026-11-29, option ב "המסלול", user/mockups/navira-redesign/pages/council.html). Seven stations on one line from the
+   draft at the side the page reads from to "ready" at the far end. The CV hops from station to station, the line it
+   has passed turning green behind it; each station fills while it reads, turns green or orange and says its word under
+   it; the stations still to answer wait with a quiet light passing along their foot. Then the orange ones are wiped
+   green, the end fills, and the result opens under the track. Square, flat, thin rules. The track is laid out in equal
+   columns (--cols: the draft, each station, the end), so it fits the conversation's column at any width; --cv is the
+   column the CV stands over. */
+
+.cn {
+  --cn-orange: var(--sky-5, #f5571c); --cn-soft: #d9d6cf; --cn-sz: clamp(30px, 6.8cqi, 52px); --cn-pg: calc(var(--cn-sz) * 0.7);
+  container-type: inline-size; position: relative; padding: 18px 0 20px; border-block: 1px solid var(--line);
+  animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.cn.cn-rest { animation-duration: 0.18s; }
+
+/* ---------- the head: seven marks filling as the verdicts come, the name and its line, how it stands ---------- */
+.cn-head { display: flex; align-items: center; gap: 16px; padding-bottom: 12px; }
+.cn-mark { display: grid; grid-auto-flow: column; grid-auto-columns: 7px; gap: 3px; flex: none; }
+.cn-mark i { width: 7px; height: 18px; background: var(--cn-soft); transition: background-color 0.35s ease, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.cn-mark i.on { background: var(--ink); scale: 1 1.25; }
+.cn-mark i:is(.pass, .fixed) { background: var(--primary); }
+.cn-mark i.rej:not(.fixed) { background: var(--cn-orange); }
+.cn-mark i.none { background: var(--ink-3); }
+.cn-name { min-width: 0; }
+.cn-kick { display: block; color: var(--ink-2); font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; }
+.cn-ttl { margin: 6px 0 0; color: var(--ink); font: 300 20px/1.25 var(--s-head); }
+.cn-stat { flex: none; margin-inline-start: auto; min-width: 96px; color: var(--ink-2); font: 400 13px/20px var(--s-mono); text-align: end; }
+/* Words that change in place: the new ones rise in as the old ones leave. */
+.cn-swap { display: grid; }
+.cn-swap > * { grid-area: 1 / 1; animation: cn-in 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cn-swap > .out { animation: cn-out 0.3s ease forwards; }
+.cn-swap > .still { animation: none; }
+@keyframes cn-in { from { opacity: 0; translate: 0 8px; filter: blur(3px); } }
+@keyframes cn-out { to { opacity: 0; translate: 0 -8px; filter: blur(3px); } }
+
+/* ---------- the track ---------- */
+/* Over each column, from the top: the CV's place (58px), the station, its name and its word. */
+.cn-stage { position: relative; height: calc(58px + var(--cn-sz) + 60px); }
+.cn-trk, .cn-prog { position: absolute; inset-inline-start: calc(50% / var(--cols)); }
+.cn-trk { inset-inline-end: calc(50% / var(--cols)); top: calc(58px + var(--cn-sz) / 2); height: 1px; background: var(--line); }
+.cn-prog { top: calc(58px + var(--cn-sz) / 2 - 1px); width: calc(var(--cv) * 100% / var(--cols)); height: 3px; background: var(--primary); transition: width 0.65s cubic-bezier(0.6, 0, 0.2, 1); }
+
+/* A reader's column: its station, its name, its word. Placed by its turn (--k), and sliding to its place when it is
+   the next to answer. */
+.cn-seat {
+  position: absolute; top: 58px; inset-inline-start: calc((var(--k) + 1) * 100% / var(--cols)); width: calc(100% / var(--cols));
+  display: grid; justify-items: center; align-content: start; transition: inset-inline-start 0.5s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.cn-stn {
+  position: relative; display: grid; place-items: center; width: var(--cn-sz); height: var(--cn-sz); overflow: hidden; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink-2);
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cn-stn svg { position: relative; z-index: 1; width: calc(var(--cn-sz) * 0.42); height: calc(var(--cn-sz) * 0.42); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Its foot: a light passing along it while it waits, filling while it reads. */
+.cn-stn::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--s-bright); scale: 0 1; transform-origin: 100% 50%; }
+:root[dir="ltr"] .cn-stn::after { transform-origin: 0 50%; }
+.cn-seat.wait .cn-stn::after { width: 36%; scale: 1 1; opacity: 0.45; animation: cn-wait 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; animation-delay: calc(var(--k) * -0.4s); }
+:root[dir="ltr"] .cn-seat.wait .cn-stn::after { animation-name: cn-wait-ltr; }
+@keyframes cn-wait { from { translate: 110% 0; } to { translate: -300% 0; } }
+@keyframes cn-wait-ltr { from { translate: -110% 0; } to { translate: 300% 0; } }
+.cn-seat.on .cn-stn { border-color: var(--ink); background: var(--ink); color: var(--bg); scale: 1.08; }
+.cn-seat.on .cn-stn::after { animation: cn-fill 0.52s linear both; }
+@keyframes cn-fill { from { scale: 0 1; } to { scale: 1 1; } }
+.cn-seat.pass .cn-stn { border-color: var(--primary); background: var(--primary); color: #fff; }
+.cn-seat.rej .cn-stn { border-color: var(--cn-orange); background: var(--cn-orange); color: #fff; }
+.cn-seat.none .cn-stn { border-style: dashed; color: var(--ink-3); }
+.cn-seat.idle .cn-stn { color: var(--ink-3); }
+/* A rejection fixed: green wipes over the orange from the side the page reads from. */
+.cn-stn::before { content: ""; position: absolute; inset: 0; background: var(--primary); clip-path: inset(0 0 0 100%); transition: clip-path 0.5s cubic-bezier(0.6, 0, 0.2, 1); }
+:root[dir="ltr"] .cn-stn::before { clip-path: inset(0 100% 0 0); }
+.cn-seat.rej.fixed .cn-stn { border-color: var(--primary); }
+.cn-seat.rej.fixed .cn-stn::before { clip-path: inset(0 0 0 0); }
+
+.cn-nm { max-width: 100%; margin-top: 10px; padding-inline: 2px; color: var(--ink-3); font: 400 12.5px/1.3 var(--s-sans); text-align: center; overflow-wrap: anywhere; transition: color 0.3s ease; }
+.cn-seat:is(.on, .pass, .rej, .none) .cn-nm { color: var(--ink); }
+.cn-vd { display: grid; height: 14px; margin-top: 5px; font: 400 12px/14px var(--s-mono); }
+.cn-vd span { grid-area: 1 / 1; opacity: 0; translate: 0 6px; text-align: center; white-space: nowrap; transition: opacity 0.3s ease, translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.cn-seat.pass .cn-vd .p, .cn-seat.rej:not(.fixed) .cn-vd .r, .cn-seat.rej.fixed .cn-vd .f, .cn-seat.none .cn-vd .n { opacity: 1; translate: 0 0; }
+/* The old word goes first, then the new one comes. */
+.cn-seat.fixed .cn-vd .f { transition-delay: 0.3s; }
+.cn-vd :is(.p, .f) { color: var(--primary); }
+.cn-vd .r { color: var(--cn-orange); }
+.cn-vd .n { color: var(--ink-3); }
+
+/* The two ends: the draft, and "ready", which fills once the fixes are done. */
+.cn-box {
+  position: absolute; top: calc(58px + var(--cn-sz) / 2 - var(--cn-pg) / 2); z-index: 1; display: grid; place-items: center; width: var(--cn-pg); height: var(--cn-pg); margin-inline-start: calc(var(--cn-pg) / -2);
+  border: 1px dashed var(--line); background: var(--bg); color: var(--ink-3); transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+}
+.cn-box.draft { inset-inline-start: calc(50% / var(--cols)); }
+.cn-box.fin { inset-inline-start: calc((var(--cols) - 0.5) * 100% / var(--cols)); }
+.cn-box svg { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cn[data-ph="fix"] .cn-box.fin { border-color: var(--ink-2); color: var(--ink-2); }
+.cn[data-ph="done"] .cn-box.fin { border-style: solid; border-color: var(--primary); background: var(--primary); color: #fff; }
+.cn-endlab { position: absolute; top: calc(58px + var(--cn-sz) + 10px); width: calc(100% / var(--cols)); color: var(--ink-3); font: 400 12px/1.3 var(--s-mono); text-align: center; transition: color 0.4s ease; }
+.cn-endlab.draft { inset-inline-start: 0; }
+.cn-endlab.fin { inset-inline-end: 0; }
+.cn[data-ph="done"] .cn-endlab.fin { color: var(--primary); }
+
+/* The CV as it is handed on: a small page over the column it stands at, a hop when it moves, a green line scanning it
+   while a station reads, and again and again while the fixes are written. */
+.cn-cv {
+  position: absolute; top: calc(54px - var(--cn-pg) * 4 / 3); inset-inline-start: calc((var(--cv) + 0.5) * 100% / var(--cols)); z-index: 2; width: var(--cn-pg); height: calc(var(--cn-pg) * 4 / 3);
+  margin-inline-start: calc(var(--cn-pg) / -2);
+  pointer-events: none; transition: inset-inline-start 0.65s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.cn-pg { position: absolute; inset: 0; display: grid; align-content: start; gap: calc(var(--cn-pg) * 0.11); padding: 19% 17%; overflow: hidden; border: 1px solid var(--ink); background: var(--paper); transition: border-color 0.3s ease, outline-color 0.3s ease; outline: 1px solid transparent; outline-offset: -2px; }
+.cn-pg i { display: block; height: 2px; background: var(--line); }
+.cn-pg i.n { width: 62%; height: 3px; background: var(--ink); }
+.cn-pg i.s { width: 42%; background: var(--primary); }
+.cn-pg::after { content: ""; position: absolute; left: 2px; right: 2px; top: 4px; height: 2px; background: var(--s-bright); opacity: 0; }
+.cn[data-reading] .cn-pg::after { animation: cn-scan 0.52s ease-in-out both; }
+.cn[data-ph="fix"] .cn-pg::after { animation: cn-scan 1.6s ease-in-out infinite; }
+@keyframes cn-scan { 10% { opacity: 1; } 90% { opacity: 1; } to { top: calc(100% - 6px); opacity: 0; } }
+.cn-pg.hop { animation: cn-hop 0.65s cubic-bezier(0.3, 0, 0.3, 1); }
+:root[dir="ltr"] .cn-pg.hop { animation-name: cn-hop-ltr; }
+@keyframes cn-hop { 50% { translate: 0 -14px; rotate: -7deg; } }
+@keyframes cn-hop-ltr { 50% { translate: 0 -14px; rotate: 7deg; } }
+.cn[data-ph="done"] .cn-pg { border-color: var(--primary); outline-color: var(--primary); }
+
+/* ---------- the rejections' reasons, under the track, each as it comes; struck through once fixed ---------- */
+.cn-why { display: grid; margin: 2px 0 0; padding: 0; list-style: none; }
+.cn-r { display: grid; grid-template-rows: 1fr; animation: cn-open 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cn-r.still { animation: none; }
+@keyframes cn-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.cn-r-in { display: flex; align-items: baseline; gap: 12px; min-height: 0; overflow: hidden; padding: 9px 0; border-top: 1px solid var(--cn-soft); }
+.cn-r-mark { flex: none; align-self: center; display: grid; place-items: center; width: 16px; height: 16px; background: var(--cn-orange); color: #fff; transition: background-color 0.4s ease; }
+.cn-r-mark svg { grid-area: 1 / 1; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; transition: opacity 0.3s ease, scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.cn-r-mark .t, .cn-r.fixed .cn-r-mark .x { opacity: 0; scale: 0.5; }
+.cn-r.fixed .cn-r-mark .t { opacity: 1; scale: 1; }
+.cn-r.fixed .cn-r-mark { background: var(--primary); }
+.cn-r-who { flex: none; color: var(--ink); font: 400 14px/1.45 var(--s-sans); }
+.cn-r-why {
+  display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink-2); font: 400 13.5px/1.45 var(--s-sans);
+  text-decoration: line-through 1px transparent; transition: color 0.4s ease, text-decoration-color 0.4s ease;
+}
+.cn-r.fixed .cn-r-why { color: var(--ink-3); text-decoration-color: var(--ink-3); }
+
+/* ---------- the result, opening under it once the fixes are done ---------- */
+.cn-end { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+/* Clipped while it opens, with room at the sides for the large figures' overhang. */
+.cn-end > div { min-height: 0; margin-inline: -6px; padding-inline: 6px; overflow: hidden; }
+.cn[data-ph="done"] .cn-end { grid-template-rows: 1fr; }
+.cn-sumrow { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--cn-soft); }
+.cn-sum { margin: 0; color: var(--ink); font: 300 26px/1.2 var(--s-head); }
+.cn-sum b { color: var(--primary); font-weight: 300; }
+.cn-sub { margin: 8px 0 0; color: var(--ink-2); font: 400 13px/1.45 var(--s-mono); }
+.cn[data-ph="done"]:not(.cn-rest) .cn-sumrow > * { animation: cn-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cn[data-ph="done"]:not(.cn-rest) .cn-sumrow > :nth-child(2) { animation-delay: 0.15s; }
+.cn.cn-rest .cn-end { transition: none; }
+
+/* A narrow column: the words smaller, the names free to wrap. */
+@container (max-width: 560px) {
+  .cn-ttl { font-size: 17px; }
+  .cn-nm { font-size: 11px; }
+  .cn-vd, .cn-endlab { font-size: 10.5px; }
+  .cn-sum { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn, .cn *, .cn *::before, .cn *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  .cn-seat.wait .cn-stn::after { animation: none !important; opacity: 0; }
+}

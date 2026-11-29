@@ -16,7 +16,7 @@
 .sset-hero-label h1 { margin: 0; color: var(--ink); font: inherit; }
 .sset-sample { color: var(--primary); text-decoration: underline dotted color-mix(in srgb, var(--primary) 60%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .sset-save { display: inline-flex; align-items: center; gap: 9px; color: var(--primary); font: 400 13px/1.3 var(--s-mono); white-space: nowrap; animation: sset-fade 0.35s ease both; }
-.sset-save::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 0; background: currentColor; box-shadow: 0 0 0 4px var(--good-soft); transition: background-color 0.3s ease; }
+.sset-save::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: currentColor; box-shadow: 0 0 0 4px var(--good-soft); transition: background-color 0.3s ease; }
 .sset-save.wait { color: var(--warn); }
 .sset-save.wait::before { background: var(--sky-4); box-shadow: 0 0 0 4px var(--warn-soft); animation: s-wait 1.1s ease-in-out infinite; }
 .sset-save.bad { color: var(--bad); white-space: normal; }
@@ -76,12 +76,12 @@
 
 /* A switch at the start of its sentence: a square knob in a square track (Sean 2026-11-28: "עם גרסה מרובעת"), sliding
    across with a little overshoot, the track turning green. */
-.sset-sw { position: relative; display: inline-block; width: 50px; height: 28px; margin: 0; margin-inline-end: 0.45em; padding: 0; border: 1.5px solid var(--ink); border-radius: 0; background: none; vertical-align: -0.04em; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
-.sset-sw i { position: absolute; top: 4px; inset-inline-start: 4px; width: 17px; height: 17px; border-radius: 0; background: var(--ink); transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.3, 1.3), background-color 0.25s ease, scale 0.2s ease; }
+.sset-sw { position: relative; display: inline-block; width: var(--s-sw-w); height: var(--s-sw-h); margin: 0; margin-inline-end: 0.45em; padding: 0; border: 1.5px solid var(--ink); border-radius: 0; background: none; vertical-align: -0.04em; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.sset-sw i { position: absolute; top: 3px; inset-inline-start: 3px; width: calc(var(--s-sw-h) - 9px); height: calc(var(--s-sw-h) - 9px); border-radius: 0; background: var(--ink); transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.3, 1.3), background-color 0.25s ease, scale 0.2s ease; }
 .sset-sw[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
 .sset-sw[aria-checked="true"] i { background: #fff; }
-[dir="ltr"] .sset-sw[aria-checked="true"] i { translate: 22px 0; }
-[dir="rtl"] .sset-sw[aria-checked="true"] i { translate: -22px 0; }
+[dir="ltr"] .sset-sw[aria-checked="true"] i { translate: calc(var(--s-sw-w) - var(--s-sw-h)) 0; }
+[dir="rtl"] .sset-sw[aria-checked="true"] i { translate: calc(var(--s-sw-h) - var(--s-sw-w)) 0; }
 .sset-sw:hover { box-shadow: 0 0 0 6px var(--hover); }
 .sset-sw:active i { scale: 0.88; }
 .sset-sw:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
@@ -126,6 +126,9 @@
 .sset-say.off .sset-w:not(.sset-plus, .sset-tog.off) { color: color-mix(in srgb, var(--primary) 52%, var(--ink-3)); text-decoration-color: color-mix(in srgb, var(--primary) 30%, transparent); }
 .sset-say.off .sset-w:not(.sset-tog.off):is(:hover, .open) { color: var(--primary); text-decoration-color: var(--primary); }
 .sset-say.off .sset-st { opacity: 0.7; }
+/* A line under a sentence, in the running words, saying what its switch does (the site's live alerts). */
+.sset-say .sset-note { display: block; max-width: 620px; margin-top: 2px; color: var(--ink-2); font: 400 15px/1.55 var(--s-sans); transition: color 0.35s ease; }
+.sset-say.off .sset-note { color: var(--ink-3); }
 
 /* Three chapters after the opening's: a heading as the home page's sections have them, a line at its other side, and
    the ink rule under it. */
@@ -171,7 +174,7 @@
 .sset-steps li::before { counter-increment: sset-step; content: counter(sset-step); flex: none; display: grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border: 1px solid var(--line); border-radius: 0; color: var(--ink); font: 400 11px/1 var(--s-mono); }
 
 /* Buttons: the site's square ones, a size smaller here; green when on or chosen, the ink one for running now. */
-.sset .s-pill.sset-pill { min-height: 34px; padding: 4px 15px; gap: 7px; font-size: 14px; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
+.sset .s-pill.sset-pill { min-height: var(--s-ctl-sm); padding: 4px 15px; gap: 7px; font-size: 14px; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
 .sset .s-pill.sset-pill .icon { width: 15px; height: 15px; }
 .sset .s-pill.sset-pill:active:not(:disabled) { scale: 0.96; }
 .sset .s-pill:disabled { opacity: 0.4; cursor: default; }
@@ -221,7 +224,7 @@
 .sset-choices { display: flex; flex-wrap: wrap; gap: 8px; max-width: 376px; }
 .sset-choices.wide { max-width: 400px; }
 /* An area's ratings, each its colour: a small square before its name, the whole button in its colour when chosen. */
-.sset-tone .sset-dot { flex: none; width: 9px; height: 9px; border-radius: 0; background: var(--tone); transition: background-color 0.2s ease; }
+.sset-tone .sset-dot { flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--tone); transition: background-color 0.2s ease; }
 .sset .s-pill.sset-tone[aria-checked="true"] { border-color: var(--tone); background: var(--tone); color: #fff; }
 .sset .s-pill.sset-tone.sset-edge[aria-checked="true"] { color: var(--ink); }
 .sset .s-pill.sset-tone[aria-checked="true"] .sset-dot { background: currentColor; opacity: 0.7; }
@@ -239,7 +242,7 @@
 .sset-row .s-pill { flex: none; }
 /* A number: less and more as square buttons at its sides, the number large between them. */
 .sset-step { display: flex; align-items: center; gap: 16px; direction: ltr; }
-.sset-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+.sset-round { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl-sm); height: var(--s-ctl-sm); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .sset-round .icon { width: 16px; height: 16px; }
 .sset-round:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sset-round:active:not(:disabled) { scale: 0.92; }
@@ -283,10 +286,6 @@
   .sset-says { gap: 20px; }
   .sset-say { font-size: 22px; line-height: 1.8; }
   .sset-side { padding-top: 6px; }
-  .sset-sw { width: 42px; height: 24px; }
-  .sset-sw i { top: 3px; inset-inline-start: 3px; width: 15px; height: 15px; }
-  [dir="ltr"] .sset-sw[aria-checked="true"] i { translate: 18px 0; }
-  [dir="rtl"] .sset-sw[aria-checked="true"] i { translate: -18px 0; }
   .sset-chap { flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 84px; }
   .sset-chap h2 { font-size: 32px; }
   .sset-field-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }

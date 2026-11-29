@@ -41,6 +41,8 @@ export type VoiceTyping = {
   on: boolean; lang: SpokenLang;
   // How loud the voice is now, from 0 to 1, eased slowly (for the ring).
   level: () => number;
+  // The same, eased quickly, as the button's bars follow it (for the lights over the box, VoiceLights).
+  quick: () => number;
   toggle: () => void; stop: () => void; setLang: (l: SpokenLang) => void;
   // The button, whose bars (--b0 to --b3) the voice moves.
   button: React.RefObject<HTMLButtonElement>;
@@ -253,6 +255,7 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
     return {
       end, stop,
       level: () => s.level,
+      quick: () => s.quick,
       toggle: () => {
         if (s.on) { stop(); focus(); } else start();
       },
@@ -278,78 +281,95 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
   useEffect(() => () => ctl.end(false), []);
 
   return useMemo<VoiceTyping>(() => ({
-    on, lang, level: ctl.level, toggle: ctl.toggle, stop: ctl.stop, setLang: ctl.setLang, button,
+    on, lang, level: ctl.level, quick: ctl.quick, toggle: ctl.toggle, stop: ctl.stop, setLang: ctl.setLang, button,
   }), [ctl, on, lang]);
 }
 
-// The round button by the box, in a fine ring like the box's others (Sean 2026-11-28, the voice board, option o1 "דיו
-// שקט"): a microphone, which turns into four round-ended bars that move with the voice while it listens, the button
-// filling green and its bars white; before it then, the language it listens in, a round button of its own. Each says
-// what it does in the page's own floating label (.act-label); their look is in serious-chat.css.
+// The square button by the box, in a fine rule like the box's others: a microphone, which, while it listens, fills
+// green with a small white square for stopping in it, as the voice lights up over the box (VoiceLights; Sean
+// 2026-11-29, the round-two board, "לוח נורות" coming out of the box's top); before it then, the language it listens
+// in, a square button of its own. Each says what it does in the page's own floating label (.act-label); their look is
+// in serious-chat.css.
 export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
   const { t } = useApp();
   const other: SpokenLang = v.lang === "he" ? "en" : "he";
   const langLabel = t("voice.lang", { lang: t(`voice.langNames.${v.lang}`) });
   const label = t(v.on ? "voice.stop" : "voice.start");
+  // The floating labels are short names that stay the same whatever is picked (Sean 2026-11-29: "צריך להיות משהו
+  // קצר ולא להתעדכן לפי מה שבחרתי"); the full words stay for screen readers.
   return (
     <>
       {v.on && (
         <button type="button" className="voice-lang" aria-label={langLabel} onClick={() => v.setLang(other)}>
-          {t(`voice.langs.${v.lang}`)}<ActLabel>{langLabel}</ActLabel>
+          {t(`voice.langs.${v.lang}`)}<ActLabel>{t("voice.langShort")}</ActLabel>
         </button>
       )}
       <button ref={v.button} type="button" className={`voice-go ${v.on ? "on" : ""}`} aria-pressed={v.on} aria-label={label} onClick={v.toggle}>
-        {v.on ? <span className="voice-bars" aria-hidden="true"><i /><i /><i /><i /></span> : <Icon name="mic" />}
-        <ActLabel>{label}</ActLabel>
+        {v.on ? <span className="voice-stop" aria-hidden="true" /> : <Icon name="mic" />}
+        <ActLabel>{t("voice.start")}</ActLabel>
       </button>
     </>
   );
 }
 
-// While it listens (Sean 2026-11-28, the voice board, option o1 "דיו שקט"), the box's rule turns green, and a pale
-// green ring round the box swells with the voice and breathes slowly while nothing is said, fading in as listening
-// starts and out as it stops. The ring is the box's own shadow, set frame by frame; the
-// rule's green is data-listening on the box (serious-chat.css), which React, keeping the box's classes, never touches.
-export function VoiceGlow({ v, box }: { v: VoiceTyping; box: React.RefObject<HTMLElement> }) {
-  const level = v.level;
-  const r = useRef({ on: v.on, running: false, frame: 0 }).current;
-  r.on = v.on;
+// While it listens (Sean 2026-11-29, the round-two board, "לוח נורות", "שזה יצא מהקופסה הזאת עצמה לכיוון למעלה", then
+// "לא רציתי שזה יהיה בתוך קופסה... נטו ברקע ויותר גדול ולגובה... קצת FADED"): a board of squares, eight high, rises
+// out of the box's top edge, the box's width, with no strip round it, faint and fading toward its top: each column
+// lights green from its foot as high as the voice was loud, the newest at the side the page reads from, the voice
+// passing along the columns as it goes. Stopped, the lights go out as the voice leaves them and the board sinks back
+// into the box. Rendered in the box (chat.tsx), behind nothing it would hide: it takes no clicks.
+const LIGHT_ROWS = 8;
+// A light and the gap after it, in pixels, and how often the voice moves one column on.
+const LIGHT_PITCH = 10;
+const LIGHT_STEP_MS = 55;
+export function VoiceLights({ v }: { v: VoiceTyping }) {
+  const grid = useRef<HTMLDivElement>(null);
+  // Kept while the strip sinks back after listening stops.
+  const [shown, setShown] = useState(v.on);
   useEffect(() => {
-    const el = box.current;
-    if (!v.on || r.running || !el) return;
-    r.running = true;
-    const still = stillMotion();
-    let fade = 0;
-    let last = performance.now();
-    el.setAttribute("data-listening", "on");
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      fade = still ? (r.on ? 1 : 0) : ease(fade, r.on ? 1 : 0, dt, 0.12);
-      // Stopped: the rule turns back at once, and the ring fades after it.
-      if (!r.on) el.setAttribute("data-listening", "fading");
-      if (!r.on && fade < 0.01) {
-        el.removeAttribute("data-listening");
-        el.style.removeProperty("box-shadow");
-        r.running = false;
-        return;
-      }
-      // 4 pixels wide while nothing is said, breathing a pixel and a half wider and back every 1.6 seconds, and up to
-      // 5 more as the voice is loud; a little deeper green the louder it is.
-      const lv = still ? 0.3 : level();
-      const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin((now / 1000) * ((2 * Math.PI) / 1.6));
-      const spread = 4 + 1.5 * breath + 5 * lv;
-      const alpha = (0.1 + 0.05 * lv) * fade;
-      el.style.boxShadow = `0 0 0 ${spread.toFixed(2)}px rgb(0 115 84 / ${(alpha * 100).toFixed(1)}%)`;
-      r.frame = requestAnimationFrame(draw);
-    };
-    r.frame = requestAnimationFrame(draw);
+    if (v.on) { setShown(true); return; }
+    const timer = setTimeout(() => setShown(false), 420);
+    return () => clearTimeout(timer);
   }, [v.on]);
-  useEffect(() => () => {
-    cancelAnimationFrame(r.frame);
-    r.running = false;
-    box.current?.removeAttribute("data-listening");
-    box.current?.style.removeProperty("box-shadow");
-  }, []);
-  return null;
+  const quick = v.quick;
+  useEffect(() => {
+    const el = grid.current;
+    if (!shown || !el) return;
+    let lights: HTMLElement[] = [];
+    let history: number[] = [];
+    // As many columns as the strip has room for.
+    const layout = () => {
+      const columns = Math.max(8, Math.floor((el.clientWidth + 3) / LIGHT_PITCH));
+      if (columns === history.length) return;
+      el.replaceChildren(...Array.from({ length: columns * LIGHT_ROWS }, () => document.createElement("i")));
+      lights = Array.from(el.children) as HTMLElement[];
+      history = new Array(columns).fill(0);
+    };
+    layout();
+    const sizes = new ResizeObserver(layout);
+    sizes.observe(el);
+    const still = stillMotion();
+    let frame = 0;
+    let last = 0;
+    const draw = (now: number) => {
+      if (now - last >= LIGHT_STEP_MS) {
+        last = now;
+        history.unshift(still ? 0 : quick());
+        history.pop();
+        history.forEach((loud, c) => {
+          const up = Math.round(loud * (LIGHT_ROWS + 0.4));
+          for (let r = 0; r < LIGHT_ROWS; r++) lights[c * LIGHT_ROWS + r]?.classList.toggle("lit", LIGHT_ROWS - 1 - r < up);
+        });
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); sizes.disconnect(); };
+  }, [shown, quick]);
+  if (!shown) return null;
+  return (
+    <div className={`voice-lights${v.on ? " on" : ""}`} aria-hidden="true">
+      <div className="vl-strip"><div ref={grid} className="vl-grid" /></div>
+    </div>
+  );
 }

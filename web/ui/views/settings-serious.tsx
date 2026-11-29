@@ -910,7 +910,8 @@ function DailyPara({ draft, update, setAuto, auto, setAutoInfo }: Props) {
 function AlertsPara({ draft, update, auto }: Props) {
   const { t, err } = useApp();
   const T = useT();
-  const alerts = draft.alerts ?? { enabled: false, email: true, telegram: true, desktop: true, every: 15 };
+  const alerts = draft.alerts ?? { enabled: false, email: true, telegram: true, desktop: true, site: true, every: 15 };
+  const site = alerts.site !== false;
   const last = auto?.alerts ?? null;
   const [status, setStatus] = useState<[string, boolean]>(["", false]);
   const setAlert = (key: string, value: unknown) => update((d) => { d.alerts = { ...alerts, [key]: value }; });
@@ -963,6 +964,11 @@ function AlertsPara({ draft, update, auto }: Props) {
             </Word>
           ),
         })}
+      </p>
+      {/* The band that comes down in the site (ui/notices.tsx), with what it does under its words. */}
+      <p className={`sset-say${alerts.enabled && site ? "" : " off"}`}>
+        {fill(T("siteSay"), { switch: <Switch on={site} label={T("siteOn")} onChange={(on) => setAlert("site", on)} /> })}
+        <span className="sset-note">{T("siteNote")}</span>
       </p>
     </Para>
   );

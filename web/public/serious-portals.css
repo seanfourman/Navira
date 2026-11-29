@@ -81,7 +81,7 @@
 .spo-how { display: inline-flex; align-items: center; gap: 8px; font: 400 12px/1.2 var(--s-mono); letter-spacing: 0.02em; color: var(--ink-2); white-space: nowrap; transition: opacity 0.3s ease, color 0.3s ease; }
 /* The industry's state by its name fades in anew as it changes (chosen, let go, not read now). */
 .spo-main-head .spo-how { animation: spo-fade 0.35s ease backwards; }
-.spo-how::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 0; background: currentColor; }
+.spo-how::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: currentColor; }
 .spo-how.search { color: var(--primary); }
 .spo-how.read { color: var(--ink); }
 .spo-how:is(.web, .channel) { color: var(--live); }
@@ -99,15 +99,13 @@
 
 /* A switch: a thin square frame with a square knob, green with the knob slid across when on (Sean 2026-11-28: "עם גרסה
    מרובעת"). */
-.spo-toggle { position: relative; flex: none; display: inline-block; width: 44px; height: 24px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: none; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
-.spo-toggle::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 0; background: var(--ink); transition: inset-inline-start 0.3s cubic-bezier(0.3, 0.7, 0.3, 1.2), background-color 0.25s ease; }
+.spo-toggle { position: relative; flex: none; display: inline-block; width: var(--s-sw-w); height: var(--s-sw-h); padding: 0; border: 1px solid var(--ink); border-radius: 0; background: none; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.spo-toggle::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: calc(var(--s-sw-h) - 8px); height: calc(var(--s-sw-h) - 8px); border-radius: 0; background: var(--ink); transition: inset-inline-start 0.3s cubic-bezier(0.3, 0.7, 0.3, 1.2), background-color 0.25s ease; }
 .spo-toggle[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
-.spo-toggle[aria-checked="true"]::after { inset-inline-start: 23px; background: #fff; }
+.spo-toggle[aria-checked="true"]::after { inset-inline-start: calc(var(--s-sw-w) - var(--s-sw-h) + 3px); background: #fff; }
 .spo-toggle:hover { box-shadow: 0 0 0 5px rgb(27 25 23 / 8%); }
 .spo-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.spo-toggle.sm { width: 36px; height: 20px; }
-.spo-toggle.sm::after { width: 12px; height: 12px; }
-.spo-toggle.sm[aria-checked="true"]::after { inset-inline-start: 19px; }
+/* The small one in a portal's row is the same switch as every other (Sean 2026-11-29: one switch size). */
 
 /* The tiles, three across: a thin rule over each that an ink line runs along under the pointer. */
 .spo-main { min-width: 0; }
@@ -222,7 +220,7 @@
 .spo-mrow.off :is(.spo-nm, .spo-how) { opacity: 0.45; }
 .spo .spo-mrow.out { animation: spo-collapse 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 1; translate: none; }
 @keyframes spo-collapse { to { max-height: 0; min-height: 0; padding-block: 0; opacity: 0; border-bottom-color: transparent; } }
-.spo-x { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
+.spo-x { display: inline-grid; place-items: center; width: var(--s-ctl-sm); height: var(--s-ctl-sm); padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
 .spo-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .spo-x:hover { background: var(--bad); color: #fff; rotate: 90deg; }
 .spo-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -243,7 +241,7 @@
 .spo-add-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; }
 .spo-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .spo-kinds .spo-lab { margin-inline-end: 8px; }
-.spo-kinds .s-pill { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.spo-kinds .s-pill { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
 
 /* ---------- narrower windows ---------- */
 @media (max-width: 1100px) {

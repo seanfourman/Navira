@@ -9,12 +9,15 @@ import { Chat } from "./views/chat";
 import { Editor, Files, Rules, Tools } from "./views/docs";
 import { HomeSerious } from "./views/home-serious";
 import { PageSkeleton } from "./views/skeleton-serious";
-import { pageIn } from "./build-in";
+import { buildIn, pageIn } from "./build-in";
+import { playDone, playHmm, playPaper } from "./sounds";
 import { plainUrl } from "./jobid";
 import { shortTitle } from "./job-title";
 import { Login, type SiteInfo } from "./login";
+import { Bell, LiveBand, useToldWatch } from "./notices";
 import { JobPage } from "./views/job";
 import { Jobs, SavedJobs } from "./views/jobs";
+import { NewJobs } from "./views/new-serious";
 import { Portals } from "./views/portals";
 import { ProfilePage } from "./views/profile";
 import { Portfolio } from "./views/portfolio";
@@ -28,7 +31,7 @@ export type AppState = {
   saved: { url: string; title: string; company: string; location: string; date: string; saved: string }[];
   // plain: chat only, answered by the settings' AI (agent.ts); engine: the name of the one that answered last.
   // agent: "codex" when ChatGPT works in it as an agent, through Codex (codex.ts).
-  sessions: { id: string; title: string; status: string; createdAt: number; model?: string; access?: string; plain?: boolean; engine?: string; agent?: string; pinned?: number; archived?: boolean; project?: string; temporary?: boolean; auto?: boolean }[];
+  sessions: { id: string; title: string; status: string; createdAt: number; activeAt?: number; model?: string; access?: string; plain?: boolean; engine?: string; agent?: string; pinned?: number; archived?: boolean; project?: string; temporary?: boolean; auto?: boolean }[];
   // The conversations' projects (projects.ts); an install from before them has none.
   projects?: { id: string; name: string; createdAt: number }[];
   settings: Record<string, any>; presets: Record<string, { name: string; places: string[] }[]>; profileReady: boolean;
@@ -39,6 +42,9 @@ export type AppState = {
   // The level Claude thinks at when none is picked, by model ("" the default one), from the user's Claude Code
   // settings (agent.ts defaultEfforts); a model missing has none set.
   claudeEfforts?: Record<string, string>;
+  // The model a conversation gets where none is picked, as this computer's Claude Code settings name it (agent.ts
+  // defaultModel), for the model button to name; missing where they name none.
+  claudeModel?: string;
   // The account's name on this computer (auth.ts), and the introduction's state: whether it is done, the name
   // employers see (user/profile.json), and the documents it put in user/documents/ (server.ts).
   account?: string;
@@ -160,12 +166,13 @@ const NAV: [string, string][] = [
   ["dash", "home"], ["jobs", "jobs"], ["saved", "saved"], ["portals", "portals"], ["apps", "apps"], ["chat", "chat"],
   ["profile", "profile"], ["settings", "settings"], ["rules", "rules"], ["tools", "tools"], ["files", "files"], ["portfolio", "portfolio"], ["companies", "companies"],
 ];
-// Every page an address can open: the header's, a CV or a letter in the editor, the introduction, and a job's own
-// page (views/job.tsx).
-const PAGES = new Set([...NAV.map(([id]) => id), "cv", "letter", "welcome", "job"]);
+// Every page an address can open: the header's, a CV or a letter in the editor, the introduction, a job's own page
+// (views/job.tsx), and the new jobs the live alerts told, which the bell opens (views/new-serious.tsx).
+const PAGES = new Set([...NAV.map(([id]) => id), "cv", "letter", "welcome", "job", "new"]);
 
 // The header (public/serious.css), across the top: the name at the start,
-// and at the end the pages as words, More after those the width has room for, a new conversation and the account. The
+// and at the end the pages as words, More after those the width has room for, a new conversation, the bell of new jobs
+// (notices.tsx) and the account; under its line the band a new job comes down in. The
 // whole list is in the row and again in More's menu, and the stylesheet shows each page in one of them by the
 // window's width; on a phone all of them are in the menu, behind two lines. The page you are on is marked in green as
 // with a highlighter; More keeps its ring round it while its menu is open.
@@ -216,6 +223,8 @@ function NaviraLogo({ label, beta }: { label: string; beta: string }) {
 }
 function Header() {
   const { s, t, view } = useApp();
+  // The jobs the live alerts tell, asked for while the site is open: the bell counts them, the band brings them down.
+  useToldWatch();
   const current = view === "cv" || view === "letter" ? "files" : view;
   const waiting = s.sessions.filter((x) => x.status === "waiting").length;
   const link = ([id]: [string, string], i: number) => (
@@ -237,9 +246,11 @@ function Header() {
           </PopMenu>
         </nav>
         <div className="s-tools">
-          <a className="s-pill" href="/chat/new"><Icon name="plus" />{t("chat.new")}</a>
+          <a className="s-pill s-new" href="/chat/new"><span className="s-new-tile" aria-hidden="true"><Icon name="plus" /></span>{t("chat.new")}</a>
+          <Bell />
           <AccountMenu />
         </div>
+        <LiveBand />
       </div>
     </header>
   );
@@ -272,7 +283,7 @@ function Footer() {
           ))}
         </nav>
         <div className="s-foot-side">
-          <span>{t("serious.footLine")}</span>
+          {t("serious.footLine") && <span>{t("serious.footLine")}</span>}
           <span><bdi dir="ltr">© {new Date().getFullYear()} Navira</bdi></span>
         </div>
       </div>
@@ -282,7 +293,7 @@ function Footer() {
 }
 
 // A menu's gap from its button, and the least it keeps from the window's edges.
-const MORE_GAP = 6;
+const MORE_GAP = 0;
 const MORE_EDGE = 8;
 
 // The account at the header's end: the letter alone in a ring, that opens a menu beside it (PopMenu), the name and
@@ -488,6 +499,7 @@ function Screen() {
     case "jobs": return <Jobs />;
     case "saved": return <SavedJobs />;
     case "job": return <JobPage />;
+    case "new": return <NewJobs />;
     case "portals": return <Portals />;
     case "apps": return <Apps />;
     case "chat": return <Chat id={arg ?? (lastChat || "new")} />;
@@ -788,12 +800,23 @@ export function App() {
   // on going from page to page, only fades in quickly (Sean 2026-11-27). Before it paints, so nothing shows before it
   // starts.
   const builtOnce = useRef(false);
+  // The header builds in as the site opens, while the page still waits for its state, and isn't built again when the
+  // page comes (Sean 2026-11-29: seen standing first and then built again, it flashed as the site opened).
+  const headerBuilt = useRef(false);
+  useLayoutEffect(() => {
+    if (auth !== "in" || loaded || builtOnce.current || headerBuilt.current) return;
+    const header = mainRef.current?.querySelector<HTMLElement>(".s-top-row");
+    if (!header) return;
+    headerBuilt.current = true;
+    buildIn(null, header);
+  }, [auth, loaded]);
   useLayoutEffect(() => {
     if (auth !== "in" || !loaded) return;
     const main = mainRef.current;
     const first = !builtOnce.current;
     builtOnce.current = true;
-    return pageIn(main?.querySelector<HTMLElement>(".main-body") ?? null, first ? main?.querySelector<HTMLElement>(".s-top-row") ?? null : null, first);
+    const header = first && !headerBuilt.current ? main?.querySelector<HTMLElement>(".s-top-row") ?? null : null;
+    return pageIn(main?.querySelector<HTMLElement>(".main-body") ?? null, header, first);
   }, [auth, loaded, view]);
 
   // A language picked before logging in reaches the saved settings once they load.
@@ -821,6 +844,25 @@ export function App() {
   // The tab's title, "Navira / <page>", with the conversations waiting before it: the Windows launcher and the Mac's
   // tab finder pick the tab by it.
   useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}Navira / ${t(`nav.${welcome ? "welcome" : view === "dash" ? "home" : view}`)}`; }, [waiting, view, welcome, t]);
+  // The chat's sounds (Sean's picks, sounds.ts), wherever in the site the user is: a soft "hmm?" when a conversation
+  // comes to wait for an answer (a question, an approval, a choice), the rustle of a page when a new document is ready,
+  // and the bubble with its bell when one of the user's own conversations finishes its answer (not the daily run's).
+  // One at a time, in that order. Measured against the state as it was last seen, so the first load and a reload play
+  // nothing.
+  const heard = useRef<{ waiting: Set<string>; running: Set<string>; files: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const nowWaiting = new Set(s.sessions.filter((x) => x.status === "waiting").map((x) => x.id));
+    const nowRunning = new Set(s.sessions.filter((x) => x.status === "running" && !x.auto).map((x) => x.id));
+    const nowFiles = new Set(s.files.map((f) => f.path));
+    const before = heard.current;
+    heard.current = { waiting: nowWaiting, running: nowRunning, files: nowFiles };
+    if (!before) return;
+    const finished = s.sessions.some((x) => before.running.has(x.id) && x.status === "idle");
+    if ([...nowWaiting].some((id) => !before.waiting.has(id))) playHmm();
+    else if ([...nowFiles].some((f) => !before.files.has(f))) playPaper();
+    else if (finished) playDone();
+  }, [loaded, s.sessions, s.files]);
 
   const dark = theme === "dark" || (!theme && systemDark);
   // A conversation begun, and the state brought in with it listed. Ranking the new jobs and the smart search, with
@@ -886,7 +928,9 @@ export function App() {
           <main id="main" tabIndex={-1} ref={mainRef}>
             <Header />
             <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton view={view} label={t("common.loading")} />}</div>
-            {!FILLS.has(view) && <Footer />}
+            {/* Not while the page waits for its state, when it would stand in the middle of the empty page and then be
+                pushed away as the page comes. */}
+            {!FILLS.has(view) && loaded && <Footer />}
           </main>
           <FloatBar scroller={mainRef} />
           <Notice />

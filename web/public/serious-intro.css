@@ -82,11 +82,11 @@
   text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 6px; transition: color 0.2s ease, text-decoration-color 0.2s ease;
 }
 .ni-quiet:hover { color: var(--ink); text-decoration-color: var(--ink); }
-.ni .ni-pill { min-height: 32px; padding: 4px 14px; font: 400 13px/1 var(--s-sans); color: var(--ink); background: none; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+.ni .ni-pill { min-height: var(--s-ctl-sm); padding: 4px 14px; font: 400 13px/1 var(--s-sans); color: var(--ink); background: none; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
 .ni .ni-pill:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .ni-status { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-2); font: 400 15px/1.4 var(--s-sans); text-align: start; animation: ni-fade 0.3s ease both; }
 .ni-status.ask, .ni-status.stop { color: var(--ink); }
-.ni-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 0; background: var(--ink-3); }
+.ni-dot { display: inline-block; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--ink-3); }
 .ni-dot.on { background: var(--primary); animation: ni-pulse 2s ease-out infinite; }
 .ni-dot.wait { background: #fab23a; animation: ni-breathe 2s ease-in-out infinite; }
 .ni-dot.stop { background: var(--bad); }
@@ -162,7 +162,7 @@
 .ni-ec.tone-black { background: #1b1917; }
 .ni-ec:not(.hole):hover { filter: brightness(1.07); }
 .ni-ec-kicker { display: flex; align-items: center; gap: 8px; color: color-mix(in srgb, var(--on) 85%, transparent); font: 400 12px/1.2 var(--s-mono); letter-spacing: 0.08em; }
-.ni-ec-kicker::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 0; background: currentColor; }
+.ni-ec-kicker::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: currentColor; }
 /* On the black cell its square is white, not the words' fainter grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
 .ni-ec.tone-black .ni-ec-kicker::before { background: var(--on); }
 .ni-ec .ni-ec-ico { width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -289,14 +289,14 @@
 .ni .ai-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ni .ai-row-head strong { font: 300 34px/1 var(--s-head); }
 .ni .ai-state { display: inline-flex; align-items: center; gap: 8px; padding: 0; border-radius: 0; background: none; color: var(--ink-3); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
-.ni .ai-state::before { width: 8px; height: 8px; background: var(--line); }
+.ni .ai-state::before { width: var(--s-dot-sz); height: var(--s-dot-sz); background: var(--line); }
 .ni .ai-state.on { color: var(--primary); }
 .ni .ai-state.on::before { background: var(--primary); animation: ni-pulse 2s ease-out infinite; }
 .ni .ai-row .note { color: var(--ink-2); font-size: 14px; }
 .ni .ai-sign-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .ni .ai-sign-in small { color: var(--ink-3); font: 400 13px/1.45 var(--s-sans); }
 .ni .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 20px; border: 1px solid var(--ink); border-radius: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--s-ctl); padding: 6px 20px; border: 1px solid var(--ink); border-radius: 0;
   background: none; box-shadow: none; color: var(--ink); font: 400 15px/1 var(--s-sans); transform: none; filter: none; cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
 }
@@ -304,7 +304,7 @@
 .ni .btn:active:not(:disabled) { scale: 0.97; transform: none; box-shadow: none; }
 .ni .ai-setup > .note, .ni .ai-setup + .note { color: var(--ink-2); }
 .ni .ai-setup + .note { margin-top: 18px; display: flex; align-items: center; gap: 10px; }
-.ni .ai-setup + .note::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 0; background: #fab23a; animation: ni-breathe 2s ease-in-out infinite; }
+.ni .ai-setup + .note::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: #fab23a; animation: ni-breathe 2s ease-in-out infinite; }
 
 /* ---------- the CV: where the files drop, and the conversation that reads them ---------- */
 .ni-drops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
@@ -352,7 +352,7 @@
 
 /* ---------- where to search: its four parts as square tabs, the open one in ink, and each part's own ---------- */
 .ni .search-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0; }
-.ni .search-tab { gap: 10px; min-height: 40px; padding: 6px 18px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 15px/1 var(--s-sans); cursor: pointer; transition: border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease; }
+.ni .search-tab { gap: 10px; min-height: var(--s-ctl); padding: 6px 18px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 15px/1 var(--s-sans); cursor: pointer; transition: border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease; }
 .ni .search-tab:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .ni .search-tab.here { margin: 0; padding-bottom: 6px; border-color: var(--ink); background: var(--ink); color: var(--bg); box-shadow: none; }
 .ni .search-tab .ni-ico { width: 16px; height: 16px; }
@@ -371,14 +371,14 @@
 .ni .add-link .icon { width: 16px; height: 16px; transition: rotate 0.35s var(--ni-ease); }
 .ni .add-link:hover .icon { rotate: 90deg; }
 .ni .search-panel .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.ni .place-tag { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; padding-inline: 14px 5px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 17px/1 var(--s-sans); white-space: nowrap; transition: border-color 0.2s ease; animation: ni-pop 0.3s var(--ni-ease) both; }
+.ni .place-tag { display: inline-flex; align-items: center; gap: 10px; min-height: var(--s-ctl); padding: 0; padding-inline: 14px 3px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 17px/1 var(--s-sans); white-space: nowrap; transition: border-color 0.2s ease; animation: ni-pop 0.3s var(--ni-ease) both; }
 .ni .place-tag:hover { border-color: var(--ink); }
 .ni .place-tag > .icon { width: 17px; height: 17px; color: var(--ink-2); }
-.ni .tag-x { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.35s var(--ni-ease); }
+.ni .tag-x { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl-sm); height: var(--s-ctl-sm); padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.35s var(--ni-ease); }
 .ni .tag-x .icon { width: 14px; height: 14px; }
 .ni .tag-x:hover { background: var(--ink); color: var(--bg); rotate: 90deg; }
-.ni .search-panel .add-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 22px; margin-top: 40px; }
-.ni .add-go { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-3); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+.ni .search-panel .add-row { display: grid; grid-template-columns: var(--s-ctl) minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 22px; margin-top: 40px; }
+.ni .add-go { display: inline-grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-3); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .ni .add-go:disabled { opacity: 1; cursor: default; }
 .ni .add-go:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
 .ni .add-go:not(:disabled):hover { border-color: var(--primary-edge); background: var(--primary-edge); }
@@ -439,7 +439,7 @@
 .ni .role-find-icon { position: absolute; top: 50%; inset-inline-start: 2px; width: 20px; height: 20px; translate: 0 -50%; color: var(--ink-2); pointer-events: none; }
 .ni .role-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ni .role-pick {
-  display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 46px; padding: 6px 18px; border: 1px solid var(--line); border-radius: 0;
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: var(--s-ctl); padding: 6px 18px; border: 1px solid var(--line); border-radius: 0;
   background: none; color: var(--ink); font: 400 16px/1.2 var(--s-sans); cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   animation: ni-fade 0.3s ease both;
 }
@@ -493,7 +493,7 @@
 @keyframes ni-side-out { to { translate: var(--ni-out) 0; } }
 @keyframes ni-fade-out { to { opacity: 0; } }
 .ni-ask-bar { display: flex; flex: none; align-items: center; justify-content: space-between; height: 96px; padding-inline: 44px 28px; border-bottom: 1px solid var(--line); }
-.ni-x { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, rotate 0.35s var(--ni-ease); }
+.ni-x { display: inline-grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, rotate 0.35s var(--ni-ease); }
 .ni-x .ni-ico { width: 16px; height: 16px; }
 .ni-x:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); rotate: 90deg; }
 .ni-ask-in { flex: 1; min-height: 0; padding: 36px 44px 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }

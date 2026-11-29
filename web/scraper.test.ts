@@ -74,7 +74,7 @@ describe("scraper", () => {
     expect(lines).toEqual(expect.arrayContaining(["SearchRole:Junior Backend Developer", "FitCheck:1-3", "ok ChatGPT", "SaveJobs:3"]));
     expect(text).toContain("נשמרו 2 משרות חדשות.");
     expect(text).toContain("1 כבר היו ברשימה.");
-    expect(text).toContain("ההתאמה מ-ChatGPT.");
+    expect(text).toContain("ההתאמה נקבעה בעזרת ChatGPT.");
     expect(text.indexOf("| גבוהה | Role 1")).toBeLessThan(text.indexOf("| נמוכה | Role 2"));
     expect(text).toContain("Role 4, Co 4: אזור מוחרג");
     expect(text).toContain("freehire Israel");

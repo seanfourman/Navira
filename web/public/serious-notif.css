@@ -1,0 +1,238 @@
+/* Navira: the new jobs the live alerts tell, in the site (Sean 2026-11-29, his picks of the notifications boards in
+   user/mockups/navira-redesign/pages): the bell in the header and its panel (notif-bell, option א's control, option
+   ג's panel, option ב's unread line), the band that unrolls from the header (notif-toast, option ב), and the page of
+   new jobs at /new (notif-page, option ב). ui/notices.tsx and views/new-serious.tsx draw them. Square, flat, 1px rules;
+   every change moves, and nothing moves for someone who asks for less motion. */
+
+/* The header's row holds the panel and the band, which hang from its line. */
+:root[data-look="serious"] .s-top-row { position: relative; }
+/* A job's group, by its colour: high-tech blue, a known employer yellow, another pink, as on the board. */
+:is(.snb-it, .snt-g, .snp-it, .snp-chip)[data-g="hitech"], .snp-chip[data-f="hitech"] { --gc: #1f8ac4; }
+:is(.snb-it, .snt-g, .snp-it)[data-g="known"], .snp-chip[data-f="known"] { --gc: #fab23a; }
+:is(.snb-it, .snt-g, .snp-it)[data-g="other"], .snp-chip[data-f="other"] { --gc: #e8599e; }
+
+/* A title in its own direction (dir="auto"), so a long English one is cut at its end, yet kept to the page's start side. */
+[dir="rtl"] :is(.snb-t, .snt-t) { text-align: right; }
+[dir="ltr"] :is(.snb-t, .snt-t) { text-align: left; }
+
+/* ---------- the bell (option א): a 40 pixel square with the bell, its count on its corner ---------- */
+.snb-ctl { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--s-ctl); height: var(--s-ctl); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.snb-ctl:hover { border-color: var(--ink); }
+.snb-ctl[aria-expanded="true"], .snb-ctl.here { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.snb-ctl:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.snb-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 3px; }
+/* The count: a green square on the corner, over the gap to the account; it shrinks away at none. */
+.snb-cnt { position: absolute; top: -9px; inset-inline-end: -9px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--bg); background: var(--primary); color: #fff; font: 400 11px/18px var(--s-mono); pointer-events: none; transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snb-cnt.zero { scale: 0; transition: scale 0.25s cubic-bezier(0.6, 0, 0.8, 0.4); }
+/* A number that rolls: the old one rises out, the new one rises in from under it. */
+.snb-roll { position: relative; display: grid; height: 18px; overflow: hidden; }
+.snb-roll i { grid-area: 1 / 1; font-style: normal; }
+.snb-roll i.in { animation: snb-in 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.snb-roll i.out { animation: snb-out 0.3s cubic-bezier(0.6, 0, 0.8, 0.4) forwards; }
+@keyframes snb-in { from { translate: 0 100%; opacity: 0; } }
+@keyframes snb-out { to { translate: 0 -100%; opacity: 0; } }
+
+/* ---------- its panel (option ג, with option ב's unread line) ---------- */
+/* A square sheet of the paper under the bell, its end edge on the account's, unrolling down from the header. */
+.snb-pan { --line-soft: #d9d6cf; position: absolute; z-index: 7; top: 100%; inset-inline-end: 0; width: min(440px, calc(100vw - 2 * var(--s-gutter))); border: 1px solid var(--ink); background: var(--bg); color: var(--ink); clip-path: inset(0 0 100% 0); opacity: 0; visibility: hidden;
+  transition: clip-path 0.42s cubic-bezier(0.6, 0, 0.2, 1), opacity 0.2s ease 0.1s, visibility 0s linear 0.45s; }
+.snb-pan.open { clip-path: inset(0 0 0 0); opacity: 1; visibility: visible; transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.15s ease, visibility 0s; }
+.snb-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 18px 18px 16px; border-bottom: 1px solid var(--line); }
+.snb-head { flex-basis: 100%; margin: 0; font: 300 20px/1.1 var(--s-head); animation: snb-fade 0.3s ease both; }
+@keyframes snb-fade { from { opacity: 0; } }
+.snb-all { margin: 4px 0 0; margin-inline-start: auto; height: var(--s-ctl-sm); padding: 0 12px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13px/1 var(--s-sans); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.3s ease; }
+.snb-all:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.snb-all:disabled { opacity: 0.4; pointer-events: none; }
+.snb-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* Each row opens and closes on its height, so a new one pushes the others down and the last folds away. */
+.snb-it { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.3s ease; }
+.snb-in { min-height: 0; overflow: hidden; }
+.snb-it.enter, .snb-it.gone { grid-template-rows: 0fr; opacity: 0; }
+.snb-it.gone { transition-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+.snb-it.enter .snb-row { translate: 0 -10px; }
+.snb-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; padding-inline: 20px 18px; border-bottom: 1px solid var(--line-soft); color: inherit; text-decoration: none; transition: background-color 0.3s ease, translate 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.snb-row:hover, .snb-row:focus-visible { background: var(--hover); outline: none; }
+.snb-tx { min-width: 0; }
+.snb-t { display: block; overflow: hidden; font: 400 17px/1.3 var(--s-head); white-space: nowrap; text-overflow: ellipsis; transition: color 0.3s ease; }
+.snb-m { display: flex; align-items: center; gap: 7px; margin-top: 4px; color: var(--ink-2); font: 400 13px/1.3 var(--s-sans); white-space: nowrap; }
+.snb-m::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--gc); }
+.snb-m > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.snb-ago { width: 84px; color: var(--ink-3); font: 400 12px/1 var(--s-mono); text-align: end; white-space: nowrap; }
+/* Unread: a green line down the row's side (option ב's), drawing down; read, it draws back up and the title greys. */
+.snb-row::before { content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 3px; background: var(--primary); transform-origin: top; scale: 1 0; transition: scale 0.3s cubic-bezier(0.6, 0, 0.2, 1); }
+.snb-it.unread .snb-row::before { scale: 1 1; transition: scale 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.2s; }
+.snb-it:not(.unread) .snb-t { color: var(--ink-2); }
+/* All marked read: the lines go one after another down the list. */
+.snb-list.sweep .snb-row::before { transition-delay: calc(var(--i, 0) * 70ms); }
+.snb-empty { margin: 0; padding: 22px 18px; color: var(--ink-2); font: 400 14px/1.5 var(--s-sans); animation: snb-fade 0.3s ease both; }
+/* The way to the page of all of them, in ink, its arrow pointing on, turning green under the pointer. */
+.snb-foot { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 18px; background: var(--ink); color: var(--bg); font: 400 15px/1 var(--s-sans); text-decoration: none; transition: background-color 0.25s ease; }
+.snb-foot:hover, .snb-foot:focus-visible { background: var(--primary); outline: none; }
+.snb-arrow { width: 22px; height: 12px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.25s ease; }
+.snb-foot:hover .snb-arrow { translate: -5px 0; }
+[dir="ltr"] .snb-arrow { scale: -1 1; }
+[dir="ltr"] .snb-foot:hover .snb-arrow { translate: 5px 0; }
+
+/* ---------- the band from the header (option ב) ---------- */
+/* An ink band as wide as the page unrolls down from the header's line, the job in one row and the actions at its end;
+   it rolls back up as it goes. Its line along the foot counts down. */
+.snt { position: absolute; z-index: 6; top: calc(100% + 1px); inset-inline: 0; display: flex; align-items: center; gap: 18px; height: 60px; padding-inline: 14px 10px; overflow: hidden; background: var(--ink); color: var(--bg); clip-path: inset(0 0 100% 0); visibility: hidden;
+  transition: clip-path 0.4s cubic-bezier(0.6, 0, 0.2, 1), visibility 0s linear 0.45s; }
+.snt.show { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.3, 1), visibility 0s; }
+.snt > * { opacity: 0; translate: 0 -8px; transition: opacity 0.2s ease, translate 0.2s ease; }
+.snt.show > * { opacity: 1; translate: 0 0; transition: opacity 0.3s ease 0.18s, translate 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.18s; }
+.snt-tag { display: inline-flex; flex: none; align-items: center; gap: 8px; height: var(--s-ctl); padding: 0 14px; background: var(--primary); color: #fff; font: 400 12.5px/1 var(--s-mono); letter-spacing: 0.04em; white-space: nowrap; }
+/* The live square, its ring spreading out again and again while the band is down. */
+.snt-live { position: relative; flex: none; width: 9px; height: 9px; background: #fff; color: #fff; }
+.snt-live::after { content: ""; position: absolute; inset: 0; border: 1px solid currentColor; animation: snt-ping 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
+@keyframes snt-ping { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 3; } }
+.snt-t { min-width: 0; overflow: hidden; font: 400 20px/1.25 var(--s-head); white-space: nowrap; text-overflow: ellipsis; }
+.snt-m { flex: 0 1 auto; min-width: 0; overflow: hidden; color: rgb(251 247 240 / 70%); font: 400 14px/1.35 var(--s-sans); white-space: nowrap; text-overflow: ellipsis; }
+.snt-g { display: inline-flex; flex: none; align-items: center; gap: 7px; color: rgb(251 247 240 / 70%); font: 400 12px/1 var(--s-mono); white-space: nowrap; }
+.snt-g::before { content: ""; width: 9px; height: 9px; background: var(--gc); }
+.snt-ago { flex: none; color: rgb(251 247 240 / 70%); font: 400 12px/1 var(--s-mono); white-space: nowrap; }
+.snt-gap { flex: 1 1 0; min-width: 0; }
+/* Its two buttons, 32 pixels as inside a row: "פתיחה" in the bright green, "שמירה" in a fine rule, a tick drawing in
+   once it is saved. Under the pointer each turns to paper. */
+.snt-b, .snp-b { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: var(--s-ctl-sm); margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.snt-b:focus-visible, .snp-b:focus-visible { outline: 2px solid var(--s-bright); outline-offset: 2px; }
+.snt-ck { width: 0; height: 15px; overflow: hidden; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: width 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.snt-ck path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 0.35s ease 0.15s; }
+.done > .snt-ck { width: 15px; }
+.done > .snt-ck path { stroke-dashoffset: 0; }
+.snt-sw { animation: snb-fade 0.25s ease both; }
+.snt .snt-b { border-color: rgb(251 247 240 / 40%); color: var(--bg); }
+.snt .snt-b:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
+.snt .snt-b.op { border-color: var(--s-bright); background: var(--s-bright); color: #fff; }
+.snt .snt-b.op:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
+.snt .snt-b.sv.done { border-color: var(--s-bright); color: #7fe0bd; }
+.snt .snt-b.sv.done:hover { background: none; }
+.snt-bar { position: absolute; bottom: 0; inset-inline: 0; height: 2px; background: var(--s-bright); transform-origin: left; scale: var(--left, 1) 1; transition: scale 0.1s linear; }
+.snt > .snt-bar { opacity: 1; translate: none; }
+@media (max-width: 1023px) {
+  .snt { gap: 14px; }
+  .snt-g, .snt-ago { display: none; }
+}
+@media (max-width: 767px) {
+  .snt { gap: 10px; padding-inline: 10px 8px; }
+  .snt-tag { width: var(--s-ctl); padding: 0; justify-content: center; }
+  .snt-tag-w, .snt-m, .snt-gap { display: none; }
+  .snt-t { flex: 1 1 0; font-size: 16px; }
+  .snt-b { padding: 0 10px; }
+}
+
+/* ---------- the page of new jobs (option ב, rows like the site's tables) ---------- */
+.snp { --line-soft: #d9d6cf; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+/* While the list is on its way, the flower in the page's middle, only once the wait is long enough to see. */
+.snp-wait { display: grid; place-items: center; min-height: 50vh; animation: s-rise 0.4s ease 0.7s backwards; }
+.snp-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 72px 0 40px; }
+.snp-title { min-width: 0; }
+.snp-title h1 { margin: 20px 0 0; font: 300 64px/1.08 var(--s-head); letter-spacing: -0.01em; color: var(--ink); animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.snp-chk { display: inline-flex; align-items: center; gap: 10px; margin: 0; }
+.snp-live { position: relative; flex: none; width: 9px; height: 9px; background: var(--s-bright); color: var(--s-bright); }
+.snp-live::after { content: ""; position: absolute; inset: 0; border: 1px solid currentColor; animation: snt-ping 2.4s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
+.snp-chk.off .snp-live { background: var(--ink-3); color: var(--ink-3); }
+.snp-chk.off .snp-live::after { display: none; }
+.snp-text { max-width: 470px; margin: 0; color: var(--ink-2); font: 400 16px/1.6 var(--s-sans); }
+.snp-go { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.snp-go:hover { color: var(--ink); }
+/* The filters, how many aren't opened yet and the way to mark them all read, between two rules. */
+.snp-fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 18px 0; border-block: 1px solid var(--line); }
+.snp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.snp-chip { display: inline-flex; align-items: center; gap: 8px; height: var(--s-ctl-sm); margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap; cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+.snp-chip:hover { border-color: var(--ink); }
+.snp-chip:not([data-f="all"])::before { content: ""; width: 8px; height: 8px; background: var(--gc); }
+.snp-chip b { color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); transition: color 0.25s ease; }
+.snp-chip.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.snp-chip.on b { color: rgb(251 247 240 / 65%); }
+.snp-chip:focus-visible, .snp-all:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.snp-unr { margin-inline-start: auto; color: var(--primary); font: 400 12.5px/1 var(--s-mono); animation: snb-fade 0.3s ease both; transition: color 0.3s ease; }
+.snp-unr.none { color: var(--ink-3); }
+.snp-all { height: var(--s-ctl-sm); margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13.5px/1 var(--s-sans); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.3s ease; }
+.snp-all:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.snp-all:disabled { opacity: 0.4; pointer-events: none; }
+/* Each day, and each job, opens and closes on its height: a new one pushes the rest down, a filtered one folds away. */
+.snp-day, .snp-it, .snp-none { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.3s ease; }
+.snp-din, .snp-in, .snp-none > span { min-height: 0; overflow: hidden; }
+.snp-day.empty, .snp-it.enter, .snp-it.out, .snp-none:not(.on) { grid-template-rows: 0fr; opacity: 0; }
+.snp-it.fresh .snp-rw { animation: snp-fresh 2.6s ease; }
+@keyframes snp-fresh { from { background-color: color-mix(in srgb, var(--s-bright) 16%, transparent); } }
+.snp-din { padding-top: 56px; }
+.snp-dh { display: flex; align-items: baseline; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.snp-dh h2 { margin: 0; font: 300 40px/1.1 var(--s-head); }
+.snp-dd { color: var(--ink-2); font: 400 13px/1.3 var(--s-mono); }
+.snp-dc { margin-inline-start: auto; color: var(--ink-3); font: 400 12.5px/1 var(--s-mono); white-space: nowrap; }
+/* A job's row: its time, the title and company with what the posting asks under them, the place, the group and the
+   actions. Under the pointer it turns to ink. */
+.snp-rw { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px 150px 200px; align-items: start; gap: 24px; padding: 22px 22px 24px; border-bottom: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease; }
+.snp-rw.opens { cursor: pointer; }
+.snp-rw > * { padding-top: 6px; }
+.snp-rw > .snp-main, .snp-rw > .snp-act { padding-top: 0; }
+.snp-tm { display: inline-flex; align-items: center; gap: 10px; }
+.snp-tm i { flex: none; width: 8px; height: 8px; background: var(--primary); scale: 0; transition: scale 0.3s cubic-bezier(0.6, 0, 0.2, 1); }
+.snp-it.unread .snp-tm i { scale: 1; transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snp-time { color: var(--ink-3); font: 400 12.5px/1 var(--s-mono); white-space: nowrap; transition: color 0.3s ease; }
+.snp-it.unread .snp-time { color: var(--primary); }
+.snp-days.sweep .snp-tm i, .snp-days.sweep .snp-time { transition-delay: calc(var(--i, 0) * 70ms); }
+.snp-main { min-width: 0; }
+.snp-t { display: block; color: inherit; font: 400 23px/1.25 var(--s-head); text-decoration: none; }
+.snp-t:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.snp-co { display: block; margin-top: 6px; color: var(--ink-2); font: 400 13px/1 var(--s-mono); text-transform: uppercase; }
+.snp-ln { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 12px 0 0; padding: 0; color: var(--ink-2); font: 400 14px/1.5 var(--s-sans); list-style: none; }
+.snp-ln li { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.snp-ln li::before { content: ""; flex: none; width: 4px; height: 4px; translate: 0 -3px; background: currentColor; opacity: 0.6; }
+.snp-loc { color: var(--ink-2); font: 400 15px/1.3 var(--s-sans); }
+.snp-g { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font: 400 12px/1 var(--s-mono); white-space: nowrap; }
+.snp-g::before { content: ""; flex: none; width: 9px; height: 9px; background: var(--gc); }
+.snp-act { display: flex; justify-content: flex-end; gap: 8px; }
+.snp-b:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.snp-b.op { border-color: var(--primary); background: var(--primary); color: #fff; }
+.snp-b.op:hover { border-color: var(--ink); background: var(--ink); }
+.snp-b.sv.done { border-color: var(--primary); color: var(--primary); }
+.snp-b.sv.done:hover { background: none; }
+.snp-rw:hover { background: var(--ink); color: var(--bg); }
+.snp-rw:hover :is(.snp-co, .snp-ln, .snp-loc, .snp-g, .snp-time) { color: rgb(251 247 240 / 72%); }
+.snp-it.unread .snp-rw:hover .snp-time { color: #7fe0bd; }
+.snp-rw:hover .snp-b:not(.op) { border-color: rgb(251 247 240 / 40%); color: var(--bg); }
+.snp-rw:hover .snp-b:not(.op):hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
+.snp-rw:hover .snp-b.op:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
+.snp-rw:hover .snp-b.sv.done { border-color: var(--s-bright); color: #7fe0bd; }
+.snp-none > span { color: var(--ink-3); font: 400 13px/1.4 var(--s-mono); }
+.snp-none.on > span { padding-top: 40px; }
+.snp-none.on { transition-delay: 0.25s; }
+/* Nothing told yet. */
+.snp-empty { padding: 72px 0 24px; border-top: 1px solid var(--line); animation: s-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.snp-empty h2 { margin: 0; font: 300 40px/1.1 var(--s-head); }
+.snp-empty p { max-width: 520px; margin: 14px 0 0; color: var(--ink-2); font: 400 16px/1.6 var(--s-sans); }
+
+@media (max-width: 1239px) {
+  .snp-rw { grid-template-columns: 96px minmax(0, 1fr) 130px 190px; }
+  .snp-rw > .snp-g { display: none; }
+}
+@media (max-width: 900px) {
+  .snp-hd { flex-direction: column; align-items: stretch; gap: 14px; }
+  .snp-rw { grid-template-columns: 84px minmax(0, 1fr); gap: 10px 18px; padding: 18px 8px 20px; }
+  .snp-rw > :is(.snp-loc, .snp-g, .snp-act) { grid-column: 2; padding-top: 0; }
+  .snp-rw > .snp-g { display: inline-flex; }
+  .snp-act { justify-content: flex-start; margin-top: 6px; }
+}
+@media (max-width: 767px) {
+  .snp-hd { padding: 44px 0 28px; }
+  .snp-title h1 { font-size: 40px; }
+  .snp-unr { flex-basis: 100%; order: 2; margin: 6px 0 0; }
+  .snp-all { order: 3; }
+  .snp-din { padding-top: 40px; }
+  .snp-dh { flex-wrap: wrap; gap: 4px 14px; }
+  .snp-dh h2 { font-size: 30px; }
+  .snp-dc { margin-inline-start: auto; }
+  .snp-dd { order: 3; flex-basis: 100%; }
+  .snp-rw { grid-template-columns: minmax(0, 1fr); padding-inline: 4px; }
+  .snp-rw > :is(.snp-loc, .snp-g, .snp-act) { grid-column: 1; }
+  .snp-t { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.snb-ctl, .snb-cnt, .snb-pan, .snb-it, .snb-row, .snb-row::before, .snb-all, .snb-foot, .snb-arrow, .snt, .snt > *, .snt-b, .snt-ck, .snt-ck path, .snt-bar,
+    .snp-chip, .snp-all, .snp-day, .snp-it, .snp-none, .snp-tm i, .snp-time, .snp-rw, .snp-b, .snp-chip b, .snp-unr) { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  :is(.snp-wait, .snb-roll i, .snb-head, .snb-empty, .snt-sw, .snt-live::after, .snp-live::after, .snp-title h1, .snp-it.fresh .snp-rw, .snp-unr, .snp-empty) { animation: none !important; }
+}

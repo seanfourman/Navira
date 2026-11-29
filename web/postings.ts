@@ -28,7 +28,7 @@ export type Posting = Basics & {
   id: string;
   // v: the page reader's version a posting read whole from its page was read with (PAGE_READER). missed: a later look
   // at a page read before that couldn't read it (when, how many looks in a row, and why), the words read before kept.
-  read?: { at: string; status: "read" | "unreachable" | "expired"; error?: string; source?: string; guard?: string; lines?: string[]; facts?: Facts; years?: Years | null; v?: number; missed?: { at: string; n: number; error?: string } };
+  read?: { at: string; status: "read" | "unreachable" | "expired"; error?: string; source?: string; guard?: string; lines?: string[]; facts?: Facts; years?: Years | null; v?: number; tg?: number; missed?: { at: string; n: number; error?: string } };
   tidy?: Tidy & { at: string; by?: string };
   match?: Match;
   ai?: { error: string; at: string };
@@ -46,10 +46,25 @@ const overall = (scores: Record<string, number>) => Math.round(Object.entries(WE
 // A page that wouldn't open is tried again when the job is opened a day later.
 const READ_AGAIN_MS = 24 * 3600_000;
 // The page reader's version: 2 reads a page's own part that holds the job (posting-read.ts mainContent), not the
-// whole page with its menus. A posting read whole by an older one, and not tidied by the AI since, is read again
-// when its job is opened, its old words kept if the page no longer answers.
-const PAGE_READER = 2;
-const outdated = (p: Posting | null) => Boolean(p?.read?.status === "read" && p.read.source === "page" && !p.tidy && (p.read.v ?? 1) < PAGE_READER);
+// whole page with its menus; 3 reads the job's own boxes on Gotfriends, Dialog and Matrix (posting-read.ts
+// gotfriendsPosting and the rest, whose job the part with most words wasn't: their pages were read whole, menus, forms
+// and cookie notice and all, or as Dialog's list of similar jobs) and knows Comeet's page with no open positions for a
+// closed job's; 4 does the same on AllJobs, Nisha and Shapir (an AllJobs job taken down was read as the other jobs
+// under it, a Shapir job as the list of all its jobs), and knows their closed pages. A posting read from its page by an
+// older one than its site needs, and not tidied by the AI since, is read again when its job is opened, its old words
+// kept if the page no longer answers; other sites' postings read by 2 stay as they are.
+const PAGE_READER = 4;
+const READER_FOR: [RegExp, number][] = [
+  [/(^|\.)(alljobs|nisha|shapir)\.co\.il$/, 4],
+  [/(^|\.)(gotfriends|dialog|matrix)\.co\.il$|(^|\.)comeet\.(com|co)$/, 3],
+];
+const readerFor = (url: string) => READER_FOR.find(([site]) => site.test(hostOf(url)))?.[1] ?? 2;
+// A Telegram post's teaser read before its link to the job's own page was followed (ranker.ts readPosting, Sean
+// 2026-11-29): read again once, on opening; a post read since keeps the mark, so one with no such link isn't read over.
+// 3 follows more sites' job pages, and in a post listing several jobs the link of this one, never another's.
+const TELEGRAM_READER = 3;
+const teaser = (p: Posting) => /^https?:\/\/(www\.)?t\.me\//i.test(p.url) && (p.read?.lines ?? []).join(" ").length < 400 && (p.read?.tg ?? 1) < TELEGRAM_READER;
+const outdated = (p: Posting | null) => Boolean(p?.read?.status === "read" && ((p.read.source === "page" && !p.tidy && (p.read.v ?? 1) < readerFor(p.url)) || teaser(p)));
 // Jobs read at once; more opened meanwhile wait their turn. The background looks take two of them (RECHECKERS), so a
 // job opened meanwhile is read at once.
 const AT_ONCE = 3;
@@ -150,7 +165,7 @@ export function createPostings(d: Deps) {
   const keepRead = (p: Posting, got: Fetched) => {
     p.read = "status" in got
       ? { at: today(), status: got.status, error: got.fetch_error || undefined }
-      : { at: today(), status: "read", source: got.source, guard: got.guard, lines: postingLines(got.text), facts: got.facts, years: requiredYears(got.text), ...(got.source === "page" ? { v: PAGE_READER } : {}) };
+      : { at: today(), status: "read", source: got.source, guard: got.guard, lines: postingLines(got.text), facts: got.facts, years: requiredYears(got.text), ...(got.source === "page" ? { v: PAGE_READER } : {}), ...(/^https?:\/\/(www\.)?t\.me\//i.test(p.url) ? { tg: TELEGRAM_READER } : {}) };
   };
   // Whether the job is above the level searched for, by its title and the years its posting asks.
   const levelOf = (p: Posting) => levelGate({ title: p.title, years: p.read?.years?.min ?? null, seniority: d.seniority() });

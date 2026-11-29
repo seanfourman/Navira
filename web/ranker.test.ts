@@ -157,6 +157,87 @@ describe("ranker", () => {
     expect(await fetchPosting(job, run, never, scratch)).toMatchObject({ status: "unreachable" });
   });
 
+  // Pages served by their host, each fetched target kept, and the guard's text the HTML it was given without its tags.
+  const sites = (served: Record<string, string>) => {
+    const fetched: string[] = [];
+    const guarded: string[] = [];
+    const run: Run = async (argv) => {
+      if (argv.some((a) => a.endsWith("fetch_page.py"))) {
+        const target = argv[argv.indexOf("tools/fetch_page.py") + 1];
+        fetched.push(target);
+        writeFileSync(argv[argv.indexOf("--out") + 1], served[new URL(target).hostname] ?? "");
+        return { code: 0, out: "HTTP 200 size=10 saved=x", err: "" };
+      }
+      if (argv.includes("tools/posting_guard.py")) {
+        const text = readFileSync(argv[argv.indexOf("--in") + 1], "utf8").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        guarded.push(text);
+        return { code: 0, out: guardOut(text), err: "" };
+      }
+      return { code: 2, out: "", err: "unexpected" };
+    };
+    return { run, fetched, guarded };
+  };
+
+  test("reads a job board's own boxes for its job as its data, never the menus, forms and other jobs round it", async () => {
+    const others = "<p>Senior Backend Developer at Beta, with Node.js and Go across many teams and many products every day.</p>".repeat(8);
+    const html = `<html><body><header>שלום, אורח <a href="/">חיפוש משרות</a></header><div class="positionItem"><div class="item"><h1 class="title">Junior Full Stack Developer</h1>`
+      + `<div class="item_content"><div class="inner"><div class="desc">${POSTING}</div><div class="career_num">מס' משרה: 155294</div><div class="bottom"><button>שלחו קורות חיים</button></div></div></div></div></div>`
+      + `<div id="similarPositions">${others}</div><footer>הצהרת שימוש בעוגיות</footer></body></html>`;
+    const { run, guarded } = sites({ "www.gotfriends.co.il": html });
+    const got = await fetchPosting({ key: "k", url: "https://www.gotfriends.co.il/jobslobby/software/fullstack-developer/155294/", title: "Junior Full Stack Developer", portal: "careers-page" }, run, never, scratch);
+    expect(got).toMatchObject({ source: "data", named: true, facts: { jobNumber: "155294" } });
+    expect(guarded).toHaveLength(1);
+    expect(guarded[0].startsWith("Junior Full Stack Developer Junior Full Stack Developer. React")).toBe(true);
+    for (const gone of ["שלום, אורח", "חיפוש משרות", "שלחו קורות חיים", "Senior Backend", "עוגיות", "155294"]) expect(guarded[0]).not.toContain(gone);
+  });
+
+  test("knows a job board's page for a job taken down for a closed job's, never reading the other jobs under it as its posting", async () => {
+    const others = `<div id="job-box-container8870019" class="open-board"><div class="job-content-top-title"><h2>Senior Backend Developer</h2></div><div class="job-content-top-desc">${POSTING}</div></div>`;
+    const down = `<html><body><div id="JobResult"><div id="job-box-container8888201" class="open-board"><div class="T24">משרה זו סומנה ע"י המעסיק כלא אקטואלית יותר</div>`
+      + `<div class="job-content-top-title-not-actual"><h1>Junior System Integration Engineer</h1></div></div></div>${others}</body></html>`;
+    const { run, guarded } = sites({ "www.alljobs.co.il": down });
+    expect(await fetchPosting({ key: "k", url: "https://www.alljobs.co.il/Search/UploadSingle.aspx?JobID=8888201", title: "Junior System Integration Engineer" }, run, never, scratch)).toEqual({ status: "expired", fetch_error: "" });
+    expect(guarded).toEqual([]);
+    // Nisha's closed job, sent to its home page.
+    const home = `<html><body><h1 class="section-title">חיפוש עבודה</h1><div class="closed-job popup-container" role="dialog"><p class="job-title">המשרה הזו כבר נסגרה. אבל היי יש לנו עוד</p></div></body></html>`;
+    expect(await fetchPosting({ key: "k", url: "https://www.nisha.co.il/job/9976/", title: "QA" }, sites({ "www.nisha.co.il": home }).run, never, scratch)).toEqual({ status: "expired", fetch_error: "" });
+  });
+
+  test("knows a recruiting system's page with no open positions for a closed job's, however few its words", async () => {
+    const template = "<div><p>Thanks for your interest in {{company.name}}.</p><p>We're sorry, but there are currently no open positions.</p><p>Contact us on our website.</p></div>";
+    const job = { key: "k", url: "https://www.comeet.com/jobs/acme/73.009/junior-ate-software-engineer/C6.472", title: "Junior ATE Software Engineer" };
+    expect(await fetchPosting(job, sites({ "www.comeet.com": `<html><body>${template}<p>We don't have any open positions at this time. Please visit again soon, as new roles open every few weeks.</p></body></html>` }).run, never, scratch)).toEqual({ status: "expired", fetch_error: "" });
+    expect(await fetchPosting(job, sites({ "www.comeet.com": `<html><body>${template}</body></html>` }).run, never, scratch)).toEqual({ status: "expired", fetch_error: "" });
+    // A page of a few words that says nothing of the kind is still one that had almost no text.
+    expect(await fetchPosting(job, sites({ "www.comeet.com": "<html><body><p>Loading...</p></body></html>" }).run, never, scratch)).toMatchObject({ status: "unreachable" });
+  });
+
+  test("reads a Telegram post's job from that job's own page it links to, keeping the post's day, and never another job's page", async () => {
+    const digest = `<div class="tgme_widget_message_text js-message_text" dir="auto">📬 <b>Junior roles</b> — 2 new roles<br/>🔹 <a href="https://amazon.jobs/en/jobs/10597527/system-student?utm_source=tg">System Integration Student</a><br/>`
+      + `🔹 <a href="https://jobs.lever.co/acme/73443969-f834-4d5f-bc2f-f85ac6af4dbe?utm_source=tg&amp;amp;utm_medium=x">Firmware Engineering Intern</a></div><div class="tgme_widget_message_footer"><time datetime="2026-11-16T06:00:00+00:00"></time></div>`;
+    const jobPage = (title: string) => `<html><head><title>${title}</title><script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", title, description: `<p>${POSTING}</p>` })}</script></head><body></body></html>`;
+    const served: Record<string, string> = { "t.me": digest, "jobs.lever.co": jobPage("Firmware Engineering Intern"), "amazon.jobs": jobPage("System Integration Student") };
+    const job = { key: "k", url: "https://t.me/hitechjobsjunior/2999?job=2", title: "Firmware Engineering Intern", company: "Acme", portal: "telegram" };
+    const one = sites(served);
+    const got = await fetchPosting(job, one.run, never, scratch);
+    expect(got).toMatchObject({ source: "data", named: true, facts: { posted: "2026-11-16" } });
+    expect((got as { text: string }).text.startsWith("Junior Full Stack Developer. React")).toBe(true);
+    expect(one.fetched).toEqual(["https://t.me/hitechjobsjunior/2999?embed=1&mode=tme", "https://jobs.lever.co/acme/73443969-f834-4d5f-bc2f-f85ac6af4dbe"]);
+    // The page the link opens is another job's now: the post's own words stay.
+    const other = sites({ ...served, "jobs.lever.co": jobPage("Senior Chip Designer") });
+    const kept = await fetchPosting(job, other.run, never, scratch);
+    expect((kept as { text: string }).text).toContain("Junior roles");
+    expect(other.fetched).toHaveLength(2);
+    // A teaser for one job, its title "<role> at <company>" as the channel writes it, which the job's page names by its role.
+    const teaser = `<div class="tgme_widget_message_text js-message_text"><b>IC Layout Engineer</b> at Acme<br/>Location: Petah Tikva<br/>Press <a href="https://jobs.lever.co/acme/73443969-f834-4d5f-bc2f-f85ac6af4dbe">here</a> to apply</div>`;
+    const single = sites({ "t.me": teaser, "jobs.lever.co": jobPage("IC Layout Engineer") });
+    expect(await fetchPosting({ ...job, url: "https://t.me/HiTech_Jobs_In_Israel/139114", title: "IC Layout Engineer at Acme" }, single.run, never, scratch)).toMatchObject({ source: "data", named: true });
+    expect(single.fetched).toHaveLength(2);
+    // The job's page says it is closed: so is the post's job.
+    const closed = sites({ "t.me": teaser, "jobs.lever.co": "<html><body><p>Sorry, this position has been filled.</p></body></html>" });
+    expect(await fetchPosting({ ...job, url: "https://t.me/HiTech_Jobs_In_Israel/139114", title: "IC Layout Engineer at Acme" }, closed.run, never, scratch)).toEqual({ status: "expired", fetch_error: "" });
+  });
+
   test("ranks each new job, writes the scores through the tool, and reports from what it printed", async () => {
     const jobs = [
       { key: "a", title: "Junior Dev", company: "Acme", url: "https://il.linkedin.com/jobs/view/1", portal: "linkedin-search" },

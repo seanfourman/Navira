@@ -283,7 +283,7 @@ textarea { resize: vertical; width: 100%; }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field-label { font-size: 14.5px; font-weight: 600; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.area-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 0; background: none; color: var(--ink-3); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.area-x { display: grid; place-items: center; width: var(--s-ctl-sm); height: var(--s-ctl-sm); border: 0; border-radius: 0; background: none; color: var(--ink-3); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
 .area-x:hover { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); color: var(--bad); }
 .area-x .icon { width: 16px; height: 16px; }
 /* A row to add something (a market, an area): its fields, and a round green + at the end; and a light link for a
@@ -291,7 +291,7 @@ textarea { resize: vertical; width: 100%; }
 .add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .add-row input[type="text"] { flex: 1 1 180px; min-width: 0; }
 .add-go {
-  flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 0; background: var(--primary); color: var(--primary-ink);
+  flex: none; display: grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); border: 0; border-radius: 0; background: var(--primary); color: var(--primary-ink);
   cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 .add-go:hover { background: var(--primary-edge); }
@@ -436,7 +436,7 @@ textarea { resize: vertical; width: 100%; }
   content: ""; position: absolute; top: calc(100% - 4px); left: 50%; width: 8px; height: 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   background: var(--surface); translate: -50% 0; rotate: 45deg;
 }
-:is(.result-act, .voice-go, .voice-lang, .chat-temp):is(:hover, :focus-visible) .act-label {
+:is(.result-act, .voice-go, .voice-lang):is(:hover, :focus-visible) .act-label {
   opacity: 1; translate: -50% 0; scale: 1; transition-delay: 0.25s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
@@ -537,11 +537,6 @@ select.status { font-weight: 600; }
 }
 .threads-shade { display: none; }
 
-/* The top buttons' names float under them, grown in from the page's edge side, so a name never stands past the
-   conversation and pushes it aside. */
-:is(.chat-temp) .act-label { top: calc(100% + 10px); bottom: auto; left: auto; inset-inline-end: -4px; translate: 0 4px; transform-origin: 50% 0; }
-:is(.chat-temp):is(:hover, :focus-visible) .act-label { translate: 0 0; }
-:is(.chat-temp) .act-label::after { top: -5px; left: auto; inset-inline-end: 16px; translate: 0 0; rotate: 225deg; }
 /* The search, in the head's place while it is open: a square field as tall as the head, its icon, the words, and the way
    back at its end. What it finds is marked in each title. */
 .threads-search {
@@ -630,8 +625,8 @@ select.status { font-weight: 600; }
 .chat-lists:hover { background: var(--hover-soft); color: var(--ink); }
 .chat-lists .icon { width: 20px; height: 20px; }
 .chat-title { font-family: inherit; font-size: 16px; font-weight: 600; }
-/* A temporary conversation (Sean 2026-11-12): its switch at the top of a new one, square like the list button at the
-   row's far end, filled in ink while on, its name under it; the page then says what it is and what it keeps; once
+/* A temporary conversation (Sean 2026-11-12): its switch at the top of a new one (its icon and words in the serious
+   look, serious-chat.css), filled in ink while on; the page then says what it is and what it keeps; once
    begun, its title is its dashed bubble and what it is. */
 .chat-temp {
   position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 0;
@@ -653,10 +648,10 @@ select.status { font-weight: 600; }
 .chat-temp-wave.out rect { animation: temp-wave-grow 1s cubic-bezier(0.22, 0.8, 0.3, 1) both, temp-wave-fade 1s linear both; }
 .chat-temp-wave.in rect { animation: temp-wave-shrink 0.75s cubic-bezier(0.77, 0, 0.175, 1) both, temp-wave-infade 0.75s linear both; }
 .chat-temp-wave rect + rect, .chat-temp-wave.out rect + rect, .chat-temp-wave.in rect + rect { animation-delay: 0.12s; }
-/* Each grows from the button's middle (--cx, --cy) to --far at each side, the rect's own box animated. */
-@keyframes temp-wave-grow { from { x: calc(var(--cx) - 19px); y: calc(var(--cy) - 19px); width: 38px; height: 38px; } to { x: calc(var(--cx) - var(--far)); y: calc(var(--cy) - var(--far)); width: calc(var(--far) * 2); height: calc(var(--far) * 2); } }
+/* Each grows from the button's own box (its middle --cx, --cy, half its size --hw, --hh) to --far at each side, the rect's own box animated. */
+@keyframes temp-wave-grow { from { x: calc(var(--cx) - var(--hw)); y: calc(var(--cy) - var(--hh)); width: calc(var(--hw) * 2); height: calc(var(--hh) * 2); } to { x: calc(var(--cx) - var(--far)); y: calc(var(--cy) - var(--far)); width: calc(var(--far) * 2); height: calc(var(--far) * 2); } }
 @keyframes temp-wave-fade { from { opacity: 0.6; } to { opacity: 0; } }
-@keyframes temp-wave-shrink { from { x: calc(var(--cx) - var(--far)); y: calc(var(--cy) - var(--far)); width: calc(var(--far) * 2); height: calc(var(--far) * 2); } to { x: calc(var(--cx) - 19px); y: calc(var(--cy) - 19px); width: 38px; height: 38px; } }
+@keyframes temp-wave-shrink { from { x: calc(var(--cx) - var(--far)); y: calc(var(--cy) - var(--far)); width: calc(var(--far) * 2); height: calc(var(--far) * 2); } to { x: calc(var(--cx) - var(--hw)); y: calc(var(--cy) - var(--hh)); width: calc(var(--hw) * 2); height: calc(var(--hh) * 2); } }
 @keyframes temp-wave-infade { from { opacity: 0; } 35% { opacity: 0.4; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .chat-temp-wave { display: none; }

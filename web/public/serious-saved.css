@@ -36,7 +36,7 @@
 .sv-find input::placeholder { color: var(--ink-3); opacity: 1; }
 .sv-find input::-webkit-search-cancel-button { display: none; }
 /* The words' little cross: it grows in once there are words, and shrinks away once they are gone. */
-.sv-x { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
+.sv-x { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
   transition: opacity 0.18s ease, scale 0.2s ease, visibility 0s linear 0.2s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .sv-x.on { opacity: 1; scale: 1; visibility: visible; transition: opacity 0.2s ease, scale 0.3s var(--sv-ease), visibility 0s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .sv-x:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -104,7 +104,7 @@
 .sv-clear.on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity 0.25s ease, translate 0.3s var(--sv-ease), visibility 0s; }
 .sv-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; color: var(--ink-2); font: 400 12px/1 var(--s-mono); animation: sv-fade 0.3s ease both; }
 .sv-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.sv-legend span::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 0; }
+.sv-legend span::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border: 1px solid currentColor; border-radius: 0; }
 .sv-legend .ai { color: var(--primary); }
 .sv-legend .ai::before { background: currentColor; }
 .sv-legend .title::before { border-style: dotted; }
@@ -137,7 +137,7 @@
 .sv-score { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .sv-score b { font: 300 28px/1 var(--s-head); transition: color 0.2s ease; }
 .sv-score i { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font: 400 10.5px/1 var(--s-mono); font-style: normal; letter-spacing: 0.04em; white-space: nowrap; transition: color 0.2s ease; }
-.sv-score i::before { content: ""; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 0; }
+.sv-score i::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border: 1px solid currentColor; border-radius: 0; }
 .sv-score.ai i { color: var(--primary); }
 .sv-score.ai i::before { background: currentColor; }
 .sv-score.title i::before { border-style: dotted; }
@@ -147,7 +147,7 @@
 /* A score just come in while the page is open pops up. */
 .sv-score.fresh b { animation: sv-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.35) both; }
 @keyframes sv-pop { from { opacity: 0; scale: 0.4; } 60% { opacity: 1; } }
-.sv-init { justify-self: center; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--ink-2); border-radius: 0; font: 400 19px/1 var(--s-head); transition: border-color 0.2s ease; }
+.sv-init { justify-self: center; display: grid; place-items: center; width: var(--s-ini); height: var(--s-ini); border: 1px solid var(--ink-2); border-radius: 0; font: 400 20px/1 var(--s-head); transition: border-color 0.2s ease; }
 .sv-name { min-width: 0; }
 .sv-job { display: block; color: inherit; font: 400 18.5px/1.25 var(--s-head); text-decoration: none; }
 /* Under the pointer a line draws itself under the title. */
@@ -156,7 +156,7 @@
 .sv-job:focus-visible { outline: none; }
 .sv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 8px; }
 .sv-flag { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font: 400 13px/1 var(--s-sans); white-space: nowrap; transition: color 0.2s ease; }
-.sv-flag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 0; background: var(--line); transition: background-color 0.2s ease; }
+.sv-flag::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--line); transition: background-color 0.2s ease; }
 .sv-flag.plain { color: var(--ink-3); }
 .sv-flag.plain::before { display: none; }
 .sv-flag.pick { color: var(--primary); }
@@ -200,8 +200,8 @@
 @media (min-width: 768px) {
   .sv-thead > :nth-child(n + 3):nth-child(-n + 6), .sv-tr > :is(.sv-co, .sv-place, .sv-when, .sv-src) { text-align: center; }
 }
-.sv-tr .result-actions { display: grid; grid-template-columns: repeat(4, 36px); gap: 8px; justify-content: end; align-self: center; width: auto; padding: 0; }
-.sv-tr .result-act { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink);
+.sv-tr .result-actions { display: grid; grid-template-columns: repeat(4, var(--s-ctl-sm)); gap: 8px; justify-content: end; align-self: center; width: auto; padding: 0; }
+.sv-tr .result-act { position: relative; display: grid; place-items: center; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink);
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .sv-tr .result-act.apply { grid-column: 4; }
 .sv-tr .result-act .icon { width: 17px; height: 17px; stroke-width: 1.6; transition: translate 0.25s ease, rotate 0.3s ease; }

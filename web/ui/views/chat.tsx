@@ -4,13 +4,15 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { COMMANDS, commandWords, friendlyTitle, PopMenu, useApp } from "../app";
 import { answerParts, type Card, type Change, docKind, type DocKind, docOwner, docPath, docSlug, hasSteering, placeDocs, readChange, revealSteering, type TurnItem, turnItems, writingKind } from "../answer-parts";
-import { ActLabel, api, goTo, HEBREW, Icon, langDir, Markdown, ThinBar, useGoSlot, Words } from "../kit";
+import { api, goTo, HEBREW, Icon, langDir, Markdown, ThinBar, useGoSlot, Words } from "../kit";
 import { grounded, takeOff, useLanding } from "../launch";
 import { Select } from "../select";
-import { useVoiceTyping, VoiceGlow, VoiceTypingButton } from "../voice";
+import { useVoiceTyping, VoiceLights, VoiceTypingButton } from "../voice";
 import { type Chip, CHOICE_TONES, ChoiceDrawing, Settle, TitleChips, Turning, useClosing, useSideList } from "./chat-serious";
 import { shortTitle } from "../job-title";
 import { AskButton } from "../ask";
+import { findCouncils } from "../council";
+import { CouncilTrack } from "./council";
 
 type Ev = Record<string, any> & { t: string };
 type Access = "ask" | "auto" | "full";
@@ -56,6 +58,16 @@ function groupOf(createdAt: number): (typeof GROUPS)[number] {
   if (createdAt >= midnight) return "today";
   if (createdAt >= midnight - DAY_MS) return "yesterday";
   return createdAt >= midnight - 7 * DAY_MS ? "week" : "earlier";
+}
+
+// When a conversation began, as its top bar says it (Sean 2026-11-29: "תראה את התאריך איפשהו בתוך השיחה למעלה"):
+// today or yesterday with the hour, otherwise the day and the month, the year too when it isn't this one, with the hour.
+function startedAt(at: number, lang: string, t: (key: string) => string): string {
+  const d = new Date(at), locale = lang === "he" ? "he-IL" : "en-GB", g = groupOf(at);
+  const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const day = g === "today" || g === "yesterday" ? t(`chat.groups.${g}`)
+    : d.toLocaleDateString(locale, { day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+  return `${day}, ${time}`;
 }
 
 type Thread = ReturnType<typeof useApp>["s"]["sessions"][number];
@@ -190,7 +202,7 @@ function ThreadRow({ thread, current, projects, onPick, mark = "" }: { thread: T
     </div>
   );
   return (
-    <div className={`thread thread-row ${thread.id === current ? "current" : ""} ${leaving ? "leaving" : ""}`}>
+    <div data-id={thread.id} className={`thread thread-row ${thread.id === current ? "current" : ""} ${leaving ? "leaving" : ""}`}>
       <a className="thread-link" href={`/chat/${thread.id}`} aria-current={thread.id === current ? "page" : undefined} onClick={onPick}>
         <span ref={titleEl} className="thread-title" dir="auto"><Marked text={title} q={mark} /></span>
       </a>
@@ -307,6 +319,29 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
   const archived = kept.filter((c) => c.archived);
   const results = q ? kept.filter((c) => friendlyTitle(c.title, t).toLowerCase().includes(q.toLowerCase()) || found.includes(c.id)) : [];
   const row = (c: Thread) => <ThreadRow key={c.id} thread={c} current={id} projects={projects} onPick={onPick} />;
+  // A conversation written in again goes to the top (agent.ts Session.activeAt), and the rows that move glide from
+  // where they stood to their new place rather than jump (Sean 2026-11-29). Where each row stands is taken after every
+  // render, and the glide runs only when the order itself changed. One that comes from far fades in a little below its
+  // new place, as rows have no ground of their own to pass over the others with.
+  const order = kept.map((c) => c.id).join(" ");
+  const stood = useRef<{ order: string; at: Map<string, number> }>({ order: "", at: new Map() });
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const rows = [...box.querySelectorAll<HTMLElement>(".thread-row[data-id]")];
+    const top = box.getBoundingClientRect().top - box.scrollTop;
+    const at = new Map(rows.map((r) => [r.dataset.id!, r.getBoundingClientRect().top - top] as const));
+    const before = stood.current;
+    stood.current = { order, at };
+    if (!before.order || before.order === order || q || shelf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const r of rows) {
+      const was = before.at.get(r.dataset.id!), now = at.get(r.dataset.id!);
+      if (was === undefined || now === undefined || Math.abs(was - now) < 1) continue;
+      const far = Math.abs(was - now) > 120;
+      r.animate(far ? [{ translate: `0 ${Math.sign(was - now) * 18}px`, opacity: 0 }, { translate: "0 0", opacity: 1 }] : [{ translate: `0 ${was - now}px` }, { translate: "0 0" }],
+        { duration: far ? 460 : 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+    }
+  });
   const makeProject = () => {
     const name = newName.trim();
     setMaking(false);
@@ -316,37 +351,41 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
   const side = document.documentElement.dir === "rtl" ? "panel-left" : "panel-right";
   // The list's buttons say what they are by their icons alone, with no names floating by (Sean 2026-11-17: "לא חושב
   // שצריך שם TOOLTIP בכלל"); screen readers still hear their names.
-  // The search opens out of its round button: the pill is clipped to the button's circle and the clip widens to the
-  // whole head, and closing it narrows back into the button before the button returns (Sean 2026-11-18: "תוסיף
-  // אנימציה על הלחיצה שלו"). from is the button's place in the head as that clip; empty, the pill just shows and goes.
+  // The search opens out of its square (Sean 2026-11-29: "שהריבוע ההוא יהפוך לתיבה של החיפוש... ויעשה SHRINK חזרה"):
+  // the box lies over the head's row, and starts as the square itself, its frame whole, then grows to the row's two
+  // ends, over the name and the other button, the magnifier at its start riding its growing edge; the words to type and
+  // the close come in once it stands. Closing, they go first and the box draws back into the square before it is taken
+  // away. from is the square's place in the box's frame, as the box's two inline insets.
   const head = useRef<HTMLDivElement>(null);
   const finder = useRef<HTMLButtonElement>(null);
   const finding = useRef<HTMLLabelElement>(null);
-  const from = useRef("");
+  const from = useRef<{ insetInlineStart: string; insetInlineEnd: string } | null>(null);
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const PILL = "inset(0px 0px 0px 0px round 23px)";
-  const openSearch = () => {
-    const h = head.current?.getBoundingClientRect();
-    const b = finder.current?.getBoundingClientRect();
-    from.current = h && b ? `inset(${b.top - h.top}px ${h.right - b.right}px ${h.bottom - b.bottom}px ${b.left - h.left}px round ${b.height / 2}px)` : "";
-    setSearching(true);
-    setQuery("");
+  const OPEN_EASE = "cubic-bezier(0.6, 0, 0.2, 1)";
+  const openSearch = () => { setSearching(true); setQuery(""); };
+  const measure = () => {
+    const el = finding.current, btn = finder.current;
+    if (!el || !btn) return false;
+    const f = el.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const left = `${b.left - f.left}px`, right = `${f.right - b.right}px`;
+    from.current = rtl ? { insetInlineStart: right, insetInlineEnd: left } : { insetInlineStart: left, insetInlineEnd: right };
+    return true;
   };
-  // What is in the pill fades in as it widens and out as it narrows: in the button's small circle the hint's last
-  // word showed through, filmed.
+  const kids = (el: HTMLElement) => el.querySelectorAll(":scope > input, :scope > button");
   useLayoutEffect(() => {
     const el = finding.current;
-    if (!searching || !el || !from.current || still()) return;
-    el.animate([{ clipPath: from.current }, { clipPath: PILL }], { duration: 260, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
-    for (const kid of el.children) kid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 60, easing: "ease-out", fill: "backwards" });
+    if (!searching || !el || still() || !measure() || !from.current) return;
+    el.animate([from.current, { insetInlineStart: "0px", insetInlineEnd: "0px" }], { duration: 440, easing: OPEN_EASE });
+    for (const kid of kids(el)) kid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 280, easing: "ease-out", fill: "backwards" });
   }, [searching]);
   const closeSearch = () => {
     setQuery("");
     const el = finding.current;
-    if (!el || !from.current || still()) { setSearching(false); return; }
+    if (!el || still() || !measure() || !from.current) { setSearching(false); return; }
     const done = () => setSearching(false);
-    for (const kid of el.children) kid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "ease-out", fill: "forwards" });
-    el.animate([{ clipPath: PILL }, { clipPath: from.current }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" }).finished.then(done, done);
+    for (const kid of kids(el)) kid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-out", fill: "forwards" });
+    el.animate([{ insetInlineStart: "0px", insetInlineEnd: "0px" }, from.current], { duration: 340, delay: 60, easing: OPEN_EASE, fill: "forwards" }).finished.then(done, done);
   };
   // The daily run's tile: when it last ran, or the flower while one is at work.
   const lastRun = runs.length ? runs.reduce((a, b) => (b.createdAt > a.createdAt ? b : a)) : undefined;
@@ -368,17 +407,16 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
   return (
     <nav className={`threads${atEdge ? " sch-side" : ""}`} aria-label={t("chat.list")} {...(atEdge ? { "data-no-build": "" } : {})}>
       {/* The head, as ChatGPT's (Sean 2026-11-28: "שהשיחה חדשה יהיה מתחת ולמעלה יהיה החיפוש והלסגור את זה כזה לצד"): the
-          name, and at the row's far end the search, which opens out of its round button across the row (openSearch,
+          name, and at the row's far end the search, which opens out of its square across the row (openSearch,
           closeSearch), and the button that closes the list to the side (onHide). Under them a new conversation, one
           long cell across the list in thin rules over the tiles, as they are (Sean 2026-11-28: "כמו הריצה היומית קבצים וכל
           הכלים אבל כאילו מלבן לאורך"). */}
       <div className="sch-head">
         <div ref={head} className="sch-head-row">
-          {searching ? searchField : <>
-            <h2 className="sch-head-title">{t("chat.list")}</h2>
-            <button ref={finder} type="button" className="sch-round" aria-label={t("chat.search")} onClick={openSearch}><Icon name="find" /></button>
-            <button type="button" className="sch-round" aria-label={t("chat.hideList")} onClick={onHide}><Icon name={side} /></button>
-          </>}
+          <h2 className="sch-head-title">{t("chat.list")}</h2>
+          <button ref={finder} type="button" className="sch-round" aria-label={t("chat.search")} onClick={openSearch} tabIndex={searching ? -1 : undefined}><Icon name="find" /></button>
+          <button type="button" className="sch-round" aria-label={t("chat.hideList")} onClick={onHide} tabIndex={searching ? -1 : undefined}><Icon name={side} /></button>
+          {searching && searchField}
         </div>
       </div>
       <a className="sch-new" href="/chat/new" onClick={onPick}><Icon name="compose" /><span>{t("chat.new")}</span></a>
@@ -435,7 +473,7 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
               ))}
             </section>
             {GROUPS.map((g) => {
-              const items = loose.filter((c) => groupOf(c.createdAt) === g);
+              const items = loose.filter((c) => groupOf(c.activeAt ?? c.createdAt) === g);
               return items.length > 0 && <section key={g} className="thread-group"><h2>{t(`chat.groups.${g}`)}</h2>{items.map(row)}</section>;
             })}
           </>}
@@ -479,6 +517,10 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
   const [over, setOver] = useState(false);
   const [note, setNote] = useState("");
   const [tall, setTall] = useState(false);
+  // A hidden twin of the words field, as wide and in the same letters, that the height the words want is measured on:
+  // measured on the field itself, it had to shrink for a moment, and the conversation over it lost its place.
+  const twin = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => () => { twin.current?.remove(); }, []);
   // One line keeps the pill; a second one, or a file, opens the box, and once open it grows with the words.
   useLayoutEffect(() => {
     const el = box.current;
@@ -488,8 +530,30 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
       if (files.length || text.includes("\n") || el.scrollHeight > el.clientHeight + 2) setTall(true);
       return;
     }
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, BOX_MAX)}px`;
+    // Grown or shrunk smoothly rather than at a jump (Sean 2026-11-29: "אנימציה של גדילה וקטינה... כשכותבים הרבה"):
+    // set from where it stands to the height the twin finds, which its transition runs to (serious-chat.css). It
+    // scrolls only once it is as tall as it gets, so no bar shows while it grows.
+    let ghost = twin.current;
+    if (!ghost) {
+      ghost = document.createElement("textarea");
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.tabIndex = -1;
+      Object.assign(ghost.style, { position: "fixed", top: "0", left: "-10000px", visibility: "hidden", pointerEvents: "none", height: "0", minHeight: "0", maxHeight: "none", overflow: "hidden", resize: "none", border: "0" });
+      document.body.append(ghost);
+      twin.current = ghost;
+    }
+    const look = getComputedStyle(el);
+    Object.assign(ghost.style, {
+      width: `${el.offsetWidth}px`, boxSizing: look.boxSizing, padding: look.padding, font: look.font, letterSpacing: look.letterSpacing,
+      lineHeight: look.lineHeight, whiteSpace: look.whiteSpace, wordBreak: look.wordBreak, overflowWrap: look.overflowWrap, scrollbarGutter: look.scrollbarGutter,
+    });
+    ghost.dir = getComputedStyle(el).direction;
+    ghost.value = el.value;
+    const natural = ghost.scrollHeight;
+    const want = Math.min(natural, BOX_MAX);
+    el.style.overflowY = natural > BOX_MAX ? "auto" : "hidden";
+    if (!el.style.height) { el.style.height = `${el.offsetHeight}px`; void el.offsetHeight; }
+    el.style.height = `${want}px`;
   }, [text, files.length, tall]);
 
   const add = (list: FileList | File[] | null) => {
@@ -534,11 +598,11 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
   const errors = [note, ...files.flatMap((f) => (f.error ? [f.error] : []))].filter(Boolean);
   const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
   const stopping = working && !ready && !going && Boolean(onStop);
-  const slotOpen = useGoSlot(ready || stopping, row, ".select.circle, .voice-go, .voice-lang");
+  // Only the voice's buttons stand by the go's place; the access, after the +, keeps still (it slid with them once).
+  const slotOpen = useGoSlot(ready || stopping, row, ".voice-go, .voice-lang");
 
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <VoiceGlow v={voice} box={frame} />
       <div
         ref={frame}
         className={`composer-box ${tall ? "tall" : ""} ${ready || stopping ? "typing" : ""} ${slotOpen ? "slot-open" : ""} ${over ? "over" : ""} ${temporary ? "temp" : ""}`}
@@ -546,6 +610,8 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e) => { if (!hasFiles(e)) return; e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
       >
+        {/* While it listens, a strip of lights rises out of the box's top edge (voice.tsx VoiceLights). */}
+        <VoiceLights v={voice} />
         {files.length > 0 && (
           <div className="composer-files">
             {files.map((f) => (
@@ -576,7 +642,12 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
           <span className="seek-go-slot">
             {stopping
               ? <button type="button" className="seek-go stop" aria-label={t("chat.stop")} onClick={onStop}><Icon name="stop" /></button>
-              : <button type="submit" className="seek-go" aria-label={t("chat.send")} aria-hidden={!ready} tabIndex={ready ? undefined : -1} disabled={!ready}><Icon name="send" /></button>}
+              : <button type="submit" className="seek-go" aria-label={t("chat.send")} aria-hidden={!ready} tabIndex={ready ? undefined : -1} disabled={!ready}>
+                {/* Its frame draws itself round it, then its green fills it, then the arrow comes (serious-chat.css). */}
+                <svg className="go-frame" viewBox="0 0 40 40" aria-hidden="true"><rect x="0.75" y="0.75" width="38.5" height="38.5" pathLength="1" /></svg>
+                <span className="go-fill" aria-hidden="true" />
+                <Icon name="send" />
+              </button>}
           </span>
         </div>
       </div>
@@ -617,15 +688,15 @@ const LEVELS = ["low", "medium", "high", "xhigh"];
 
 // The levels as a thin ruler (Sean 2026-11-18: "למה הרמת חשיבה זה לא איזה SLIDER מגניב"; then 2026-11-28, the effort
 // board, option o1 "סרגל עם ארבע תחנות"): four stations with their names under them, the line filling green from its
-// start to the level, and an ink mark with a small head standing on it, turning green under the pointer. It stands on
-// the user's own level (mine) until another is picked: the title's end says so there, and elsewhere offers the way
-// back to it; picking that level again leaves it to the settings, as before; the user's own level has a dotted line
-// under its name. Pressed anywhere, the mark slides to the nearest station; dragged, the mark and the fill follow the
-// pointer and settle on the nearest station when let go. Over a station, the station grows taller and a dashed green
-// line shows where a press would take it. The arrow keys move it a level in the page's direction; Delete or Backspace
-// goes back to the user's own.
-// The ruler's stations stand a tenth in from each end, evenly between.
-const RULER_IN = 0.1;
+// start to the level, and an ink mark with a small head standing on it, turning green under the pointer. Before any
+// pick it stands on the user's own level (mine); a level picked is kept, with nothing saying which was the default
+// (Sean 2026-11-29: "תוריד את האינדיקטור של הברירת מחדל... תשמור את הבחירה האחרונה של המשתמש", NewConversation keeps
+// it). Pressed anywhere, the mark slides to the nearest station; dragged, the mark and the fill follow the pointer and
+// settle on the nearest station when let go. Over a station, the station grows taller and a dashed green line shows
+// where a press would take it. The arrow keys move it a level in the page's direction.
+// The ruler's first and last stations stand at its two ends, the others evenly between (Sean 2026-11-29: at the
+// highest level the mark stopped short of the end, with empty ruler after it).
+const RULER_IN = 0;
 function EffortSlider({ value, mine, onChange }: { value: string; mine?: string; onChange: (e: string) => void }) {
   const { t } = useApp();
   const track = useRef<HTMLDivElement>(null);
@@ -646,8 +717,17 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
   const step = (1 - 2 * RULER_IN) / last;
   const stop = (f: number) => Math.min(last, Math.max(0, Math.round((f - RULER_IN) / step)));
   const end = (i: number) => RULER_IN + i * step;
-  const pick = (i: number) => { const next = i === home ? "" : LEVELS[i]; if (next !== value) onChange(next); };
+  const pick = (i: number) => { if (LEVELS[i] !== value) onChange(LEVELS[i]); };
   const shown = drag !== null ? stop(drag) : at;
+  // Each time the mark comes to rest on a level its station jumps (Sean 2026-11-29, the motion board, "קפיץ"; its name
+  // stays still, "תוריד את זה שהטקסט זז"): counted, so the station is drawn anew and its animation runs again.
+  const [landed, setLanded] = useState(0);
+  const firstAt = useRef(at);
+  useEffect(() => {
+    if (firstAt.current === at) return;
+    firstAt.current = at;
+    if (drag === null) setLanded((n) => n + 1);
+  }, [at]);
   // Dragged, the mark keeps between its first station and its last.
   const f = drag !== null ? Math.min(end(last), Math.max(end(0), drag)) : end(at);
   const name = t(`chat.effortsShort.${LEVELS[shown]}`);
@@ -655,7 +735,7 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
     const up = ["ArrowUp", rtl ? "ArrowLeft" : "ArrowRight"];
     const down = ["ArrowDown", rtl ? "ArrowRight" : "ArrowLeft"];
     const i = up.includes(e.key) ? Math.min(last, at + 1) : down.includes(e.key) ? Math.max(0, at - 1)
-      : e.key === "Home" ? 0 : e.key === "End" ? last : e.key === "Delete" || e.key === "Backspace" ? home : null;
+      : e.key === "Home" ? 0 : e.key === "End" ? last : null;
     if (i === null) return;
     e.preventDefault();
     pick(i);
@@ -682,12 +762,6 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
     <div className="effort">
       <div className="effort-head">
         <p className="model-panel-title">{t("chat.effort")}</p>
-        {shown === home
-          ? <span className="effort-note">{t(mine ? "chat.effortMine" : "chat.effortClaude")}</span>
-          : <button type="button" className="effort-back" onClick={() => pick(home)}>
-            <svg className="effort-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-4.5-4.5L9 5" /><path d="M4.5 9.5h9a6 6 0 0 1 0 12h-2" /></svg>
-            {t("chat.effortBack")}
-          </button>}
       </div>
       <div {...slider} className={`effort-ruler${drag !== null ? " dragging" : ""}`}>
         <i className="er-base" />
@@ -696,9 +770,9 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
         {minors.map((x) => <i key={x} className="er-minor" style={{ insetInlineStart: pct(x) }} />)}
         {LEVELS.map((l, i) => (
           <React.Fragment key={l}>
-            <i className={`er-major${hovered === i ? " near" : ""}`} style={{ insetInlineStart: pct(end(i)) }} />
+            <i key={i === at && landed ? `m${landed}` : "m"} className={`er-major${hovered === i ? " near" : ""}${i === at && landed ? " land" : ""}`} style={{ insetInlineStart: pct(end(i)) }} />
             <span
-              className={`er-lab${i === last ? " end" : ""}${i === shown ? " on" : hovered === i ? " near" : ""}${i === home ? " home" : ""}`}
+              className={`er-lab${i === last ? " end" : i === 0 ? " start" : ""}${i === shown ? " on" : hovered === i ? " near" : ""}`}
               style={{ insetInlineStart: pct(end(i)) }} aria-hidden="true"
             >{t(`chat.effortsShort.${l}`)}</span>
           </React.Fragment>
@@ -728,12 +802,45 @@ function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort
     addEventListener("keydown", shut);
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", shut); };
   }, [open]);
+  // The button names the model always, the default by the model it is (Sean 2026-11-29, the round-two board, "שם
+  // ומד": not "אוטומטי"), and shows the level as a small meter of four rising bars beside it instead of its word, the
+  // level the user's own settings give where none is picked. A new name rolls in as the old rolls out, and the button
+  // grows or shrinks to it rather than jumping.
   const key = MODELS.find(([m]) => m === model)?.[1] ?? "default";
-  const words = `${t(`chat.modelShort.${key}`)}${effort ? ` · ${t(`chat.effortsShort.${effort}`)}` : ""}`;
+  const own = key === "default" ? (["opus", "sonnet", "haiku"].find((k) => s.claudeModel?.toLowerCase().includes(k)) ?? "") : key;
+  const name = t(`chat.modelShort.${own || "default"}`);
+  const ownId = MODELS.find(([, k]) => k === own)?.[0] ?? model;
+  const level = Math.max(0, LEVELS.indexOf(effort || s.claudeEfforts?.[ownId] || "high"));
+  const words = `${name} · ${t(`chat.effortsShort.${LEVELS[level]}`)}`;
+  const btn = useRef<HTMLButtonElement>(null);
+  const width = useRef(0);
+  const lastName = useRef(name);
+  const [leaving, setLeaving] = useState("");
+  useLayoutEffect(() => {
+    const el = btn.current;
+    if (!el) return;
+    if (lastName.current !== name) { setLeaving(lastName.current); lastName.current = name; }
+    el.getAnimations().forEach((a) => a.cancel());
+    const now = el.offsetWidth;
+    if (width.current && width.current !== now && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.animate([{ width: `${width.current}px` }, { width: `${now}px` }], { duration: 380, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+    }
+    width.current = now;
+  }, [name]);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(""), 320);
+    return () => clearTimeout(timer);
+  }, [leaving]);
   return (
     <div className="model-menu" ref={box}>
-      <button type="button" className={`model-menu-btn${open ? " open" : ""}`} aria-expanded={open} aria-controls={panel} aria-label={`${t("chat.modelMenu")}: ${words}`} onClick={() => setOpen(!open)}>
-        <span dir="auto">{words}</span><Icon name="down" />
+      <button ref={btn} type="button" className={`model-menu-btn${open ? " open" : ""}`} aria-expanded={open} aria-controls={panel} aria-label={`${t("chat.modelMenu")}: ${words}`} onClick={() => setOpen(!open)}>
+        <span className="mm-name" dir="ltr">
+          {leaving && <span key={`out-${leaving}`} className="mm-out">{leaving}</span>}
+          <span key={`in-${name}`} className={leaving ? "mm-in" : undefined}>{name}</span>
+        </span>
+        <span className="mm-meter" aria-hidden="true">{LEVELS.map((l, i) => <i key={l} className={i <= level ? "on" : undefined} style={{ "--k": i } as React.CSSProperties} />)}</span>
+        <Icon name="down" />
       </button>
       {shown && (
         <div className={`model-panel${closing ? " closing" : ""}`} id={panel} role="dialog" aria-label={t("chat.modelMenu")}>
@@ -777,15 +884,31 @@ function Hello() {
   return <h1>{before}{after !== undefined && <><bdi>{name}</bdi>{after}</>}</h1>;
 }
 
-// Whether the new conversation is temporary: a round button at the top of the page, its dashed bubble, named on hover.
-// It hands itself over too, for the wave that leaves it (NewConversation).
+// Whether the new conversation is temporary: a button in the page's top corner away from the list, its dashed bubble
+// and its name in words, the same on or off (Sean 2026-11-29, the board's option ב). It hands itself over too, for the
+// wave that leaves it (NewConversation).
 function TemporaryToggle({ on, onChange }: { on: boolean; onChange: (v: boolean, from: HTMLElement) => void }) {
   const { t } = useApp();
   return (
-    <button type="button" className={`chat-temp${on ? " on" : ""}`} aria-pressed={on} aria-label={t("chat.temporary.toggle")} onClick={(e) => onChange(!on, e.currentTarget)}>
-      <Icon name="temporary" /><ActLabel>{t(on ? "chat.temporary.off" : "chat.temporary.toggle")}</ActLabel>
+    <button type="button" className={`chat-temp${on ? " on" : ""}`} aria-pressed={on} onClick={(e) => onChange(!on, e.currentTarget)}>
+      <Icon name="temporary" /><span>{t("chat.temporary.toggle")}</span>
     </button>
   );
+}
+
+// The model and the level picked last, kept for the next new conversation in this browser, one account to a key
+// (Sean 2026-11-29: "תשמור את הבחירה האחרונה של המשתמש וזהו"); before any pick, the user's own defaults.
+const PICK_KEY = "navira-model-pick";
+function lastPick(account: string): { model: string; effort: string } {
+  try {
+    const kept = JSON.parse(localStorage.getItem(`${PICK_KEY}:${account}`) ?? "{}");
+    return { model: MODELS.some(([m]) => m === kept.model) ? kept.model : "", effort: LEVELS.includes(kept.effort) ? kept.effort : "" };
+  } catch {
+    return { model: "", effort: "" };
+  }
+}
+function keepPick(account: string, pick: { model: string; effort: string }) {
+  try { localStorage.setItem(`${PICK_KEY}:${account}`, JSON.stringify(pick)); } catch { /* kept for this visit only */ }
 }
 
 // A new conversation. With ChatGPT first in the settings on a key alone it is a plain one: no access or model to pick,
@@ -793,8 +916,11 @@ function TemporaryToggle({ on, onChange }: { on: boolean; onChange: (v: boolean,
 function NewConversation({ onList }: { onList: () => void }) {
   const { s, t, start, draft } = useApp();
   const [text, setText] = useState(() => { const d = draft.current; draft.current = ""; return d; });
-  const [model, setModel] = useState("");
-  const [effort, setEffort] = useState("");
+  const account = s.account ?? "";
+  const [model, setModelState] = useState(() => lastPick(account).model);
+  const [effort, setEffortState] = useState(() => lastPick(account).effort);
+  const setModel = (m: string) => { setModelState(m); keepPick(account, { model: m, effort }); };
+  const setEffort = (e: string) => { setEffortState(e); keepPick(account, { model, effort: e }); };
   const [access, setAccess] = useState<Access>("ask");
   const [busy, setBusy] = useState(false);
   // A temporary conversation (Sean 2026-11-12: "צאט INCOGNITO... חד פעמי שנמחק"), picked at the top of the page.
@@ -805,13 +931,13 @@ function NewConversation({ onList }: { onList: () => void }) {
   // greeting drifts up and away like vapour while the temporary page's words come into focus, and the box to write in
   // closes a dashed line round itself (styles.css, .chat-temp-wave).
   const page = useRef<HTMLDivElement>(null);
-  const [wave, setWave] = useState<{ n: number; on: boolean; x: number; y: number; far: number } | null>(null);
+  const [wave, setWave] = useState<{ n: number; on: boolean; x: number; y: number; hw: number; hh: number; far: number } | null>(null);
   const flip = (on: boolean, from: HTMLElement) => {
     setTemporary(on);
     const box = page.current?.getBoundingClientRect(), at = from.getBoundingClientRect();
     if (!box) return;
     const x = at.left + at.width / 2 - box.left, y = at.top + at.height / 2 - box.top;
-    setWave((w) => ({ n: (w?.n ?? 0) + 1, on, x, y, far: Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) }));
+    setWave((w) => ({ n: (w?.n ?? 0) + 1, on, x, y, hw: at.width / 2, hh: at.height / 2, far: Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) }));
   };
   const input = useRef<HTMLTextAreaElement>(null);
   const first = useFirstAi();
@@ -836,9 +962,9 @@ function NewConversation({ onList }: { onList: () => void }) {
   return (
     <div ref={page} className={`chat-new${temporary ? " temporary" : ""}`}>
       {wave && (
-        <svg key={wave.n} className={`chat-temp-wave ${wave.on ? "out" : "in"}`} aria-hidden="true" style={{ "--far": `${wave.far}px`, "--cx": `${wave.x}px`, "--cy": `${wave.y}px` } as React.CSSProperties}
+        <svg key={wave.n} className={`chat-temp-wave ${wave.on ? "out" : "in"}`} aria-hidden="true" style={{ "--far": `${wave.far}px`, "--cx": `${wave.x}px`, "--cy": `${wave.y}px`, "--hw": `${wave.hw}px`, "--hh": `${wave.hh}px` } as React.CSSProperties}
           onAnimationEnd={(e) => { if (e.target === e.currentTarget.lastElementChild && e.animationName.endsWith("fade")) setWave(null); }}>
-          <rect x={wave.x - 19} y={wave.y - 19} width="38" height="38" /><rect x={wave.x - 19} y={wave.y - 19} width="38" height="38" />
+          <rect x={wave.x - wave.hw} y={wave.y - wave.hh} width={wave.hw * 2} height={wave.hh * 2} /><rect x={wave.x - wave.hw} y={wave.y - wave.hh} width={wave.hw * 2} height={wave.hh * 2} />
         </svg>
       )}
       <div className="chat-top"><ListButton onList={onList} /><TemporaryToggle on={temporary} onChange={flip} /></div>
@@ -859,7 +985,7 @@ function NewConversation({ onList }: { onList: () => void }) {
               (Sean 2026-11-17: "הייתי עושה משהו בשורות אולי יותר כמו ה CHATGPT עם אייקונים"). */}
           {STARTS.map(([command, more]) => (
             <button key={command} type="button" className="chat-start" disabled={busy} onClick={() => begin(command, more)}>
-              <Icon name={START_ICONS[command] ?? "ai"} />
+              <span className="chat-start-chip" aria-hidden="true"><Icon name={START_ICONS[command] ?? "ai"} /></span>
               <span className="chat-start-name">{t(`tools.commands.${command}`)[0]}</span>
               <span className="chat-start-note">{t(`tools.commands.${command}`)[1]}</span>
             </button>
@@ -1043,7 +1169,7 @@ function useToolLabel() {
 // writing mint, judging amber, keeping pink.
 const TOOL_ICONS: Record<string, string> = {
   FetchPosting: "site", WebFetch: "site", WebSearch: "find", SearchRole: "find", ReadPortal: "portals", ReadChannel: "portals", Read: "file", Glob: "files", Grep: "find",
-  Write: "edit", Edit: "edit", NotebookEdit: "edit", Bash: "tools", DraftCv: "edit", AddKeywords: "edit", ReviewCv: "rules", BuildCv: "apps", WolfPack: "ai", FixPackReasons: "edit", GateAgain: "rules", EvaluateFit: "gauge",
+  Write: "edit", Edit: "edit", NotebookEdit: "edit", Bash: "tools", DraftCv: "edit", AddKeywords: "edit", ReviewCv: "rules", BuildCv: "apps", WolfPack: "ai", PanelSeat: "ai", FixPackReasons: "edit", GateAgain: "rules", EvaluateFit: "gauge",
   FitCheck: "gauge", RankJob: "gauge", SaveJobs: "saved", SaveApplication: "saved", Skill: "readme", Agent: "ai", Task: "ai", TodoWrite: "rules",
   AskUserQuestion: "chat",
 };
@@ -1214,6 +1340,22 @@ function ToolSteps({ tools, results, working, musing = false, took, aside = NONE
   );
 }
 
+// A turn's steps, with the hiring panel's readers among them shown as its track (views/council.tsx) under the steps'
+// line instead of as lines in it, the fixes and the Gate's second reading with them (ui/council.ts). While a panel is
+// still at work the track says so, so the line doesn't say a work word as well.
+type StepsProps = { tools: Ev[]; results: Map<string, Ev>; working: boolean; musing?: boolean; took?: number; aside?: Set<string> };
+function StepsBlock(props: StepsProps) {
+  const { tools, results, working } = props;
+  const councils = useMemo(() => findCouncils(tools, results, working), [tools, results, working]);
+  const rest = useMemo(() => (councils.length ? tools.filter((x) => !councils.some((c) => c.hide.has(String(x.id)))) : tools), [councils, tools]);
+  const busy = councils.some((c) => c.fix === "wait" || c.fix === "run");
+  // The same shape with a panel or without, so the steps' line isn't made again when the first reader starts.
+  return <>
+    {rest.length > 0 && <ToolSteps {...props} tools={rest} musing={props.musing && !busy} />}
+    {councils.map((c) => <CouncilTrack key={c.key} council={c} working={working} />)}
+  </>;
+}
+
 // A page in small, drawn rather than read, in the shape of what it is: a CV's name over its sections, a letter's
 // date, greeting and paragraphs, a report's title and figures. live: still being written, its lines filling one after
 // another (each row's place, --k, sets when).
@@ -1267,6 +1409,54 @@ function DocCard({ doc, ghost }: { doc?: Doc; ghost?: DocKind }) {
           </span>
         )}
       </span>
+    </div>
+  );
+}
+
+// Everything a conversation is tied to (Sean 2026-11-29: "את כל מה שמקושר לשיחה... תפריט עם כל הקבצים ושאפשר
+// להוריד אותם או לצפות בהם"): the documents it made and the files sent in it, behind one mark among those under its
+// title, which opens a menu of them over the page, each with a way to view it and a way to download it. Escape, the
+// mark again or a press outside closes it.
+function LinkedFiles({ docs, sent }: { docs: Doc[]; sent: Sent[] }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [shown, closing] = useClosing(open, 160);
+  const box = useRef<HTMLDivElement>(null);
+  const menu = useId();
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const shut = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    addEventListener("pointerdown", away);
+    addEventListener("keydown", shut);
+    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", shut); };
+  }, [open]);
+  const n = docs.length + sent.length;
+  if (!n) return null;
+  const row = (key: string, name: string, note: string, view: string, save: string) => (
+    <div key={key} className="sl-row">
+      <Icon name="file" />
+      <span className="sl-name"><bdi>{name}</bdi><small>{note}</small></span>
+      <a className="sl-act" href={view} target="_blank" rel="noopener noreferrer" aria-label={`${t("chat.open")}: ${name}`}><Icon name="open" /></a>
+      <a className="sl-act" href={save} download={name} aria-label={`${t("chat.download")}: ${name}`}><Icon name="download" /></a>
+    </div>
+  );
+  return (
+    <div className="sch-chip sch-linked" ref={box}>
+      <button type="button" className={`sl-btn${open ? " open" : ""}`} aria-expanded={open} aria-controls={menu} onClick={() => setOpen(!open)}>
+        {n === 1 ? t("serious.chat.linkedOne") : t("serious.chat.linked", { n })}<Icon name="down" />
+      </button>
+      {shown && (
+        <div className={`sl-panel${closing ? " closing" : ""}`} id={menu} role="dialog" aria-label={t("serious.chat.linkedTitle")}>
+          {docs.length > 0 && <p className="model-panel-title">{t("serious.chat.linkedMade")}</p>}
+          {docs.map((d) => {
+            const href = `/file?path=${encodeURIComponent(d.path)}`;
+            return row(d.path, d.name, t(`chat.doc.${docKind(d.path, d.name)}`), href, `${href}&download=1`);
+          })}
+          {sent.length > 0 && <p className="model-panel-title">{t("serious.chat.linkedSent")}</p>}
+          {sent.map((f) => row(f.id, f.name, sizeText(f.size), `/api/uploads/${f.id}`, `/api/uploads/${f.id}`))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1360,7 +1550,7 @@ function AgentLogin({ code }: { code: "claude_login" | "openai_login" | "no_agen
 const STATUS_CHIPS: Record<string, string> = { waiting: "wait", running: "run", error: "stop" };
 
 export function Conversation({ id, onList, bare = false }: { id: string; onList?: () => void; bare?: boolean }) {
-  const { s, t, refresh } = useApp();
+  const { s, t, lang, refresh } = useApp();
   const session = s.sessions.find((c) => c.id === id);
   const [events, setEvents] = useState<Ev[]>([]);
   const [live, setLive] = useState("");
@@ -1397,6 +1587,23 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
   useLayoutEffect(() => {
     if (stick.current && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [events, live, files]);
+  // The conversation keeps its foot where it is as the box under it grows or shrinks: what was just over the box stays
+  // just over it and the top goes up, rather than the end slipping out of sight under it (Sean 2026-11-29: "הצאט אמור
+  // לעלות למעלה כשאני תמיד אראה את החלק התחתון"). Told of each change before it is painted, so it follows the box's
+  // growing frame by frame.
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    let height = el.clientHeight;
+    const sizes = new ResizeObserver(() => {
+      const now = el.clientHeight;
+      if (now === height) return;
+      el.scrollTop += height - now;
+      height = now;
+    });
+    sizes.observe(el);
+    return () => sizes.disconnect();
+  }, [id]);
 
   const resolved = useMemo(() => new Map(events.filter((e) => e.t === "resolved").map((e) => [e.requestId, e])), [events]);
   const results = useMemo(() => new Map(events.filter((e) => e.t === "tool_result").map((e) => [e.id, e])), [events]);
@@ -1516,13 +1723,16 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
   };
 
   const engine = (plain || (session?.agent && session.agent !== "claude")) && session?.engine ? String(session.engine) : "";
-  // The marks under the title (Sean's pick, option o3): the project it is in, the AI that answered a plain one, the
-  // documents it made, and how it stands while it isn't done.
+  // The marks under the title (Sean's pick, option o3): the project it is in, the AI that answered a plain one, when
+  // it began, the documents it made, and how it stands while it isn't done.
   const project = (s.projects ?? []).find((p) => p.id === session?.project)?.name ?? "";
+  // The files sent in it, from its messages, for the menu of what it is tied to.
+  const sent = useMemo(() => events.flatMap((e) => (e.t === "user" && Array.isArray(e.files) ? e.files as Sent[] : [])), [events]);
   const chips: Chip[] = [
     ...(project && !session?.temporary ? [{ key: "project", text: project, name: true }] : []),
     ...(engine ? [{ key: "engine", text: engine, name: true }] : []),
-    ...(files.length ? [{ key: "docs", text: files.length === 1 ? t("serious.chat.docsOne") : t("serious.chat.docs", { n: files.length }) }] : []),
+    ...(session?.createdAt && !session.temporary ? [{ key: "when", text: startedAt(session.createdAt, lang, t) }] : []),
+    ...(files.length || sent.length ? [{ key: "linked", text: "", node: <LinkedFiles docs={files} sent={sent} /> }] : []),
     ...(STATUS_CHIPS[status] ? [{ key: status, text: t(`serious.chat.status.${status}`), dot: STATUS_CHIPS[status] }] : []),
   ];
 
@@ -1542,7 +1752,7 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
         <div className="log" ref={log} role="log" aria-live="polite" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
           <div className="log-column">
             {items.map((item) => (item.kind === "tools"
-              ? <ToolSteps key={item.key} tools={item.tools} results={results} working={working && item === current} took={took.get(item.key)} aside={aside}
+              ? <StepsBlock key={item.key} tools={item.tools} results={results} working={working && item === current} took={took.get(item.key)} aside={aside}
                 musing={!live && status === "running" && !stopping && item === items[items.length - 1]} />
               : (
                 <React.Fragment key={item.key}>

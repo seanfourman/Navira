@@ -41,7 +41,7 @@
 /* The two buttons, square. */
 :root .ask-bubble .ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 :root .ask-bubble .ask-acts > .ask-pill {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 32px; margin: 0; padding: 4px 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: var(--s-ctl-sm); margin: 0; padding: 4px 14px;
   border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 13px/1 var(--s-sans, inherit); white-space: nowrap;
   cursor: pointer; animation: none; outline: 2px solid transparent; outline-offset: 3px;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, outline-color 0.2s ease, scale 0.15s ease;

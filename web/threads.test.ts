@@ -3,7 +3,18 @@ import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createProjects } from "./projects";
-import { cleanName, matches, metaChange } from "./threads";
+import { begunByTask, cleanName, matches, metaChange } from "./threads";
+
+describe("a conversation the server's own work began", () => {
+  test("is known by its steps with no agent's session, so its agent is still told what was done", () => {
+    const steps = [{ t: "user" }, { t: "tool" }, { t: "tool_result" }, { t: "text" }];
+    expect(begunByTask({ events: steps })).toBe(true);
+    expect(begunByTask({ claudeId: "4a959583-ce51-48c0-8038-182c7f5026dc", events: steps })).toBe(false);
+    expect(begunByTask({ agentThreadId: "t1", events: steps })).toBe(false);
+    expect(begunByTask({ events: [{ t: "user" }, { t: "text" }] })).toBe(false);
+    expect(begunByTask({})).toBe(false);
+  });
+});
 
 describe("threads", () => {
   test("takes a change to a conversation's place in the list, field by field, and refuses one that doesn't hold up", () => {

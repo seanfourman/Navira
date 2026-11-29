@@ -18,6 +18,7 @@ import { buildSource, recordDraft } from "./edit";
 import { REPO } from "./policy";
 import { candidateContext, fetchPosting, guarded, PYTHON, runTool, type Ask, type Run, type Steps } from "./ranker";
 import { asksForTranscript, joinWithTranscript, transcriptInfo } from "./transcript";
+import { seatPreview } from "./ui/council";
 import { cvFileName } from "./user";
 
 const SKILLS = ".claude/skills/job-application-assistant";
@@ -288,7 +289,7 @@ export const packList = (answer: string) => answer.split("```")[0].split("\n").m
 function packReport(before: WolfAnswer[], list: string[], after: WolfAnswer | null) {
   const head = (a: WolfAnswer) => `- ${a.seat}: ${a.verdict || "?"}${a.score === null ? "" : `, ${a.score}`}`;
   return [
-    "# Wolf Pack", "", "## The first reading", ...before.map(head), "",
+    "# The hiring panel", "", "## The first reading", ...before.map(head), "",
     "## What was wrong, worst first", ...(list.length ? list : ["(none given)"]), "",
     ...(after ? ["## The Gate, reading the final CV", head(after), "", after.text, ""] : []),
     "## Each answer", ...before.flatMap((a) => ["", `### ${a.seat}`, a.text]), "",
@@ -303,7 +304,7 @@ const WORDS = {
     dims: { technical: "טכני", experience: "ניסיון", behavioral: "תרבות", career: "קריירה" } as Record<string, string>,
     host: { portal: (h: string) => `המקור: ${h}, אתר משרות מותקן.`, ats: (h: string) => `המקור: ${h}, מערכת גיוס רשמית.`, unverified: (h: string) => `⚠ המקור ${h} לא מאומת: לא אתר משרות מותקן ולא מערכת גיוס מוכרת. כדאי לוודא שהמשרה והקישור אמיתיים.`, pasted: () => "המשרה הודבקה כטקסט." },
     guard: (g: string) => `⚠ בדיקת המודעה: ${g}`,
-    stopped: (why: string) => `לא כתבתי קורות חיים, כי ${why}.`, locationFail: "המיקום לא מתאים להגדרות שלך", languageFail: "המשרה דורשת שפה שלא מופיעה אצלך",
+    stopped: (why: string) => `קורות החיים לא נכתבו, כי ${why}.`, locationFail: "המיקום לא מתאים להגדרות שלך", languageFail: "המשרה דורשת שפה שלא מופיעה אצלך",
     // The path in code marks, which the chat shows as the file's name, opening it; the conversation finds its document
     // by it (data.ts documentPaths).
     built: (file: string) => `קורות החיים מוכנים: \`${file}\``, notBuilt: (tries: number) => `הבנייה לא עברה גם אחרי ${tries} תיקונים, אז לא נשמר PDF. מקור הטקסט נשאר בקבצים, ואפשר לנסות שוב או לתקן במסך העריכה.`,
@@ -311,21 +312,21 @@ const WORDS = {
     card: (line: string) => `ציון לפי מה שכל חברה מפרסמת: ${line}. החברות עצמן לא ראו את קורות החיים, והפירוט בעמוד ההגשות.`,
     tracker: { added: "נוספה שורה לטבלת ההגשות.", updated: "השורה בטבלת ההגשות עודכנה." },
     archived: "המודעה נשמרה בתיקיית ההגשה.", kept: "המודעה כבר הייתה שמורה בתיקיית ההגשה, ונשארה כמו שהייתה.",
-    letter: "המשרה מבקשת מכתב מקדים. אפשר לבקש ממני לכתוב אותו כאן בשיחה.",
+    letter: "המשרה מבקשת מכתב מקדים. אפשר לבקש אותו כאן בשיחה.",
     by: (names: string) => `נכתב עם ${names}.`,
     full: "אפשר להמשיך כאן כרגיל: לבקש שינויים בקורות החיים, מכתב מקדים או מחקר על החברה.",
     added: (list: string) => `נוסף מעבר לפרופיל, כדאי להתכונן לשאלות עליו: ${list}.`, addedNone: "לא נוסף שום דבר מעבר לפרופיל.",
     weakFit: (band: string) => `ההתאמה היא ${band}, והריצה היומית כותבת רק להתאמה חזקה או טובה`, flagged: "בדיקת המודעה מצאה בה משהו חשוד",
     check: "כדאי לקרוא את קורות החיים לפני ששולחים.",
-    transcript: (file: string) => `המשרה מבקשת גיליון ציונים, אז חיברתי את הגיליון השמור בהגדרות אחרי קורות החיים, בקובץ אחד לשליחה: \`${file}\``,
+    transcript: (file: string) => `המשרה מבקשת גיליון ציונים, ולכן הגיליון השמור בהגדרות חובר אחרי קורות החיים, בקובץ אחד לשליחה: \`${file}\``,
     noTranscript: "המשרה מבקשת גיליון ציונים, ואין גיליון שמור. אפשר להעלות אותו בהגדרות, ואז לצרף אותו לקורות החיים בעמוד ההגשות.",
-    transcriptApart: "המשרה מבקשת גיליון ציונים, אבל את הגיליון השמור לא הצלחתי לחבר לקורות החיים. אפשר לשלוח אותו בנפרד מעמוד ההגשות.",
+    transcriptApart: "המשרה מבקשת גיליון ציונים, אבל חיבור הגיליון השמור לקורות החיים נכשל. אפשר לשלוח אותו בנפרד מעמוד ההגשות.",
     // Not verdict, which the fit table's label is: a second key of that name replaced it, and the table showed this
     // function's code (2026-11-26).
     wolfVerdict: (v: string) => (v === "PASS" ? "עובר" : v === "REJECT" ? "דוחה" : "לא ענה"),
-    pack: (rejected: number, total: number, fixed: number, gaps: number) => `להקת הזאבים: ${rejected} מתוך ${total} דחו את הטיוטה. תוקנו ${fixed} סיבות${gaps ? `, ו${gaps === 1 ? "סיבה אחת נשארה פער" : `${gaps} נשארו פערים`}` : ""}.`,
+    pack: (rejected: number, total: number, fixed: number, gaps: number) => `ועדת הקבלה: ${rejected} מתוך ${total} דחו את הטיוטה. תוקנו ${fixed} סיבות${gaps ? `, ${gaps === 1 ? "וסיבה אחת נשארה פער" : `ונשארו ${gaps} פערים`}` : ""}.`,
     gate: (before: string, after: string) => `הסינון האוטומטי: ${before} לפני, ${after} אחרי.`,
-    packFile: (file: string) => `כל מה שהזאבים אמרו: \`${file}\``,
+    packFile: (file: string) => `כל מה שנאמר בוועדת הקבלה:\`${file}\``,
   },
   en: {
     title: (role: string, company: string) => `## Application: ${role}, ${company}`,
@@ -334,13 +335,13 @@ const WORDS = {
     dims: { technical: "Technical", experience: "Experience", behavioral: "Culture", career: "Career" } as Record<string, string>,
     host: { portal: (h: string) => `Source: ${h}, an installed job portal.`, ats: (h: string) => `Source: ${h}, an official hiring system.`, unverified: (h: string) => `⚠ Unverified source ${h}: not an installed portal or a known hiring system. Check that the job and the link are real.`, pasted: () => "The posting was pasted as text." },
     guard: (g: string) => `⚠ Posting check: ${g}`,
-    stopped: (why: string) => `I didn't write a CV, because ${why}.`, locationFail: "the location doesn't fit your settings", languageFail: "the job requires a language you don't list",
+    stopped: (why: string) => `No CV was written, because ${why}.`, locationFail: "the location doesn't fit your settings", languageFail: "the job requires a language you don't list",
     built: (file: string) => `The CV is ready: \`${file}\``, notBuilt: (tries: number) => `The build didn't pass even after ${tries} fixes, so no PDF was saved. The source stays in the files; try again or fix it on the editing screen.`,
     ats: (score: string, missing: string) => `ATS score: ${score}. Missing: ${missing || "nothing"}.`,
     card: (line: string) => `By what each company publishes: ${line}. The companies themselves haven't seen the CV; the details are on the applications page.`,
     tracker: { added: "A row was added to the applications table.", updated: "The applications table's row was updated." },
     archived: "The posting is saved in the application's folder.", kept: "The posting was already saved in the application's folder and was left as it was.",
-    letter: "The job asks for a cover letter. Ask me for it here and I'll write it.",
+    letter: "The job asks for a cover letter. It can be requested here in the conversation.",
     by: (names: string) => `Written with ${names}.`,
     full: "You can carry on here as usual: ask for changes to the CV, a cover letter or research on the company.",
     added: (list: string) => `Added beyond the profile, worth preparing questions about: ${list}.`, addedNone: "Nothing was added beyond the profile.",
@@ -350,9 +351,9 @@ const WORDS = {
     noTranscript: "The job asks for a grade sheet, and none is kept. Upload it in the settings, then join it to the CV on the applications page.",
     transcriptApart: "The job asks for a grade sheet, but the one kept couldn't be joined to the CV. Send it separately from the applications page.",
     wolfVerdict: (v: string) => (v === "PASS" ? "passes" : v === "REJECT" ? "rejects" : "no answer"),
-    pack: (rejected: number, total: number, fixed: number, gaps: number) => `Wolf Pack: ${rejected} of ${total} rejected the draft. ${fixed} reasons were fixed${gaps ? `, and ${gaps} stayed gaps` : ""}.`,
+    pack: (rejected: number, total: number, fixed: number, gaps: number) => `The hiring panel: ${rejected} of ${total} rejected the draft. ${fixed} reasons were fixed${gaps ? `, and ${gaps} stayed gaps` : ""}.`,
     gate: (before: string, after: string) => `The automated screen: ${before} before, ${after} after.`,
-    packFile: (file: string) => `Everything the wolves said: \`${file}\``,
+    packFile: (file: string) => `Everything the hiring panel said:\`${file}\``,
   },
 };
 
@@ -421,26 +422,34 @@ export async function applyJob(o: {
     if (reviewed) source = reviewed;
     steps.done("review", Boolean(reviewed), "");
 
-    // 3b. The Wolf Pack, when the settings turn it on: the seven read the draft at once, each from its seat, and the
-    // writer merges their reasons, worst first, fixing every one the CV rules allow. A wolf that fails to answer is
-    // left out; with none answering, the draft goes on as it was. The Gate reads the final CV again after the build.
+    // 3b. The Wolf Pack (the hiring panel, "ועדת קבלה", to the user), when the settings turn it on: the seven read the
+    // draft at once, each from its seat, and the writer merges their reasons, worst first, fixing every one the CV
+    // rules allow. A wolf that fails to answer is left out; with none answering, the draft goes on as it was. The Gate
+    // reads the final CV again after the build. Each seat is a step of its own, done as its answer comes, so the chat
+    // shows each verdict as it arrives (ui/council.ts): its target the seat, its answer "<VERDICT>|<reason>", and a
+    // failure only for a seat that didn't answer, since a rejection is an answer (a step's failure is "failed" to an
+    // AI taking the conversation over, agent.ts briefing).
     const postingNote = `The posting is between the two ${mark} lines.\n${posting}`;
     let pack: { before: WolfAnswer[]; list: string[] } | null = null;
     if (o.wolfPack && !signal.aborted) {
       const seats = wolfSeats(r);
       const wolves = wolfSystem(r);
-      steps.start("wolves", name, "WolfPack");
-      const before = (await Promise.all(seats.map((seat) =>
-        askText(ask, wolves, wolfPrompt(seat, source, postingNote), signal, by).then((text) => parseWolf(seat.name, text), () => parseWolf(seat.name, "")),
+      seats.forEach((seat, i) => steps.start(`wolf-${i}`, seat.name, "PanelSeat"));
+      const before = (await Promise.all(seats.map((seat, i) =>
+        askText(ask, wolves, wolfPrompt(seat, source, postingNote), signal, by).then((text) => parseWolf(seat.name, text), () => parseWolf(seat.name, "")).then((a) => {
+          steps.done(`wolf-${i}`, Boolean(a.text), a.text ? seatPreview(a.verdict, a.text) : "");
+          return a;
+        }),
       ))).filter((a) => a.text);
-      steps.done("wolves", before.length > 0, `${before.filter((a) => a.verdict === "REJECT").length} / ${before.length}`);
       if (before.length && !signal.aborted) {
         steps.start("pack-fix", name, "FixPackReasons");
         const answer = await askText(ask, system, packFixPrompt(before, source), signal, by);
         const fixed = sourceFrom(answer);
         if (fixed) source = fixed;
         pack = { before, list: packList(answer) };
-        steps.done("pack-fix", Boolean(fixed), `${pack.list.length}`);
+        // How many reasons it fixed and how many stayed gaps, for the chat's track.
+        const gaps = pack.list.filter((l) => /\bGAP:/.test(l)).length;
+        steps.done("pack-fix", Boolean(fixed), `${pack.list.length - gaps}|${gaps}`);
       }
     }
 

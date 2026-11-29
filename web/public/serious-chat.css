@@ -17,7 +17,7 @@
 /* ---------- how a conversation stands: waiting in yellow (as the home page's cell of what waits), at work in the AI's
    colours, stopped in red ---------- */
 :root[data-look="serious"] .thread-mark.wave::before { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
-.sch-st { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 0; }
+.sch-st { flex: none; display: inline-block; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; }
 .sch-st.wait { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
 .sch-st.stop { background: var(--bad); }
 /* At work: a band of the AI's colours, faded at its tail, turning round a thin ring. */
@@ -80,10 +80,10 @@
    a new conversation as one long cell across the list over the tiles, between the same thin rules, its icon and its
    name side by side from the list's start, not in the middle (Sean 2026-11-28: "אל תמרכז את זה"), turning to ink under the pointer as a tile does (Sean 2026-11-28: "מלבן לאורך"). */
 .sch-head { flex: none; padding: 20px 18px 16px; }
-.sch-head-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.sch-head-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: var(--s-ctl); }
 :root[data-look="serious"] .sch-head-title { flex: 1; min-width: 0; margin: 0; color: var(--ink); font: 300 28px/1 var(--s-head); }
 .sch-round {
-  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none;
+  flex: none; display: inline-grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none;
   color: var(--ink); text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
 }
 .sch-round:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -98,11 +98,12 @@
 .sch-new:hover { background: var(--ink); color: var(--bg); }
 .sch-new:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* The search opens out of its square button across the head's row (chat.tsx openSearch): a square field in a fine rule. */
-:root[data-look="serious"] .sch-head .threads-search { height: 40px; padding-inline: 14px 4px; border-radius: 0; background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s ease; }
+/* The search box lies over the head's row, the row's full width, opening out of the search square (ChatList). */
+:root[data-look="serious"] .sch-head .threads-search { position: absolute; z-index: 2; top: calc(50% - var(--s-ctl) / 2); inset-inline: 0; margin: 0; height: var(--s-ctl); padding-inline: 14px 4px; border-radius: 0; background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s ease; }
 :root[data-look="serious"] .sch-head .threads-search:focus-within { box-shadow: inset 0 0 0 1px var(--ink); }
 :root[data-look="serious"] .sch-head .threads-search :is(input, input:hover, input:focus) { color: var(--ink); font: 400 14.5px/1 var(--s-sans); }
 :root[data-look="serious"] .sch-head .threads-search input::placeholder { color: var(--ink-3); opacity: 1; }
-:root[data-look="serious"] .sch-head .threads-search-x { width: 32px; height: 32px; transition: background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="serious"] .sch-head .threads-search-x { width: var(--s-ctl-sm); height: var(--s-ctl-sm); transition: background-color 0.2s ease, color 0.2s ease; }
 
 /* The daily run, the files and the tools as three tiles between thin rules, each its icon, its name and a small line in
    the mono letters; a tile turns to ink under the pointer, its icon staying where it is (Sean 2026-11-28: "אל תעלה
@@ -127,6 +128,10 @@
 /* Its slim bar at the list's right edge, by the line between it and the conversation, in either language: the names
    keep the left (Sean 2026-11-28: "תזיז את ה THUMB של ה SCROLLBAR שם עוד ימינה"). */
 :root[data-look="serious"] .threads-scroll > .thin-bar { inset-inline: auto; right: 2px; }
+/* It shows only while the list scrolls, the pointer moves in it or it is held, and fades out after a moment of
+   stillness (Sean 2026-11-29: "תעלים את ה THUMB אם אני לא זז הרבה זמן"). */
+:root[data-look="serious"] .threads-scroll > .thin-bar { opacity: 0; transition: opacity 0.5s ease; }
+:root[data-look="serious"] .threads-scroll > .thin-bar:is(.awake, .dragging, :hover) { opacity: 1; transition-duration: 0.15s; }
 :root[data-look="serious"] .thread-group { gap: 0; padding-top: 0; }
 :root[data-look="serious"] .thread-group > h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); }
 :root[data-look="serious"] .thread-group > h2 > .icon { flex: none; width: 15px; height: 15px; color: var(--ink-2); }
@@ -169,7 +174,7 @@
 :root[data-look="serious"] .threads .project-row .thread-link > .icon { display: none; }
 :root[data-look="serious"] .threads :is(.project-count, .sch-count) { flex: none; min-width: 0; margin-inline-start: auto; padding: 0; border-radius: 0; background: none; color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); }
 /* A project's count at the row's very end, its ⋯ coming in over it under the pointer. */
-:root[data-look="serious"] .threads .project-row > .thread-more { position: absolute; top: 50%; inset-inline-end: 0; margin: -14px 0 0; }
+:root[data-look="serious"] .threads .project-row > .thread-more { position: absolute; top: 50%; inset-inline-end: 0; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
 :root[data-look="serious"] .threads .project-count { transition: opacity 0.15s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
 :root[data-look="serious"] .threads .project-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .project-count { opacity: 0; scale: 0.8; }
 /* The pin and the ⋯ show only under the pointer (or with a keyboard's focus in the row, or its menu open), the open
@@ -185,14 +190,14 @@
 :root[data-look="serious"] .threads .thread-end > :is(.thread-mark, .thread-dot) {
   position: absolute; top: 50%; right: 14px; margin: 0; translate: 50% -50%; opacity: 1; scale: 1; transition: scale 0.18s cubic-bezier(0.4, 0, 1, 1) 0.06s;
 }
-:root[data-look="serious"] .threads .thread-row .thread-more { position: absolute; top: 50%; right: 0; left: auto; z-index: 2; margin: -14px 0 0; }
-:root[data-look="serious"] .threads .thread-row .thread-pin { position: absolute; top: 50%; right: 32px; left: auto; z-index: 2; width: 26px; height: 26px; margin: -13px 0 0; }
+:root[data-look="serious"] .threads .thread-row .thread-more { position: absolute; top: 50%; right: 0; left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
+:root[data-look="serious"] .threads .thread-row .thread-pin { position: absolute; top: 50%; right: calc(var(--s-ctl-sm) + 4px); left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
 :root[data-look="serious"] .threads .thread-row :is(.thread-pin, .thread-more) {
   opacity: 1; scale: 0; pointer-events: none;
   transition: scale 0.16s cubic-bezier(0.4, 0, 1, 1), background-color 0.2s ease, color 0.2s ease;
 }
 :root[data-look="serious"] .threads .thread.thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) {
-  padding-right: 66px; transition: padding-right 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding-right: calc(var(--s-ctl-sm) * 2 + 12px); transition: padding-right 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 :root[data-look="serious"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .thread-end > :is(.thread-mark, .thread-dot) {
   opacity: 1; scale: 0; transition: scale 0.18s cubic-bezier(0.4, 0, 1, 1);
@@ -204,7 +209,7 @@
 /* A touch screen has no pointer to hover: the open conversation keeps its pin and ⋯ in sight there, so it can still
    be renamed, pinned or deleted, its title making room for them. */
 @media (hover: none) {
-  :root[data-look="serious"] .threads .thread.thread-row.current { padding-right: 66px; }
+  :root[data-look="serious"] .threads .thread.thread-row.current { padding-right: calc(var(--s-ctl-sm) * 2 + 12px); }
   :root[data-look="serious"] .threads .thread-row.current :is(.thread-pin, .thread-more) { scale: 1; pointer-events: auto; }
   :root[data-look="serious"] .threads .thread-row.current .thread-end > :is(.thread-mark, .thread-dot) { scale: 0; }
 }
@@ -236,14 +241,40 @@
 
 /* ---------- the title: what kind of conversation it is, what it is about, and its marks in one quiet line ---------- */
 :root[data-look="serious"] .convo > .chat-top { flex-direction: column; gap: 12px; padding: 26px 24px 14px; }
+/* Over the conversation, so a menu that opens from its marks (LinkedFiles) lies over what is under it. */
+:root[data-look="serious"] .convo > .chat-top { position: relative; z-index: 6; }
 /* Under the title, what the conversation is about and how it stands, as one quiet line of small capitals: thin rules
    between them, the state first with its mark (the flower turning while at work, a small square while waiting or stopped). */
 .sch-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 0; max-width: 100%; animation: s-rise 0.5s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .sch-chip { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--ink-2); font: 400 12px/1.4 var(--s-mono); letter-spacing: 0.06em; white-space: nowrap; }
 .sch-chip + .sch-chip { border-inline-start: 1px solid var(--line); }
-.sch-chip .sch-st { width: 7px; height: 7px; }
+.sch-chip .sch-st { width: var(--s-dot-sz); height: var(--s-dot-sz); }
 .sch-chip .sch-st.run { width: 14px; height: 14px; }
 .sch-chip.name { text-transform: uppercase; }
+/* The files tied to the conversation (chat.tsx LinkedFiles): a mark among the others that is a button, its words in
+   ink with a line drawing under them under the pointer, its arrow turning as its menu opens; the menu a sheet of paper
+   in a fine ink rule under it, each file a row with a square to view it and one to download it. */
+.sch-linked { position: relative; }
+.sl-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 2px 0; border: 0; background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1px; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; transition: color 0.2s ease, background-size 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+:root[dir="ltr"] .sl-btn { background-position: 0 100%; }
+.sl-btn:is(:hover, :focus-visible, .open) { color: var(--ink); background-size: 100% 1px; }
+.sl-btn .icon { width: 13px; height: 13px; transition: rotate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sl-btn.open .icon { rotate: 180deg; }
+.sl-panel { position: absolute; top: 100%; left: 50%; z-index: 30; width: 340px; max-height: min(60vh, 420px); overflow-y: auto; padding: 10px 0 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: 400 14px/1.4 var(--s-sans); letter-spacing: 0; text-align: start; white-space: normal; transform: translateX(-50%); animation: sl-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.sl-panel.closing { animation: sl-out 0.16s ease-in forwards; }
+@keyframes sl-in { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(0 -40px -60px -40px); } }
+@keyframes sl-out { from { clip-path: inset(0 -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); } }
+.sl-panel .model-panel-title { margin: 8px 16px 4px; }
+.sl-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-block: 4px; padding-inline: 16px 10px; }
+.sl-row + .sl-row { border-top: 1px solid var(--line-soft, #e3dfd6); }
+.sl-row > .icon { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
+.sl-name { display: grid; flex: 1; min-width: 0; }
+.sl-name bdi { overflow: hidden; color: var(--ink); font: 400 14px/1.35 var(--s-sans); text-overflow: ellipsis; white-space: nowrap; }
+.sl-name small { color: var(--ink-3); font: 400 11.5px/1.3 var(--s-mono); letter-spacing: 0.04em; }
+.sl-act { display: grid; place-items: center; flex: none; width: var(--s-ctl-sm, 32px); height: var(--s-ctl-sm, 32px); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.sl-act:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.sl-act .icon { width: 15px; height: 15px; }
+@media (prefers-reduced-motion: reduce) { .sl-panel, .sl-panel.closing { animation: none; } .sl-btn, .sl-btn .icon { transition: none; } }
 
 /* ---------- the conversation ---------- */
 :root[data-look="serious"] .log-column { gap: 18px; padding-top: 20px; }
@@ -344,7 +375,7 @@
 :root[data-look="serious"] .ask-card { gap: 22px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 :root[data-look="serious"] .ask-question { gap: 6px; min-width: 0; }
 :root[data-look="serious"] .ask-question legend { gap: 12px; margin-bottom: 2px; color: var(--ink); font: 300 24px/1.3 var(--s-head); }
-:root[data-look="serious"] .ask-wait { width: 8px; height: 8px; margin: 0; background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+:root[data-look="serious"] .ask-wait { width: var(--s-dot-sz); height: var(--s-dot-sz); margin: 0; background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
 /* As many columns as it has options, up to four, an upright rule at each side and a level one over and under each. */
 :root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); row-gap: 30px; margin-top: 6px; padding-block: 14px; }
 :root[data-look="serious"] .sch-cells > * { display: flex; padding-inline: 12px; }
@@ -381,7 +412,7 @@
 /* The answer of your own as a thin line under the cells; the last one's has the answer's button at its end. */
 .sch-answer { display: flex; align-items: flex-end; gap: 20px; margin-top: 4px; }
 :root[data-look="serious"] .sch-answer input[type="text"], :root[data-look="serious"] .sch-answer input[type="text"]:is(:hover, :focus) {
-  flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none;
+  flex: 1; min-width: 0; height: var(--s-ctl); min-height: var(--s-ctl); padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none;
   box-shadow: none; color: var(--ink); font: 400 16px/1.3 var(--s-sans); outline: none; transition: border-color 0.2s ease;
 }
 :root[data-look="serious"] .sch-answer input[type="text"]:focus { border-bottom-color: var(--ink); }
@@ -389,7 +420,7 @@
 /* The card's buttons, the request's too: square in thin rules, filling with ink under the pointer; the main one in ink,
    turning green, and the one that says no in red. */
 :root[data-look="serious"] .ask-btn {
-  min-height: 36px; gap: 8px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
+  min-height: var(--s-ctl); gap: 8px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
 }
 :root[data-look="serious"] .ask-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -398,7 +429,7 @@
 :root[data-look="serious"] .ask-btn.yes:hover:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
 :root[data-look="serious"] .ask-btn.no { color: var(--bad); }
 :root[data-look="serious"] .ask-btn.no:hover:not(:disabled) { border-color: var(--bad); background: var(--bad); color: #fff; }
-:root[data-look="serious"] .sch-answer .ask-btn { flex: none; min-height: 44px; padding-inline: 20px; font-size: 15px; }
+:root[data-look="serious"] .sch-answer .ask-btn { flex: none; min-height: var(--s-ctl); padding-inline: 20px; font-size: 15px; }
 /* A request to allow a step: the same small yellow square, its question in the page's words, what it would do on the paper. */
 :root[data-look="serious"] .ask-title { font: 400 16px/1.45 var(--s-sans); }
 :root[data-look="serious"] .ask-line { gap: 12px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
@@ -434,11 +465,15 @@
 :root[data-look="serious"] .composer-box.over { border-style: dashed; background: var(--soft); }
 :root[data-look="serious"] .composer textarea, :root[data-look="serious"] .composer textarea:is(:hover, :focus) { padding: 10px 10px 6px; color: var(--ink); font: 400 17px/24px var(--s-sans); }
 :root[data-look="serious"] .composer textarea::placeholder { color: var(--ink-3); opacity: 1; }
-:root[data-look="serious"] .composer-tools, :root[data-look="serious"] .composer-box.tall .composer-tools { align-self: center; justify-content: flex-end; gap: 6px; min-height: 44px; margin: 0; }
+/* Grown open, it grows and shrinks with the words smoothly (Composer sets its height; the conversation over it keeps
+   its foot in place as it does, Conversation). */
+:root[data-look="serious"] .composer-box.tall textarea { transition: height 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { :root[data-look="serious"] .composer-box.tall textarea { transition: none; } }
+:root[data-look="serious"] .composer-tools, :root[data-look="serious"] .composer-box.tall .composer-tools { align-self: center; justify-content: flex-end; gap: 6px; min-height: var(--s-ctl); margin: 0; }
 /* The model and the access just after the +, the voice and the go at the far end. */
 :root[data-look="serious"] .composer-tools > .select.circle { margin-inline-end: auto; }
 :root[data-look="serious"] :is(.composer-attach, .composer .select.circle) {
-  width: 40px; height: 40px; min-height: 40px; border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  width: var(--s-ctl); height: var(--s-ctl); min-height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 :root[data-look="serious"] :is(.composer-attach, .composer .select.circle):is(:hover, .open) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 :root[data-look="serious"] .composer-attach { align-self: center; }
@@ -448,17 +483,55 @@
 :root[data-look="serious"] .composer .select.circle > .icon { transition: color 0.2s ease, rotate 0.2s ease; }
 :root[data-look="serious"] .composer .select.circle:is(:hover, .open) > .icon { color: var(--bg); }
 :root[data-look="serious"] .model-menu-btn {
-  height: 34px; gap: 6px; padding: 0 12px 0 14px; border: 1px solid var(--line); color: var(--ink); font: 400 13.5px/1 var(--s-sans);
+  height: var(--s-ctl); gap: 10px; padding: 0 12px 0 14px; overflow: hidden; border: 1px solid var(--line); color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+/* Its name (Sean 2026-11-29, "שם ומד"): the new one rolls up into place as the old rolls up and out, while the button
+   grows or shrinks to it (ModelMenu). Beside it the level as four rising bars, lit to the level one after another. */
+.model-menu-btn .mm-name { position: relative; display: block; height: 16px; overflow: hidden; line-height: 16px; }
+.model-menu-btn .mm-name > span { display: block; }
+.model-menu-btn .mm-out { position: absolute; top: 0; inset-inline-start: 0; animation: mm-out 0.24s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.model-menu-btn .mm-in { animation: mm-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) 0.06s backwards; }
+@keyframes mm-out { to { translate: 0 -100%; opacity: 0; } }
+@keyframes mm-in { from { translate: 0 100%; opacity: 0; } }
+.model-menu-btn .mm-meter { display: flex; flex: none; align-items: flex-end; gap: 2px; height: 14px; }
+.model-menu-btn .mm-meter i { width: 3px; background: color-mix(in srgb, currentColor 22%, transparent); transition: background-color 0.2s ease calc(var(--k) * 70ms); }
+.model-menu-btn .mm-meter i:nth-child(1) { height: 5px; }
+.model-menu-btn .mm-meter i:nth-child(2) { height: 8px; }
+.model-menu-btn .mm-meter i:nth-child(3) { height: 11px; }
+.model-menu-btn .mm-meter i:nth-child(4) { height: 14px; }
+.model-menu-btn .mm-meter i.on { background: currentColor; }
+@media (prefers-reduced-motion: reduce) {
+  .model-menu-btn :is(.mm-out, .mm-in) { animation: none; }
+  .model-menu-btn .mm-out { display: none; }
+  .model-menu-btn .mm-meter i { transition: none; }
 }
 :root[data-look="serious"] .model-menu-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 :root[data-look="serious"] .model-menu-btn.open, :root[data-look="serious"] .model-menu-btn.open:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-/* The go: green, its arrow lifting under the pointer, the ground turning to ink; the stop stays ink. */
-:root[data-look="serious"] .composer-box .seek-go:not(.stop) { background: var(--sch-green); color: #fff; transition: translate 0.45s cubic-bezier(0.5, 0, 0.75, 0.2), rotate 0.45s cubic-bezier(0.5, 0, 0.75, 0.2), background-color 0.2s ease; }
-:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop) { transition: translate 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), rotate 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), background-color 0.2s ease; }
-:root[data-look="serious"] .composer-box .seek-go:not(.stop):not(:disabled):hover { background: var(--ink); }
-:root[data-look="serious"] .composer-box .seek-go .icon { transition: translate 0.25s ease; }
-:root[data-look="serious"] .composer-box .seek-go:not(:disabled):hover .icon { translate: 0 -2px; }
+/* The go is as large as the box's other squares, its place at the end as wide as it and the end's padding. */
+:root[data-look="serious"] .composer-box .seek-go { width: var(--s-ctl); height: var(--s-ctl); top: calc(50% - var(--s-ctl) / 2); }
+:root[data-look="serious"] .composer-box.slot-open .seek-go-slot { width: calc(var(--s-ctl) + 8px); }
+/* How the go comes, its frame first and then its colour, as a page builds (Sean 2026-11-29, the motion board, "קו ואז
+   צבע", in place of the square rolling in from past the end): its place opens, a fine green line draws itself round
+   the square, the green fills it from the side the page reads from, and the arrow rises into it last. Emptied, it goes
+   at once and quietly (GO_ROLL_MS in kit.tsx), and then its place closes. The stop, ink, is drawn in and out from the
+   same side. Under the pointer the green and the line turn to ink and the arrow lifts. */
+:root[data-look="serious"] .composer-box .seek-go { translate: none; rotate: none; transition: none; }
+:root[data-look="serious"] .composer-box .seek-go:not(.stop) { overflow: visible; background: none; color: #fff; }
+.composer-box .go-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.composer-box .go-frame rect { fill: none; stroke: var(--sch-green); stroke-width: 1.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.15s ease, stroke 0.2s ease; }
+.composer-box .go-fill { position: absolute; inset: 0; background: var(--sch-green); clip-path: inset(0 0 0 100%); transition: clip-path 0.15s ease, background-color 0.2s ease; }
+:root[dir="ltr"] .composer-box .go-fill { clip-path: inset(0 100% 0 0); }
+:root[data-look="serious"] .composer-box .seek-go:not(.stop) .icon { position: relative; opacity: 0; translate: 0 6px; transition: opacity 0.1s ease, translate 0.1s ease; }
+.composer-box.typing .go-frame rect { stroke-dashoffset: 0; transition: stroke-dashoffset 0.42s cubic-bezier(0.6, 0, 0.2, 1) 0.16s, stroke 0.2s ease; }
+:root .composer-box.typing .go-fill { clip-path: inset(0 0 0 0); transition: clip-path 0.32s cubic-bezier(0.6, 0, 0.2, 1) 0.5s, background-color 0.2s ease; }
+:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop) .icon { opacity: 1; translate: 0 0; transition: opacity 0.2s ease 0.74s, translate 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.74s; }
+:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop):not(:disabled):hover .icon { translate: 0 -2px; transition: opacity 0.2s ease, translate 0.25s ease; }
+.composer-box .seek-go:not(:disabled):hover .go-fill { background: var(--ink); }
+.composer-box .seek-go:not(:disabled):hover .go-frame rect { stroke: var(--ink); }
+:root[data-look="serious"] .composer-box .seek-go.stop { clip-path: inset(0 0 0 100%); transition: clip-path 0.15s ease; }
+:root[dir="ltr"][data-look="serious"] .composer-box .seek-go.stop { clip-path: inset(0 100% 0 0); }
+:root[data-look="serious"] .composer-box.typing .seek-go.stop { clip-path: inset(0 0 0 0); transition: clip-path 0.32s cubic-bezier(0.6, 0, 0.2, 1); }
 /* What is attached: square cards in a fine rule, popping in. */
 :root[data-look="serious"] .composer-files { padding: 8px 0 4px; }
 :root[data-look="serious"] .attached { border-color: var(--line); border-radius: 0; background: var(--bg); animation: sch-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
@@ -471,11 +544,12 @@
 /* The model's panel: a square sheet of the paper, its rows turning to ink, leaving as it came (ModelMenu, closing). */
 :root[data-look="serious"] .model-panel {
   border-color: var(--line); border-radius: 0; background: var(--paper); box-shadow: 0 24px 48px -28px rgb(27 25 23 / 40%), 0 2px 8px rgb(27 25 23 / 5%);
-  animation: sch-panel-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  top: 100%; inset-inline-end: 0; animation: sch-panel-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 :root[data-look="serious"] .model-panel.closing { pointer-events: none; animation: sch-panel-out 0.16s ease-in both; }
-@keyframes sch-panel-in { from { opacity: 0; translate: 0 -6px; } }
-@keyframes sch-panel-out { to { opacity: 0; translate: 0 -6px; } }
+/* Attached to its button (Sean 2026-11-29: "שזה תמיד יצא ליד הדבר"), it unrolls from the button's edge as the access menu does, its shadow left room at the sides and the foot. */
+@keyframes sch-panel-in { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(0 -40px -60px -40px); } }
+@keyframes sch-panel-out { from { clip-path: inset(0 -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); } }
 :root[data-look="serious"] .model-panel-title { color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
 :root[data-look="serious"] .model-option { border-radius: 0; font: 400 14px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease; }
 :root[data-look="serious"] .model-option:hover { background: var(--ink); color: var(--bg); }
@@ -486,19 +560,38 @@
 /* ---------- a new conversation: the greeting large and thin, the box, and the starts as rows between faint rules ---------- */
 :root[data-look="serious"] .chat-new h1 { font: 300 40px/1.2 var(--s-head); }
 :root[data-look="serious"] .chat-new-body { gap: 24px; }
-:root[data-look="serious"] :is(.chat-temp, .chat-lists) { width: 40px; height: 40px; border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease; }
+:root[data-look="serious"] :is(.chat-temp, .chat-lists) { width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease; }
 :root[data-look="serious"] :is(.chat-temp, .chat-lists):hover, :root[data-look="serious"] .chat-temp.on, :root[data-look="serious"] .chat-temp.on:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+/* The temporary conversation's switch (Sean 2026-11-29, the board's option ב): its dashed bubble and its name in words,
+   in the new conversation's top corner on the side away from the list (the right in Hebrew, where the list is on the
+   left), filled in ink while on. */
+:root[data-look="serious"] .chat-new > .chat-top { align-self: stretch; justify-content: flex-start; padding: 22px 28px 0; }
+:root[data-look="serious"] .chat-temp { display: flex; gap: 10px; width: auto; padding: 0 14px; font: 400 14px/1 var(--s-sans); white-space: nowrap; }
+:root[data-look="serious"] .chat-temp .icon { width: 18px; height: 18px; }
+:root[data-look="serious"] .chat-temp:active { scale: 0.97; }
 :root[data-look="serious"] .chat-starts { gap: 0; border-top: 1px solid var(--sch-soft); }
+/* The starts (Sean 2026-11-29, the board's option ב): each start's icon in a square of its own colour, the site's four in
+   order (green, blue, yellow, orange); under the pointer the colour runs out of its square along the row, as thick as the
+   square, from the side it reads from, and the words turn white, ink on the yellow. */
 :root[data-look="serious"] .chat-start {
-  min-height: 48px; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--sch-soft); border-radius: 0; color: var(--ink); font: 400 15px/1.2 var(--s-sans);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  --c: var(--c-green); --on: #fff; position: relative; isolation: isolate; min-height: 56px; gap: 14px; padding: 0 12px; border-bottom: 1px solid var(--sch-soft); border-radius: 0;
+  color: var(--ink); font: 400 15px/1.2 var(--s-sans); transition: color 0.18s ease 0.22s;
 }
-:root[data-look="serious"] .chat-start :is(.icon, .chat-start-note) { transition: color 0.2s ease; }
+:root[data-look="serious"] .chat-start:nth-child(2) { --c: var(--c-blue); }
+:root[data-look="serious"] .chat-start:nth-child(3) { --c: var(--c-yellow); --on: var(--ink); }
+:root[data-look="serious"] .chat-start:nth-child(4) { --c: var(--c-orange); }
+:root[data-look="serious"] .chat-start-chip { display: grid; place-items: center; width: 34px; height: 34px; flex: none; background: var(--c); color: var(--on); }
+:root[data-look="serious"] .chat-start .chat-start-chip .icon { color: inherit; }
 :root[data-look="serious"] .chat-start-name { font-weight: 400; }
-:root[data-look="serious"] .chat-start:not(:disabled):hover { background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .chat-start:not(:disabled):hover .chat-start-note { color: rgb(251 247 240 / 72%); }
-/* Its icon white on the ink, not grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
-:root[data-look="serious"] .chat-start:not(:disabled):hover .icon { color: var(--bg); }
+:root[data-look="serious"] .chat-start-note { transition: color 0.3s ease; }
+/* The fill: a band of the row's colour as tall as its square, in line with it (Sean 2026-11-29: "בעובי של הריבוע ולא על
+   הכל"), shut to the square at the start and opened along the row to its other end. */
+:root[data-look="serious"] .chat-start::before { content: ""; position: absolute; inset-block: calc(50% - 17px); inset-inline: 12px; z-index: -1; background: var(--c); clip-path: inset(0 calc(100% - 34px) 0 0); transition: clip-path 0.45s cubic-bezier(0.6, 0, 0.2, 1); }
+[dir="rtl"]:root[data-look="serious"] .chat-start::before { clip-path: inset(0 0 0 calc(100% - 34px)); }
+:root[data-look="serious"] .chat-start:not(:disabled):hover { background: none; color: var(--on); transition: color 0.25s ease 0.1s; }
+:root[data-look="serious"] .chat-start:not(:disabled):hover::before { clip-path: inset(0 0 0 0); }
+:root[data-look="serious"] .chat-start:not(:disabled):hover .chat-start-note { color: var(--on); transition: color 0.25s ease 0.1s; }
+@media (prefers-reduced-motion: reduce) { :root[data-look="serious"] :is(.chat-start, .chat-start::before, .chat-start-note) { transition: none; } }
 
 /* ---------- a conversation's ⋯ and a project's (Sean 2026-11-28, the chat menus board, option o1 "דף של שורות") ---------- */
 /* A level's rows together (chat.tsx MenuRows). */
@@ -585,7 +678,7 @@
 .effort-ruler:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .effort-ruler i { position: absolute; display: block; pointer-events: none; }
 .effort-ruler .er-base { top: 24px; inset-inline: 0; height: 1px; background: var(--ink); }
-.effort-ruler .er-fill { top: 23px; inset-inline-start: 0; height: 3px; background: var(--primary); transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
+.effort-ruler .er-fill { top: 23px; inset-inline-start: 0; height: 3px; background: var(--primary); transition: width 0.6s cubic-bezier(0.34, 1.25, 0.64, 1); }
 .effort-ruler .er-ghost {
   top: 23px; inset-inline-start: 0; height: 3px; transition: width 0.2s ease;
   background: repeating-linear-gradient(to left, color-mix(in srgb, var(--primary) 45%, transparent) 0 4px, transparent 4px 7px);
@@ -595,19 +688,24 @@
 .effort-ruler .er-major.near { top: 10px; height: 14px; }
 .effort-ruler .er-lab { position: absolute; top: 34px; translate: -50% 0; color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); white-space: nowrap; pointer-events: none; transition: color 0.2s ease; }
 [dir="rtl"] .effort-ruler .er-lab { translate: 50% 0; }
-.effort-ruler .er-lab.end { translate: -60% 0; }
-[dir="rtl"] .effort-ruler .er-lab.end { translate: 60% 0; }
+/* The stations at the ends: their names keep inside the ruler, flush with its ends. */
+.effort-ruler .er-lab.start, [dir="rtl"] .effort-ruler .er-lab.start { translate: 0 0; }
+.effort-ruler .er-lab.end { translate: -100% 0; }
+[dir="rtl"] .effort-ruler .er-lab.end { translate: 100% 0; }
 .effort-ruler .er-lab.on { color: var(--ink); font-weight: 500; }
 .effort-ruler .er-lab.near { color: var(--ink-2); }
-.effort-ruler .er-lab.home { text-decoration: underline dotted var(--ink-3); text-underline-offset: 4px; }
 .effort-ruler .er-mark {
   top: 4px; width: 2px; height: 26px; margin-inline-start: -1px; background: var(--ink);
-  transition: inset-inline-start 0.32s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.2s ease;
+  transition: inset-inline-start 0.6s cubic-bezier(0.34, 1.25, 0.64, 1), background-color 0.2s ease;
 }
 .effort-ruler .er-mark::before { content: ""; position: absolute; top: -6px; left: -5px; border: 6px solid transparent; border-top: 7px solid var(--ink); border-bottom: 0; transition: border-color 0.2s ease; }
 .effort-ruler:hover .er-mark { background: var(--primary); }
 .effort-ruler:hover .er-mark::before { border-top-color: var(--primary); }
 .effort-ruler.dragging :is(.er-fill, .er-mark) { transition: none; }
+/* A spring (Sean 2026-11-29, the motion board, "קפיץ"): the mark and the green run a little past the level and settle
+   back on it (their curve above), and the station it lands on jumps up taller and comes back; the names stay still. */
+.effort-ruler .er-major.land { transform-origin: 50% 100%; animation: er-jump 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.25s; }
+@keyframes er-jump { 40% { scale: 1 2.1; } }
 
 /* ---------- something at work, small (Sean 2026-11-28: the sign-in board's flower in every mark of a conversation at work) ---------- */
 /* Navira's flower as it loads everywhere (FlowerLoader, chat-serious.tsx Turning), at a mark's size: in the list by a
@@ -650,7 +748,7 @@
 .chat-login-says { display: flex; align-items: flex-start; gap: 7px; color: var(--ink-2); }
 .chat-login-says .icon { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--warn); }
 .login-pill {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 0;
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--s-ctl); padding: 0 16px; border: 0; border-radius: 0;
   background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font: inherit; font-weight: 500; cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -667,32 +765,49 @@
   .login-pill:active { scale: none; }
 }
 
-/* ---------- voice typing (Sean 2026-11-28, the voice board, option o1 "דיו שקט") ---------- */
-/* Its button: square in a fine rule like the box's others, turning to ink under the pointer; listening, a little larger
-   and green, its four white bars moving with the voice; the language it listens in a square button beside it, popping in. */
+/* ---------- voice typing (Sean 2026-11-29, the round-two board, "לוח נורות" rising out of the box's top) ---------- */
+/* Its button: square in a fine rule like the box's others, turning to ink under the pointer; listening, green with a
+   small white square for stopping in it, the same size. The language it listens in, a square button beside it, comes in
+   quietly, fading up into its place. */
 :root[data-look="serious"] .voice-go {
-  width: 40px; height: 40px; border: 1px solid var(--line); background: none; color: var(--ink); isolation: auto;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, width 0.25s ease, height 0.25s ease, scale 0.15s ease;
+  width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); background: none; color: var(--ink); isolation: auto;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
 }
 :root[data-look="serious"] .voice-go .icon { width: 19px; height: 19px; filter: none; }
 :root[data-look="serious"] .voice-go:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .voice-go.on { width: 44px; height: 44px; border-color: var(--primary); background: var(--primary); color: #fff; }
+:root[data-look="serious"] .voice-go.on { border-color: var(--primary); background: var(--primary); color: #fff; }
 :root[data-look="serious"] .voice-go.on:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
 :root[data-look="serious"] .voice-go:focus-visible { outline-color: var(--ink); }
-:root[data-look="serious"] .voice-bars { filter: none; }
-:root[data-look="serious"] .voice-bars i { background: currentColor; }
+.voice-stop { width: 11px; height: 11px; background: currentColor; animation: sch-voice-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 :root[data-look="serious"] .voice-lang {
-  width: 40px; height: 40px; border: 1px solid var(--line); color: var(--ink); font: 400 13px/1 var(--s-mono);
-  animation: sch-voice-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); font: 400 13px/1 var(--s-mono);
+  animation: sch-voice-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 :root[data-look="serious"] .voice-lang:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-@keyframes sch-voice-pop { from { opacity: 0; scale: 0.6; } }
-/* While it listens, in the glow's place: the box's rule green, and the pale green ring round it that voice.tsx swells
-   with the voice (VoiceGlow, as the box's shadow), its own transition off so it follows the voice at once. */
-:root[data-look="serious"] .composer-box[data-listening], :root[data-look="serious"] .composer-box.tall[data-listening] {
-  transition: border-color 0.25s ease, background-color 0.2s ease, outline-color 0.3s ease;
+@keyframes sch-voice-in { from { opacity: 0; translate: 0 6px; } }
+/* The lights (voice.tsx VoiceLights): no strip and no rule round them, only the squares, the box's width, rising out
+   of its top edge and cut there, so they come up out of the box and sink back into it. Eight high and faint, fading
+   toward the top, as a thing in the background (Sean 2026-11-29: "נטו ברקע ויותר גדול ולגובה... קצת FADED"). */
+.composer-box { position: relative; }
+.voice-lights { position: absolute; z-index: -1; bottom: calc(100% + 1px); inset-inline: 0; height: 77px; overflow: hidden; pointer-events: none; opacity: 0.7; mask-image: linear-gradient(to top, #000 30%, transparent); }
+.vl-strip { height: 100%; animation: vl-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.voice-lights:not(.on) .vl-strip { animation: vl-sink 0.36s cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes vl-rise { from { translate: 0 100%; } }
+@keyframes vl-sink { to { translate: 0 100%; } }
+.vl-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, 7px); grid-auto-columns: 7px; gap: 3px; justify-content: center; align-content: end; height: 100%; }
+/* Only the lit squares show; the rest are not there at all (Sean 2026-11-29: "אל תראה את הריבועים שלא דולקים"). */
+.vl-grid i { background: transparent; transition: background-color 0.1s linear; }
+/* While they show, the box loses the faint grey ring it has under the pointer or the keys, fading it out. */
+:root[data-look="serious"] .composer-box:has(> .voice-lights.on) { box-shadow: none; }
+/* On a new conversation the greeting rises out of their way while they show, and comes back down after (Sean
+   2026-11-29: "להעלות את הטקסט יותר למעלה"). */
+.chat-new-head { transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.chat-new-body:has(.voice-lights.on) .chat-new-head { translate: 0 -56px; }
+@media (prefers-reduced-motion: reduce) { .chat-new-head { transition: none; } }
+.vl-grid i.lit { background: var(--primary); }
+@media (prefers-reduced-motion: reduce) {
+  .vl-strip, .voice-lights:not(.on) .vl-strip, .voice-stop, :root[data-look="serious"] .voice-lang { animation: none; }
 }
-:root[data-look="serious"] .composer-box[data-listening="on"], :root[data-look="serious"] .composer-box[data-listening="on"]:is(:hover, :focus-within) { border-color: var(--primary); }
 
 /* ---------- a temporary conversation (Sean 2026-11-28, the voice board, option o1) ---------- */
 /* Switched on, two dashed squares in the ink wash out from its button over the page, the second finer and a beat behind,
@@ -744,6 +859,8 @@
   :root[data-look="serious"] .more-menu.tm, :root[data-look="serious"] .more-menu.tm:popover-open { translate: none; }
   :root[data-look="serious"] :is(.tm-level, .voice-lang) { animation: none !important; }
   :is(.effort-ruler .er-fill, .effort-ruler .er-ghost, .effort-ruler .er-major, .effort-ruler .er-mark, .effort-back-icon, .tm-level > button .icon) { transition: none !important; }
+  .effort-ruler .er-major.land { animation: none; }
+  .composer-box :is(.go-frame rect, .go-fill, .seek-go .icon) { transition: none !important; }
   :root[data-look="serious"] .voice-go { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
   /* A row's pin and ⋯ are simply there under the pointer, and its title simply makes room. */
   :root[data-look="serious"] .threads .thread.thread-row, :root[data-look="serious"] .threads .thread-row :is(.thread-pin, .thread-more, .thread-end > *) { transition-duration: 0.01s !important; transition-delay: 0s !important; }

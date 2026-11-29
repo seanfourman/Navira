@@ -14,7 +14,7 @@ import { documentPaths } from "./data";
 import { effortsFrom, isEffort, type Effort } from "./efforts";
 import { ACCESS, createPolicy, REPO, type Access } from "./policy";
 import { loadSettings } from "./settings";
-import { matches, type Meta } from "./threads";
+import { begunByTask, matches, type Meta } from "./threads";
 import { titleFor } from "./titles";
 import { attachmentContent, findUpload, removeUpload, uploadNote, type Upload } from "./uploads";
 import { APP_DIR } from "./user";
@@ -44,6 +44,18 @@ export function defaultEfforts(): Record<string, Effort> {
   const read = (file: string): Record<string, any> => { try { return JSON.parse(readFileSync(file, "utf8")) ?? {}; } catch { return {}; } };
   const sources = [path.join(dir, "settings.json"), path.join(REPO, ".claude", "settings.json"), path.join(REPO, ".claude", "settings.local.json")].map(read);
   return effortsFrom(sources, MODELS, process.env.CLAUDE_CODE_EFFORT_LEVEL);
+}
+// The model a conversation gets where none is picked, as this computer's Claude Code settings name it (the last
+// source that sets one, the environment over them all), or undefined where none does. For the model button, which
+// names it rather than saying "automatic" (chat.tsx ModelMenu, Sean 2026-11-29).
+export function defaultModel(): string | undefined {
+  const dir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+  const read = (file: string): Record<string, any> => { try { return JSON.parse(readFileSync(file, "utf8")) ?? {}; } catch { return {}; } };
+  let model: string | undefined;
+  for (const source of [path.join(dir, "settings.json"), path.join(REPO, ".claude", "settings.json"), path.join(REPO, ".claude", "settings.local.json")].map(read)) {
+    if (typeof source.model === "string" && source.model.trim()) model = source.model.trim();
+  }
+  return process.env.ANTHROPIC_MODEL?.trim() || model;
 }
 
 type Pending = { resolve: (r: PermissionResult) => void; tool?: string; input: Record<string, unknown>; rememberKey?: string };
@@ -87,6 +99,10 @@ class Session {
   // Its place in the list (threads.ts): when it was pinned to the top, whether it is archived, the project it is in.
   pinned?: number;
   archived = false;
+  // When the user last wrote in it: the list is in this order, so a conversation written in again goes to its top
+  // (Sean 2026-11-29: "אם אני רושם הודעה בצ'אט ישן זה לא מקפיץ אותו לצאט הכי חדש?"). One saved before this counts
+  // from when it began.
+  activeAt?: number;
   project?: string;
   // A conversation the daily run opened, not the user (runUnattended, runTask): kept out of the conversations' list,
   // in a drawer of its own, and never announced as if the user had started it (Sean 2026-11-14: "אני לא רוצה לראות
@@ -109,7 +125,7 @@ class Session {
     const engine = this.agent === "codex" ? ENGINE_NAMES.openai : this.engine;
     // One the server's own work began is no plain chat to the page: its next message goes to the agent (takeOver), so
     // the access to pick shows from the start.
-    return { id: this.id, title: this.title, status: this.status, createdAt: this.createdAt, cost: this.cost, model: this.model, access: this.access, plain: this.plain && !this.fromTask(), engine, ...(this.effort ? { effort: this.effort } : {}), agent: this.agent, pinned: this.pinned, archived: this.archived, project: this.project, ...(this.temporary ? { temporary: true } : {}), ...(this.auto ? { auto: true } : {}) };
+    return { id: this.id, title: this.title, status: this.status, createdAt: this.createdAt, activeAt: this.activeAt ?? this.createdAt, cost: this.cost, model: this.model, access: this.access, plain: this.plain && !this.fromTask(), engine, ...(this.effort ? { effort: this.effort } : {}), agent: this.agent, pinned: this.pinned, archived: this.archived, project: this.project, ...(this.temporary ? { temporary: true } : {}), ...(this.auto ? { auto: true } : {}) };
   }
 
   // Renamed, pinned or not, archived or not, moved into a project or out of one (threads.ts metaChange).
@@ -153,6 +169,7 @@ class Session {
   }
 
   private emit(event: AgentEvent, keep = true) {
+    if (keep && event.t === "user") this.activeAt = Date.now();
     if (keep) { this.events.push(event); this.scheduleSave(); }
     for (const fn of this.subscribers) fn(event);
   }
@@ -172,7 +189,9 @@ class Session {
 
   save() {
     if (this.gone || this.temporary) return;
-    writeFileSync(path.join(DATA, `${this.id}.json`), JSON.stringify({ ...this.summary(), claudeId: this.claudeId, agentThreadId: this.agentThreadId, metered: this.metered, events: this.events }));
+    // Its own plain mark, not the list's (summary hides it while the server's own work began it, fromTask), so one the
+    // server began is still known as that once it is loaded again, and its agent is told what was done (takeOver).
+    writeFileSync(path.join(DATA, `${this.id}.json`), JSON.stringify({ ...this.summary(), plain: this.plain, claudeId: this.claudeId, agentThreadId: this.agentThreadId, metered: this.metered, events: this.events }));
   }
 
   // ChatGPT's turn in a conversation it works in as an agent: what was attached goes in as pictures it sees, or as a
@@ -618,7 +637,9 @@ class Session {
         for (const block of message.message.content as any[]) {
           if (block.type === "text" && !parent && block.text.trim()) this.emit({ t: "text", text: block.text });
           // A step a helper ran inside another step says which, for the chat to hang it under that step (chat.tsx stepTree).
-          if (block.type === "tool_use") this.emit({ t: "tool", id: block.id, name: block.name, target: toolTarget(block.name, block.input), nested: Boolean(parent), ...(parent ? { parent } : {}), files: toolFiles(block.name, block.input) });
+          // A helper's step names its type, and the seat it reads from when it is one of the hiring panel's, for the chat
+          // to show the panel as its track (ui/council.ts).
+          if (block.type === "tool_use") this.emit({ t: "tool", id: block.id, name: block.name, target: toolTarget(block.name, block.input), nested: Boolean(parent), ...(parent ? { parent } : {}), files: toolFiles(block.name, block.input), ...helperOf(block.name, block.input) });
         }
       } else if (message.type === "user") {
         const content = (message.message as { content: unknown }).content;
@@ -746,6 +767,15 @@ function toolTarget(name: string, input: any): string {
   }
 }
 
+// What a helper's step says of it besides its description: its type (an agent of .claude/agents), and for one of the
+// hiring panel's readers (wolf-pack-reviewer) its seat, from the prompt /apply's Step 4c starts it with ("Your seat:
+// The Gate.").
+function helperOf(name: string, input: any): { subagent?: string; seat?: string } {
+  if ((name !== "Agent" && name !== "Task") || typeof input?.subagent_type !== "string" || !input.subagent_type) return {};
+  const seat = input.subagent_type === "wolf-pack-reviewer" ? String(input.prompt ?? "").match(/Your seat:\s*(The [A-Za-z ]{2,30}?)\s*[.\n]/)?.[1] : undefined;
+  return seat ? { subagent: input.subagent_type, seat } : { subagent: input.subagent_type };
+}
+
 // The project files a tool call writes, relative to the project, for the chat to offer once they exist: a file
 // written or edited, and the documents a command names. Nothing here is trusted; the server only serves the ones
 // in its document folders (resolveDocument in data.ts).
@@ -781,8 +811,9 @@ for (const name of readdirSync(DATA)) {
   if (!name.endsWith(".json")) continue;
   try {
     const saved = JSON.parse(readFileSync(path.join(DATA, name), "utf8"));
-    // A conversation saved before plain ones were marked was one by the ChatGPT model it named.
-    const plain = saved.plain === true || Boolean(providerOf(saved.model));
+    // Plain: marked so; or saved before plain ones were marked, when it was one by the ChatGPT model it named; or begun
+    // by the server's own work and taken over by no agent yet (threads.ts begunByTask).
+    const plain = saved.plain === true || Boolean(providerOf(saved.model)) || begunByTask(saved);
     const session = new Session(saved.id, saved.title, saved.model, saved.createdAt, false, ACCESS.includes(saved.access) ? saved.access : "ask", plain, saved.agent === "codex" ? "codex" : "claude");
     session.engine = typeof saved.engine === "string" ? saved.engine : undefined;
     session.effort = isEffort(saved.effort) ? saved.effort : undefined;
@@ -792,6 +823,7 @@ for (const name of readdirSync(DATA)) {
     session.cost = saved.cost ?? 0;
     session.metered = typeof saved.metered === "boolean" ? saved.metered : undefined;
     session.pinned = typeof saved.pinned === "number" ? saved.pinned : undefined;
+    session.activeAt = typeof saved.activeAt === "number" ? saved.activeAt : undefined;
     session.archived = saved.archived === true;
     session.project = typeof saved.project === "string" ? saved.project : undefined;
     // One saved before the daily run's conversations were marked is known by the title the run gives them
@@ -966,11 +998,13 @@ export async function deleteSession(id: string) {
   rmSync(path.join(DATA, `${id}.json`), { force: true });
   return true;
 }
-// The conversations a search finds (threads.ts matches), the newest first.
-export const searchSessions = (query: string) => [...sessions.values()].filter((s) => !s.temporary && matches(s, query)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map((s) => s.id);
+// The last the user wrote in a conversation, else when it began: the list's order.
+const lastActive = (s: Session) => s.activeAt ?? s.createdAt;
+// The conversations a search finds (threads.ts matches), the one written in last first.
+export const searchSessions = (query: string) => [...sessions.values()].filter((s) => !s.temporary && matches(s, query)).sort((a, b) => lastActive(b) - lastActive(a)).slice(0, 100).map((s) => s.id);
 // A project deleted: its conversations leave it.
 export function leaveProject(project: string) {
   for (const s of sessions.values()) if (s.project === project) s.setMeta({ project: null });
 }
-export const listSessions = () => [...sessions.values()].map((s) => s.summary()).sort((a, b) => b.createdAt - a.createdAt);
+export const listSessions = () => [...sessions.values()].map((s) => s.summary()).sort((a, b) => b.activeAt - a.activeAt);
 export const sessionFileExists = (id: string) => existsSync(path.join(DATA, `${id}.json`));

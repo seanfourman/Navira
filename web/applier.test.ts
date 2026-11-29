@@ -190,10 +190,13 @@ describe("applier", () => {
       return "```latex\n" + CV + "```";
     };
     const steps: string[] = [];
+    const started = new Map<string, string>();
+    const done = new Map<string, { ok: boolean; preview: string }>();
     const text = await applyJob({
       input: "Junior Backend Developer at Acme. Python and SQL.", lang: "he", signal: never, run, root, ask, context: [], wolfPack: true,
       build: async (name) => ({ ok: true, output: `Saved user/documents/applications/${name}/Dana Cohen - Resume.pdf` }),
-      r: (rel) => files[rel] ?? "", record: () => "added", steps: { start: (id, t, n) => steps.push(`${n}`), done: () => {} },
+      r: (rel) => files[rel] ?? "", record: () => "added",
+      steps: { start: (id, t, n) => { steps.push(`${n}`); started.set(id, t); }, done: (id, ok, preview) => { done.set(id, { ok, preview }); } },
     });
     const name = "acme_ltd_junior_backend_developer";
     // The seven seats, the four marked so with the posting; then the Gate once more on the built CV.
@@ -201,13 +204,22 @@ describe("applier", () => {
     expect(wolves.slice(0, 7).filter((w) => w.posting).map((w) => w.seat).sort()).toEqual(["The Gate", "The Hiring Manager", "The Interrogator", "The Rival"]);
     expect(wolves).toHaveLength(8);
     expect(wolves[7].cv).toContain(ADDED_CV.trim().split("\n")[0]);
-    expect(steps).toEqual(expect.arrayContaining(["WolfPack", "FixPackReasons", "GateAgain"]));
+    // Each seat a step of its own, its seat as its target and its answer as its verdict and reason, for the chat's
+    // track (ui/council.ts); a rejection is an answer, not a failure. The writer says how many it fixed and how many
+    // stayed gaps.
+    expect(steps.filter((s) => s === "PanelSeat")).toHaveLength(7);
+    expect(steps).toEqual(expect.arrayContaining(["FixPackReasons", "GateAgain"]));
+    expect(steps).not.toContain("WolfPack");
+    const seatOf = (name: string) => [...started].find(([, t]) => t === name)![0];
+    expect(done.get(seatOf("The CEO"))).toEqual({ ok: true, preview: "PASS|small work first." });
+    expect(done.get(seatOf("The Rival"))).toEqual({ ok: true, preview: "REJECT|too minor." });
+    expect(done.get("pack-fix")).toEqual({ ok: true, preview: "1|1" });
     expect(readFileSync(path.join(root, "user", "cv", `main_${name}.tex`), "utf8")).toBe(ADDED_CV);
     const kept = readFileSync(path.join(root, "user", "documents", "applications", name, "wolf-pack.md"), "utf8");
     expect(kept).toContain("- The CEO: PASS, 40");
     expect(kept).toContain("GAP: Kafka never used.");
     expect(kept).toContain("## The Gate, reading the final CV");
-    expect(text).toContain("להקת הזאבים: 6 מתוך 7 דחו את הטיוטה. תוקנו 1 סיבות, וסיבה אחת נשארה פער.");
+    expect(text).toContain("ועדת הקבלה: 6 מתוך 7 דחו את הטיוטה. תוקנו 1 סיבות, וסיבה אחת נשארה פער.");
     expect(text).toContain("הסינון האוטומטי: דוחה (40) לפני, עובר (91) אחרי.");
     expect(text).toContain(`user/documents/applications/${name}/wolf-pack.md`);
   });
@@ -275,7 +287,7 @@ describe("applier", () => {
       return { text, built };
     };
     const moderate = await tryIt({ ...EVALUATION, scores: { technical: 50, experience: 50, behavioral: 50, career: 50 } });
-    expect(moderate.text).toContain("I didn't write a CV, because the fit is Moderate Fit");
+    expect(moderate.text).toContain("No CV was written, because the fit is Moderate Fit");
     expect(moderate.built).toBe(false);
     const flagged = await tryIt(EVALUATION, "posting_guard: ⚠ instructions aimed at an AI");
     expect(flagged.text).toContain("the posting check found something suspicious");
@@ -290,7 +302,7 @@ describe("applier", () => {
       ask: async () => JSON.stringify({ ...EVALUATION, location_verdict: "FAIL" }), build: async () => { throw new Error("no build"); },
       steps: { start: () => {}, done: () => {} },
     });
-    expect(text).toContain("I didn't write a CV, because the location doesn't fit your settings.");
+    expect(text).toContain("No CV was written, because the location doesn't fit your settings.");
     expect(existsSync(path.join(root, "user", "cv"))).toBe(false);
   });
 
@@ -304,7 +316,7 @@ describe("applier", () => {
       ask: async () => JSON.stringify({ ...EVALUATION, company: "אקמה", role: "בודק תוכנה", location_verdict: "FAIL" }), build: async () => { throw new Error("no build"); },
       steps: { start: () => {}, done: () => {}, named: (n) => names.push(n) },
     });
-    expect(text).toContain("I didn't write a CV");
+    expect(text).toContain("No CV was written");
     expect(names).toEqual(["בודק תוכנה, אקמה"]);
   });
 

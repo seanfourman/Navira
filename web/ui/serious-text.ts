@@ -9,6 +9,7 @@ import docs from "./serious-text/docs";
 import entry from "./serious-text/entry";
 import intro from "./serious-text/intro";
 import job from "./serious-text/job";
+import notif from "./serious-text/notif";
 import portals from "./serious-text/portals";
 import profile from "./serious-text/profile";
 import saved from "./serious-text/saved";
@@ -17,4 +18,4 @@ import portfolio from "./serious-text/portfolio";
 import settings from "./serious-text/settings";
 
 export type PageText = { he: Record<string, any>; en: Record<string, any> };
-export const PAGE_TEXT: Record<string, PageText> = { saved, portals, apps, chat, profile, settings, ask, parts, entry, intro, job, companies, portfolio, docs };
+export const PAGE_TEXT: Record<string, PageText> = { saved, portals, apps, chat, profile, settings, ask, parts, entry, intro, job, companies, portfolio, docs, notif };

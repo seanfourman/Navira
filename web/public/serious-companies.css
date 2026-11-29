@@ -29,7 +29,7 @@
 [dir="ltr"] .cp-search input { text-align: left; }
 .cp-search input::placeholder { color: var(--ink-3); opacity: 1; }
 .cp-search input::-webkit-search-cancel-button { display: none; }
-.cp-x { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
+.cp-x { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; scale: 0.6; visibility: hidden;
   transition: opacity 0.18s ease, scale 0.2s ease, visibility 0s linear 0.2s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .cp-x.on { opacity: 1; scale: 1; visibility: visible; transition: opacity 0.2s ease, scale 0.3s var(--sv-ease), visibility 0s, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .cp-x:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: var(--bg); outline: none; }
@@ -116,7 +116,7 @@
 /* The company is the band's, so not on each row; a known company's mark goes under the title, as a flag. */
 .cp-nest .sv-tr > .sv-src, .cp-nest .sv-co-name { display: none; }
 .cp-nest .sv-co small { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--ink-2); font: 400 13px/1 var(--s-sans); white-space: nowrap; transition: color 0.2s ease; }
-.cp-nest .sv-co small::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 0; background: var(--line); transition: background-color 0.2s ease; }
+.cp-nest .sv-co small::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--line); transition: background-color 0.2s ease; }
 /* Its square white once the row turns to ink, not left grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
 .cp-nest .sv-tr:hover .sv-co small::before { background: var(--bg); }
 @media (min-width: 768px) {
@@ -151,7 +151,7 @@
 .cp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: end; }
 .cp-mono { color: var(--ink-3); font: 400 13px/1 var(--s-mono); }
 .cp-ai { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font: 400 11px/1 var(--s-mono); letter-spacing: 0.06em; }
-.cp-ai::before { content: ""; width: 6px; height: 6px; border-radius: 0; background: currentColor; }
+.cp-ai::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: currentColor; }
 .cp-go.s-next { gap: 10px; font-size: 18px; }
 .cp-go svg { width: 22px; height: 12px; }
 .cp-note { color: var(--ink-3); font: 400 13px/1.5 var(--s-sans); }

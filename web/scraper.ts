@@ -66,15 +66,15 @@ export function parseFits(answer: string, count: number) {
 
 const WORDS = {
   he: {
-    title: "חיפוש חכם", searched: (roles: number, markets: number) => `חיפשתי ${roles} תפקידים ${markets === 1 ? "בשוק אחד" : `ב-${markets} שווקים`}.`,
+    title: "חיפוש חכם", searched: (roles: number, markets: number) => `החיפוש כלל ${roles} תפקידים ${markets === 1 ? "בשוק אחד" : `על פני ${markets} שווקים`}.`,
     found: (n: number) => (n ? `נשמרו ${n} משרות חדשות.` : "לא נמצאו משרות חדשות."), already: (n: number) => (n ? `${n} כבר היו ברשימה.` : ""),
-    by: (names: string) => `ההתאמה מ-${names}.`, skipped: "דילגתי עליהן", failed: (list: string) => `לא התקבלו תוצאות מ: ${list}.`,
+    by: (names: string) => `ההתאמה נקבעה בעזרת ${names}.`, skipped: "משרות שדולגו", failed: (list: string) => `לא התקבלו תוצאות מהאתרים: ${list}.`,
     unjudged: (n: number) => `${n} לא נבדקו, ויימצאו שוב בחיפוש הבא.`, stopped: "החיפוש נעצר באמצע, ומה שכבר נבדק נשמר.",
     cols: ["#", "התאמה", "תפקיד", "חברה", "מקום", "קישור"], open: "פתיחה", fits: { high: "גבוהה", medium: "בינונית", low: "נמוכה" } as Record<string, string>,
     next: "הן מחכות בדף המשרות שלי, בלשונית \"המשרות שנאספו\", הכי מתאימות קודם. ליד כל אחת יש כפתור לדירוג מדויק.",
-    daily: "חיפוש יומי", searchedDaily: (roles: number, channels: number) => `חיפשתי ${roles} תפקידים בלינקדאין וב-freehire, וקראתי ${channels} ערוצי טלגרם, בלי AI.`,
-    portals: "בדיקת פורטלים", read: (n: number) => `קראתי את רשימות המשרות של ${n === 1 ? "מעסיק אחד" : `${n} מעסיקים`}.`, boards: "וחיפשתי את התפקידים ב-AllJobs, בדרושים וב-JobMaster.",
-    discovered: (names: string[]) => `מצאתי במערכות הגיוס ${names.length === 1 ? "חברה חדשה" : `${names.length} חברות חדשות`} עם משרות בישראל, ומעכשיו אקרא גם את המשרות שלהן: ${names.join(", ")}.`,
+    daily: "חיפוש יומי", searchedDaily: (roles: number, channels: number) => `החיפוש כלל ${roles} תפקידים בלינקדאין ובאתר freehire, ונקראו ${channels} ערוצי טלגרם, בלי AI.`,
+    portals: "בדיקת פורטלים", read: (n: number) => `נקראו רשימות המשרות של ${n === 1 ? "מעסיק אחד" : `${n} מעסיקים`}.`, boards: "בנוסף, התפקידים נבדקו באתרים AllJobs, JobMaster ודרושים.",
+    discovered: (names: string[]) => `במערכות הגיוס ${names.length === 1 ? "נמצאה חברה חדשה" : `נמצאו ${names.length} חברות חדשות`} עם משרות בישראל, ומעכשיו המשרות שלהן ייקראו גם הן: ${names.join(", ")}.`,
     none: "אין עכשיו פורטלים לקרוא: כולם כבויים, או שמעסיקים שמחוץ להייטק כבויים בהגדרות.",
   },
   en: {
@@ -86,7 +86,7 @@ const WORDS = {
     next: "They're waiting on the My jobs page, in the \"Navira's haul\" tab, the best fits first. Each has a button for an exact ranking.",
     daily: "Daily search", searchedDaily: (roles: number, channels: number) => `Searched ${roles} roles on LinkedIn and freehire and read ${channels} Telegram channels, with no AI.`,
     portals: "Portals check", read: (n: number) => `Read the job lists of ${n === 1 ? "one employer" : `${n} employers`}.`, boards: "Searched the roles on AllJobs, Drushim and JobMaster too.",
-    discovered: (names: string[]) => `Found ${names.length === 1 ? "a new company" : `${names.length} new companies`} with jobs in Israel on the recruiting platforms, and will read their jobs from now on: ${names.join(", ")}.`,
+    discovered: (names: string[]) => `Found ${names.length === 1 ? "a new company" : `${names.length} new companies`} with jobs in Israel on the recruiting platforms; their jobs are read from now on: ${names.join(", ")}.`,
     none: "There are no portals to read right now: they're all switched off, or employers outside high-tech are off in the settings.",
   },
 };
@@ -98,8 +98,8 @@ const defaultSearch: Search = (role, settings, signal) => searchJobs(role, "14",
 type Judging = { ask: Ask; steps: Steps; signal: AbortSignal; lang: "he" | "en"; run?: Run; system?: string; today?: string; rules?: Settings; found?: (jobs: NewJob[]) => void };
 
 const RULE_WORDS = {
-  he: { senior: "כותרת בכירה מהרמה שמחפשים", far: "באזור שהוחרג בהגדרות", student: "משרת סטודנט, וההגדרות לא רוצות כאלה", field: "לא בתחום התפקידים" },
-  en: { senior: "a senior title, above the level searched for", far: "in an area the settings exclude", student: "a student position, which the settings don't want", field: "not in the roles' field" },
+  he: { senior: "כותרת בכירה מהרמה שמחפשים", far: "באזור שהוחרג בהגדרות", student: "משרת סטודנט, וההגדרות מסננות כאלה", field: "לא בתחום התפקידים" },
+  en: { senior: "a senior title, above the level searched for", far: "in an area the settings exclude", student: "a student position, which the settings filter out", field: "not in the roles' field" },
 };
 
 // The quick fit with no AI, from a hit's title and area alone: the words the automatic score matches roles by

@@ -7,8 +7,8 @@ const text: PageText = {
     // Each step's title on the paper, the small line over it, its name in the big colour cell, and its name under its
     // circle on the track (short, eight of them fit across the cell).
     title: {
-      download: "Navira במחשב שלך", hello: "ברוכים הבאים ל-Navira", name: "איך קוראים לך?", ai: "עם איזה AI לעבוד?",
-      cv: "קורות החיים שלך", search: "איפה מחפשים?", mail: "משרות במייל?", done: "יוצאים לדרך", almost: "כמעט שם",
+      download: "Navira במחשב שלך", hello: "ברוכים הבאים אל Navira", name: "איך קוראים לך?", ai: "עם איזה AI לעבוד?",
+      cv: "קורות החיים שלך", search: "איפה מחפשים?", mail: "משרות במייל?", done: "ההיכרות הסתיימה", almost: "עוד כמה פרטים",
     },
     kicker: {
       download: "התוכנה במחשב", hello: "פתיחה", name: "שם", ai: "AI", cv: "קורות חיים", search: "חיפוש", mail: "מייל יומי", done: "סיום",
@@ -43,7 +43,7 @@ const text: PageText = {
     enable: "כן, לשלוח לי",
     help: {
       kicker: "סיסמת אפליקציה",
-      laptop: "העמוד של Google נפתח בחלון חדש. אחרי האישור, מקלידים כאן את 16 האותיות ש-Google מראים.",
+      laptop: "העמוד של Google נפתח בחלון חדש. אחרי האישור, מקלידים כאן את 16 האותיות שמופיעות בו.",
       google: "לעמוד של Google",
     },
     // The end: the word ringed by hand, when the first search goes out, and the cells that sum up what was set.
@@ -57,7 +57,7 @@ const text: PageText = {
       noPlace: "עוד לא נבחר איפה לחפש.", noRole: "עוד לא נבחר תפקיד.",
       built: "הפרופיל נבנה", reading: "הקבצים בקריאה", from: "מתוך {list}", fromTalk: "מהתשובות בשיחה",
       noProfile: "עוד אין פרופיל.",
-      needAi: "צריך לחבר לפחות אחד.", backup: "ו-{name} לגיבוי כשנגמרת המכסה",
+      needAi: "צריך לחבר לפחות אחד.", backup: "וגם {name}, לגיבוי כשנגמרת המכסה",
       to: "אל {email}", mailOff: "אפשר להפעיל אותו בהגדרות.",
       noName: "השם עוד חסר.",
     },
@@ -65,7 +65,7 @@ const text: PageText = {
   en: {
     title: {
       download: "Navira is on your computer", hello: "Welcome to Navira", name: "What's your name?", ai: "Which AI to work with?",
-      cv: "Your CV", search: "Where to look?", mail: "Jobs by email?", done: "Off we go", almost: "Almost there",
+      cv: "Your CV", search: "Where to look?", mail: "Jobs by email?", done: "Setup is complete", almost: "A few details left",
     },
     kicker: {
       download: "The program", hello: "Start", name: "Name", ai: "AI", cv: "CV", search: "Search", mail: "Daily email", done: "Done",

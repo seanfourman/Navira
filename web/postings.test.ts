@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ChatbotError } from "./chatbots";
@@ -97,6 +97,69 @@ describe("postings", () => {
     expect(noPart.postings.view(kept)!.posting.lines).toEqual(["Menu", "Old words"]);
     expect(noPart.postings.open(JOB)!.reading).toBeNull();
     expect(noPart.fetches()).toBe(1);
+  });
+
+  test("a job board's or Comeet's posting read from its page before their own reader is read again once on opening; other sites' stay", async () => {
+    const BOARD = { url: "https://www.gotfriends.co.il/jobslobby/software/data-engineer/155610/", title: "Data Engineer", company: "Gotfriends", location: "" };
+    const COMEET = { url: "https://www.comeet.com/jobs/acme/73.009/data-engineer/C6.472", title: "Data Engineer", company: "Acme", location: "" };
+    const TEASER = { url: "https://t.me/hitechjobsjunior/2999", title: "Data Engineer", company: "Acme", location: "" };
+    const pages: Record<string, string> = {
+      "www.gotfriends.co.il": `<html><body><header>שלום, אורח</header><div class="positionItem"><div class="item"><h1 class="title">Data Engineer</h1><div class="item_content"><div class="inner"><div class="desc">${PAGE_TEXT}</div></div></div></div></div><footer>הצהרת שימוש בעוגיות</footer></body></html>`,
+      "www.comeet.com": `<html><body><p>Thanks for your interest in {{company.name}}.</p><p>We're sorry, but there are currently no open positions.</p></body></html>`,
+    };
+    const fetched: string[] = [];
+    const run: Run = async (argv) => {
+      if (argv.some((a) => a.includes("fetch_page.py"))) {
+        const target = argv[argv.indexOf("tools/fetch_page.py") + 1];
+        fetched.push(target);
+        writeFileSync(argv[argv.indexOf("--out") + 1], pages[new URL(target).hostname] ?? "");
+        return { code: 0, out: "HTTP 200 size=10 saved=x", err: "" };
+      }
+      const html = readFileSync(argv[argv.indexOf("--in") + 1], "utf8");
+      return { code: 0, out: guardOut(html.replace(/<[^>]+>/g, "\n").trim()), err: "" };
+    };
+    const seen = { gf: { url: BOARD.url, status: "new" }, cm: { url: COMEET.url, status: "new" } };
+    const s = setup({ run, seen: () => seen });
+    const store = (job: typeof BOARD, read: Record<string, unknown>, at = "2026-11-20T00:00:00Z") => {
+      const id = jobId(job.url)!;
+      writeFileSync(path.join(s.dir, `${id}.json`), JSON.stringify({ id, ...job, read: { at, status: "read", ...read } }));
+      return id;
+    };
+    // Gotfriends read whole by page reader 2: read again from its job's box, as data, and not again after.
+    const gf = store(BOARD, { source: "page", v: 2, lines: ["דלג לתפריט ראשי", "שלום, אורח", "Old words"] });
+    expect(s.postings.open(BOARD)!.reading).toBe("page");
+    await s.postings.readJob(gf);
+    const read = s.postings.view(gf)!.posting;
+    expect(read.source).toBe("data");
+    expect(read.lines[0]).toBe("Data Engineer");
+    expect(read.lines.join("\n")).toContain("We build data pipelines with Python");
+    for (const gone of ["שלום, אורח", "Old words", "עוגיות"]) expect(read.lines.join("\n")).not.toContain(gone);
+    expect(s.postings.open(BOARD)!.reading).toBeNull();
+    // Comeet's page with no open positions, kept as a posting before: read again, and closed, leaving the list.
+    const cm = store(COMEET, { source: "page", v: 2, lines: ["Thanks for your interest in {{company.name}}.", "We're sorry, but there are currently no open positions."] });
+    expect(s.postings.open(COMEET)!.reading).toBe("page");
+    await s.postings.readJob(cm);
+    expect(s.postings.view(cm)!.posting.status).toBe("expired");
+    expect(s.applied).toEqual([{ key: "cm", status: "expired", reason: "closed" }]);
+    expect(fetched).toHaveLength(2);
+    // AllJobs, Nisha and Shapir need reader 4: a posting of theirs read by 3 is read again; Gotfriends' read by 3 isn't.
+    const now = new Date().toISOString();
+    const ALLJOBS = { url: "https://www.alljobs.co.il/Search/UploadSingle.aspx?JobID=8920650", title: "Data Engineer", company: "Acme", location: "" };
+    store(ALLJOBS, { source: "page", v: 3, lines: ["Senior Backend Developer", "Other jobs"] }, now);
+    expect(s.postings.open(ALLJOBS)!.reading).toBe("page");
+    await s.postings.readJob(jobId(ALLJOBS.url)!);
+    store(ALLJOBS, { source: "page", v: 4, lines: ["Data Engineer"] }, now);
+    // Read by this reader already, from Comeet's own data, another site's page read by 2, or a Telegram teaser read
+    // since its links were followed this way: nothing is read.
+    store(BOARD, { source: "page", v: 3, lines: ["Data Engineer"] }, now);
+    store(COMEET, { source: "data", lines: ["Data Engineer", "Python"] }, now);
+    store({ ...JOB }, { source: "page", v: 2, lines: ["Data Engineer"] }, now);
+    store(TEASER, { source: "data", tg: 3, lines: ["Data Engineer at Acme", "Press here to apply"] }, now);
+    for (const job of [BOARD, COMEET, JOB, TEASER, ALLJOBS]) expect(s.postings.open(job)!.reading).toBeNull();
+    // A teaser read before this way is read again.
+    store(TEASER, { source: "data", tg: 2, lines: ["Data Engineer at Acme", "Press here to apply"] }, now);
+    expect(s.postings.open(TEASER)!.reading).toBe("page");
+    await s.postings.readJob(jobId(TEASER.url)!);
   });
 
   test("the AI reads a job only when asked, once, and its score and layout are kept for the page", async () => {

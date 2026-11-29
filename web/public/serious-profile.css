@@ -6,7 +6,7 @@
   max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); color: var(--ink); }
 .spf-kicker { margin: 0; font: 400 12px/1.3 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
 .spf-part, .spf-hero, .spf-col { scroll-margin-top: calc(var(--s-head-h) + 12px); }
-.spf .s-pill.spf-sm { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.spf .s-pill.spf-sm { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
 .spf .s-pill.spf-sm .icon { width: 15px; height: 15px; stroke-width: 1.7; }
 .spf .s-pill.spf-pen .icon { transition: rotate 0.35s var(--spf-spring); }
 .spf .s-pill.spf-pen:hover .icon { rotate: -16deg; }
@@ -14,14 +14,14 @@
 .spf .s-pill { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 
 /* A square button in a thin rule, turning to ink under the pointer, its name floating over it in an ink label. */
-.spf-round { position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
+.spf-round { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--s-ctl); height: var(--s-ctl); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
 .spf-round:hover, .spf-round.on, .spf-round[aria-expanded="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .spf-round:active { scale: 0.92; }
 .spf-round:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 .spf-round .icon { width: 18px; height: 18px; stroke-width: 1.6; }
 .spf-round .icon-edit { transition: rotate 0.35s var(--spf-spring); }
 .spf-round:hover .icon-edit { rotate: -16deg; }
-.spf-round.sm { width: 34px; height: 34px; }
+.spf-round.sm { width: var(--s-ctl-sm); height: var(--s-ctl-sm); }
 .spf-round.sm .icon { width: 16px; height: 16px; }
 /* Its name opens inward from the button, which mostly stands at the end of its line (at the start, in the details). */
 .spf-tip { position: absolute; z-index: 8; bottom: calc(100% + 8px); inset-inline-end: 0; padding: 5px 10px; background: var(--ink); color: var(--bg); font: 400 12px/1.2 var(--s-mono); white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 4px; transition: opacity 0.18s ease, translate 0.25s var(--spf-ease); }
@@ -161,9 +161,9 @@
 .spf-detail::before { content: ""; position: absolute; top: -9px; inset-inline-start: calc(var(--at, 50%) - 8px); width: 16px; height: 16px; border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); background: var(--bg); rotate: 45deg; transition: inset-inline-start 0.45s var(--spf-ease), opacity 0.25s ease; }
 .spf-detail.free::before { opacity: 0; }
 .spf-detail-grid { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 64px; padding-bottom: 36px; }
-.spf-ini { display: inline-grid; place-items: center; width: 48px; height: 48px; color: #fff; font: 400 21px/1 var(--s-head); }
+.spf-ini { display: inline-grid; place-items: center; width: var(--s-ini); height: var(--s-ini); color: #fff; font: 400 20px/1 var(--s-head); }
 .spf-ini.spf-t1 { color: var(--ink); }
-.spf-cap { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 0; transition: background-color 0.2s ease, color 0.2s ease; }
+.spf-cap { display: inline-grid; place-items: center; flex: none; width: var(--s-ini); height: var(--s-ini); border: 1px solid var(--ink); border-radius: 0; transition: background-color 0.2s ease, color 0.2s ease; }
 .spf-cap .icon { width: 20px; height: 20px; stroke-width: 1.5; }
 .spf-dt { margin: 18px 0 0; font: 400 38px/1.15 var(--s-head); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .spf-dc { display: block; margin: 12px 0 0; color: var(--ink-2); font: 400 14px/1.3 var(--s-mono); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -201,7 +201,7 @@
 
 /* The way's pencil asks which part, in a small sheet of ink that unrolls under it and rolls back up. */
 .spf-menu-wrap { position: relative; }
-.spf-menu { position: absolute; z-index: 9; top: calc(100% + 8px); inset-inline-end: 0; display: grid; min-width: 210px; padding: 4px 0; background: var(--ink); color: var(--bg); animation: spf-unroll 0.3s var(--spf-ease) both; }
+.spf-menu { position: absolute; z-index: 9; top: 100%; inset-inline-end: 0; display: grid; min-width: 210px; padding: 4px 0; background: var(--ink); color: var(--bg); animation: spf-unroll 0.3s var(--spf-ease) both; }
 .spf-menu.closing { pointer-events: none; animation: spf-rollup 0.2s cubic-bezier(0.5, 0, 0.75, 0) both; }
 @keyframes spf-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes spf-rollup { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
@@ -279,7 +279,7 @@ button.spf-w.on { text-decoration-color: transparent; }
 :root[data-look="serious"] .spf .prof-editor { display: grid; gap: 14px; margin-top: 14px; }
 :root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .code-box { margin: 0; padding: 16px 18px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); font: 400 13px/1.75 var(--s-mono); outline: none; transition: box-shadow 0.2s ease; }
 :root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .code-box:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-bright) 28%, transparent); }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn { min-height: 32px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 13px/1 var(--s-sans); filter: none; transform: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn { min-height: var(--s-ctl-sm); padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 13px/1 var(--s-sans); filter: none; transform: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 :root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); filter: none; }
 :root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn:active { scale: 0.97; transform: none; }
 :root[data-look="serious"] .spf .save-note { font: 400 13px/1.3 var(--s-mono); }

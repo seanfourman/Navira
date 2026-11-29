@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, s
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { createSession, createTaskSession, defaultEfforts, deleteSession, getSession, isAccess, leaveProject, listSessions, runTask, runUnattended, searchSessions } from "./agent";
+import { createSession, createTaskSession, defaultEfforts, defaultModel, deleteSession, getSession, isAccess, leaveProject, listSessions, runTask, runUnattended, searchSessions } from "./agent";
 import { AccountError, clearedCookie, createAuth, openedByHand, rememberedCookie, rememberedOf, sessionCookie, sessionOf } from "./auth";
 import { buildInterface, watchInterface } from "./build";
 import { createAutomation, mailWords, readMailAccount, saveMailAccount, sendMail, testMailHtml } from "./automation";
@@ -26,8 +26,10 @@ import { applyThroughTool, createPostings, seenReader } from "./postings";
 import { applyJob } from "./applier";
 import { JOB_ID, jobId } from "./ui/jobid";
 import { readPortalChecks, scanPortals, scrapeJobs, searchDaily } from "./scraper";
-import { alertText, createWatcher, desktopNotice, worthTelling, type AlertJob } from "./alerts";
-import { forgetKnown, jobGroup } from "./groups";
+import { alertText, createWatcher, desktopNotice, desktopWanted, postingAsks, siteTells, worthTelling, type AlertJob } from "./alerts";
+import { playNoticeSound } from "./notice-sound";
+import { markToldOpened, markToldSeen, recordTold, toldJobs } from "./alerts-told";
+import { forgetKnown, jobGroup, siteGroup } from "./groups";
 import { classifyLocation, conversationFiles, loadState, parseCsv, resolveDocument, searchJobs } from "./data";
 import { createAutoScores } from "./match";
 import { atsTerms, buildSource, EditError, isSourceKind, listEditableFiles, listSources, readChecks, readDocument, readEditableFile, readSource, saveChecks, saveDocument, saveEditableFile, saveSource, setApplicationStatus } from "./edit";
@@ -75,6 +77,10 @@ const remote = createRemote({
 // minute: here it is seen by the server (pageSeen), and on the site by the site.
 const PAGE_SEEN_MS = 75_000;
 let pageSeen = 0;
+// The last moment a page on this computer was on screen (not one on the site, passed on): while it is, it asks for the
+// jobs told every 20 seconds and says so (/api/alerts/told?page=shown), and it says when it goes out of sight
+// (page=hidden). Then the site's own band tells a new job, and the computer's notice waits (tellAlerts).
+let siteShownAt = 0;
 const openPlan = async () => {
   const away = await remote.openUrl().catch(() => null);
   return { url: away?.url ?? START_URL, already: Date.now() - pageSeen < PAGE_SEEN_MS || Boolean(away?.open) };
@@ -531,7 +537,7 @@ function turnedAway(url: URL) {
 body { margin: 0; display: grid; place-items: center; min-height: 100vh; background: #fff; color: #0f1419; font: 16px/1.6 "Inter Tight", Heebo, "Segoe UI", system-ui, sans-serif; text-align: center; }
 p { margin: 0 0 8px; } a { color: #2f7a3a; font-weight: 600; }
 </style></head><body><main>
-<p>כדי להיכנס ל-Navira, לוחצים כאן: <a href="${page}">כניסה ל-Navira</a></p>
+<p>כדי להיכנס אל Navira, לוחצים כאן: <a href="${page}">כניסה אל Navira</a></p>
 <p dir="ltr" lang="en">To open Navira, click here: <a href="${page}">Open Navira</a></p>
 </main></body></html>`;
   return new Response(html, {
@@ -627,6 +633,16 @@ function startList(job: "rank" | "scrape" | "portals", keys: string[] = []) {
 async function api(req: Request, url: URL): Promise<Response> {
   const parts = url.pathname.split("/").filter(Boolean).slice(1);
   if (req.method === "GET") {
+    // The jobs the live alerts told lately and when the user last looked (alerts-told.ts), for the site's place for
+    // them (Sean 2026-11-29).
+    if (parts[0] === "alerts" && parts[1] === "told") {
+      if (req.headers.get("x-pip-relayed") !== "1") {
+        const page = url.searchParams.get("page");
+        if (page === "shown") siteShownAt = Date.now();
+        else if (page === "hidden") siteShownAt = 0;
+      }
+      return json(toldForSite());
+    }
     if (parts[0] === "state") {
       const settings = loadSettings();
       // The introduction shows until it is finished or put aside; someone set up before it was made never sees it.
@@ -637,7 +653,7 @@ async function api(req: Request, url: URL): Promise<Response> {
       const kept = rememberedOf(req.headers.get("cookie"));
       const accounts = others.map((a) => a.name);
       const remembered = others.filter((a) => kept.has(a.id)).map((a) => a.name);
-      return json({ ...openJobs(loadState(settings, autoScores)), saved: stillOpen(readSaved()), settings, presets: REGION_PRESETS, sessions: listSessions(), projects: projects.list(), aiKeys: keyStatus(), aiLogins: await cliStatus(), claudeEfforts: defaultEfforts(), account: auth.user(), accounts, remembered, computer: COMPUTER, intro, remote: remote.status(), transcript: transcriptInfo() });
+      return json({ ...openJobs(loadState(settings, autoScores)), saved: stillOpen(readSaved()), settings, presets: REGION_PRESETS, sessions: listSessions(), projects: projects.list(), aiKeys: keyStatus(), aiLogins: await cliStatus(), claudeEfforts: defaultEfforts(), claudeModel: defaultModel(), account: auth.user(), accounts, remembered, computer: COMPUTER, intro, remote: remote.status(), transcript: transcriptInfo() });
     }
     if (parts[0] === "profile" || parts[0] === "rules") return json(readDocument(parts[0]));
     if (parts[0] === "checks") return json(readChecks());
@@ -691,8 +707,17 @@ async function api(req: Request, url: URL): Promise<Response> {
   }
 
   const body = await req.json().catch(() => ({})) as Record<string, any>;
+  // The user has looked at the jobs told (all marked read): none of them is new to them any more; or, with its id, one
+  // of them opened.
+  if (parts[0] === "alerts" && parts[1] === "told" && parts[2] === "seen") {
+    if (typeof body.id === "string" && body.id) markToldOpened(body.id);
+    else markToldSeen();
+    return json({ ok: true });
+  }
   // A job opened from a list, a search or the saved ones: its page, read now when it hasn't been; or read again.
   if (parts[0] === "job" && parts[1] === "open") {
+    // One the live alerts told is no longer new once opened, from whichever list (alerts-told.ts).
+    if (typeof body.url === "string") markToldOpened(body.url);
     const view = postings.open({ url: String(body.url ?? ""), title: String(body.title ?? ""), company: String(body.company ?? ""), location: String(body.location ?? ""), date: body.date ? String(body.date) : undefined });
     return view ? json(view) : json({ error: "bad_url" }, 400);
   }
@@ -809,6 +834,7 @@ async function api(req: Request, url: URL): Promise<Response> {
     if (parts[1] === "alert-test") {
       const settings = loadSettings();
       const he = language() === "he";
+      void playNoticeSound();
       const desktop = await desktopNotice(he ? "Navira: התראת בדיקה" : "Navira: a test alert", he ? "כך תיראה התראה על משרה חדשה." : "This is how a new job's alert looks.", `http://localhost:${PORT}/jobs`);
       const to = settings.automation.email || readMailAccount()?.user;
       // The email as an alert looks, with a job made up for it, marked as an example.
@@ -965,7 +991,7 @@ async function document(url: URL) {
     try {
       body = await joinWithTranscript(abs);
     } catch {
-      return new Response("The CV and the transcript could not be joined; they can be downloaded separately. לא הצלחתי לחבר את קורות החיים ואת גיליון הציונים, אפשר להוריד אותם בנפרד.", {
+      return new Response("The CV and the transcript could not be joined; they can be downloaded separately. קורות החיים וגיליון הציונים לא חוברו לקובץ אחד, אפשר להוריד אותם בנפרד.", {
         status: 422, headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
       });
     }
@@ -1022,19 +1048,42 @@ async function readForAlert(j: { url: string; title: string; company: string; lo
   return p?.read ? { status: p.read.status, years: p.read.years?.min ?? null } : null;
 }
 
+// The jobs told lately as the site's bell and its page of new jobs show them (ui/notices.tsx): each in one of three
+// groups (groups.ts siteGroup), with the first things its posting asks, when they are known; when the user last looked
+// and the ones opened since; and how the alerts stand, for the page's line over them.
+function toldForSite() {
+  const { seenAt, opened, jobs } = toldJobs();
+  const settings = loadSettings();
+  return {
+    seenAt, opened,
+    jobs: jobs.map((j) => ({
+      id: j.id, url: j.url, title: j.title, company: j.company, location: j.location, posted: j.posted, toldAt: j.toldAt,
+      group: siteGroup(j), asks: postingAsks(j.lines),
+    })),
+    alerts: { enabled: settings.alerts.enabled, every: settings.alerts.every, checkedAt: watcher.status().last },
+  };
+}
+
 async function tellAlerts(jobs: AlertJob[]) {
   const settings = loadSettings();
+  // Each job with what its posting asks, from its words as read for the alert (readForAlert, so no new read): kept in
+  // the site's list of what was told (alerts-told.ts), and on Telegram as its card.
+  const read = await Promise.all(jobs.map(async (j) => {
+    const p = await postings.readNow({ url: j.url, title: j.title, company: j.company, location: j.location, date: j.posted }).catch(() => null);
+    return { ...j, lines: p?.read?.lines };
+  }));
+  recordTold(read);
   const text = alertText(jobs, language(), `http://localhost:${PORT}/jobs`);
-  if (settings.alerts.desktop) await desktopNotice(text.headline, text.notice, text.open);
+  // Not on the computer while a page of it is on screen with the site's band on: the band tells it there.
+  // The bubble whenever the site isn't on screen to play it, by the program itself (Sean 2026-11-29: "אני רוצה לשמוע את
+  // ההתראות על משרה חדשה תמיד"), with the computer's notice when that is on, or alone.
+  if (!siteTells(settings.alerts, siteShownAt)) void playNoticeSound();
+  if (desktopWanted(settings.alerts, siteShownAt)) await desktopNotice(text.headline, text.notice, text.open);
   const to = settings.automation.email || readMailAccount()?.user;
   if (settings.alerts.email && to) await sendMail({ to, subject: text.subject, body: text.body, html: text.html, attachments: [] });
   // On Telegram too, once the bot knows the user's chat (Sean 2026-11-23: "אני לא מקבל הודעות בטלגרם על משרות"), each
-  // job as a card with what its posting asks, from its words as read for the alert (readForAlert, so no new read).
+  // job as a card with what its posting asks.
   if (settings.alerts.telegram && readTgAccount()) {
-    const read = await Promise.all(jobs.map(async (j) => {
-      const p = await postings.readNow({ url: j.url, title: j.title, company: j.company, location: j.location, date: j.posted }).catch(() => null);
-      return { ...j, lines: p?.read?.lines };
-    }));
     const sent = await sendTelegram({ kind: "html", text: alertText(read, language(), `http://localhost:${PORT}/jobs`).chat }, language());
     if (sent.status !== "sent") console.log(`live alert on Telegram: ${sent.status} ${sent.detail ?? ""}`);
   }

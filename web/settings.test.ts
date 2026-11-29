@@ -253,3 +253,12 @@ describe("syncWorkspace", () => {
     expect(readFileSync(path.join(repo, "user/CLAUDE.md"), "utf8")).toContain("Rome");
   });
 });
+
+describe("the live alerts' settings", () => {
+  test("the band in the site is on unless turned off, as the other ways are", () => {
+    expect(validateSettings({}).alerts).toEqual({ enabled: false, email: true, telegram: true, desktop: true, site: true, every: 15 });
+    expect(validateSettings({ alerts: { site: false } }).alerts.site).toBe(false);
+    expect(validateSettings({ alerts: { site: "no" } }).alerts.site).toBe(true);
+    expect(validateSettings({ alerts: { enabled: true, desktop: false, site: false, every: 7 } }).alerts).toEqual({ enabled: true, email: true, telegram: true, desktop: false, site: false, every: 15 });
+  });
+});

@@ -1,9 +1,9 @@
 // Shared building blocks. Text from postings and from the agent always goes in as text, never as HTML.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, ArchiveRestore, ArrowLeftRight, ArrowUp, Award, Bookmark, BookOpenText, BriefcaseBusiness, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleEllipsis, Clapperboard, Cpu, createLucideIcon, Download, Ellipsis, ExternalLink, Feather, FileText, Folder, FolderGit2, FolderInput, FolderOpen, FolderPlus, Gauge,
-  Gem, Globe, GraduationCap, Palette, LayoutGrid, Leaf, Link, ListChecks, LogIn, LogOut, Mail, MapPin, MessageCircle, MessageCircleDashed, Mic, Minus, Moon, PanelLeft, PanelRight, Pause, Pencil, Phone, Pin, PinOff, Play, Plus, RefreshCw, Search, Send, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal,
-  Bell, Sparkles, Square, SquarePen, Sun, Trash2, TriangleAlert, Upload, User, UserPlus, X, Zap,
+  Archive, ArchiveRestore, ArrowLeftRight, ArrowUp, Award, Bookmark, BookOpenText, BriefcaseBusiness, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleEllipsis, Clapperboard, Cpu, createLucideIcon, Download, Ellipsis, ExternalLink, FileText, Files, Folder, FolderGit2, FolderInput, FolderOpen, FolderPlus, Gauge,
+  Globe, GraduationCap, Palette, LayoutGrid, Leaf, Link, ListChecks, LogIn, LogOut, Mail, MapPin, MessageCircle, MessageCircleDashed, Mic, Minus, Moon, PanelLeft, PanelRight, Pause, Pencil, Phone, Pin, PinOff, Play, Plus, RefreshCw, Search, Send, Settings, SlidersHorizontal,
+  Bell, Sparkles, Square, SquarePen, Sun, Terminal, Trash2, TriangleAlert, Upload, User, UserPlus, X,
   type LucideIcon,
 } from "lucide-react";
 import { translate, type Lang } from "./i18n";
@@ -253,6 +253,20 @@ export function Markdown({ src, className = "md", dir, chat = false }: { src: st
   return <div className={className} dir={dir}>{blocks}</div>;
 }
 
+// The models' signs in their menu (Sean 2026-11-29: the gem and the feather didn't read as what they are): a cut
+// diamond, its crown faceted in a zigzag over its girdle, for Opus; a quill, its vane notched and its shaft running out
+// of it to a point, for Sonnet.
+const Diamond = createLucideIcon("diamond-cut", [
+  ["path", { d: "M6.5 4.5h11l4 5L12 21 2.5 9.5Z", key: "outline" }],
+  ["path", { d: "M2.5 9.5h19", key: "girdle" }],
+  ["path", { d: "M6.5 4.5 9 9.5l3-5 3 5 2.5-5", key: "crown" }],
+  ["path", { d: "M9 9.5 12 21l3-11.5", key: "pavilion" }],
+]);
+const Quill = createLucideIcon("quill", [
+  ["path", { d: "M20 3.5C13.5 4 8.5 8.5 7.3 15.7l-.3 1.8 1.8-.4c3.4-.7 5.4-2 6.6-3.6l-2.4-.4 3.7-1.5C19.2 9 20.2 6.5 20 3.5Z", key: "vane" }],
+  ["path", { d: "M3.5 20.5 16.5 7.5", key: "shaft" }],
+]);
+
 // Lucide's house without the line under the door, so the door opens onto the ground. Walls and door are one
 // outline, so when filled the door stays open in the background colour.
 const House = createLucideIcon("house-open", [
@@ -286,8 +300,8 @@ const ICONS: Record<string, LucideIcon> = {
   mic: Mic, mail: Mail, phone: Phone, link: Link, school: GraduationCap, edit: Pencil, compose: SquarePen, award: Award,
   "thread-pin": Pin, unpin: PinOff, archive: Archive, unarchive: ArchiveRestore, runs: CalendarClock, trash: Trash2, folder: Folder, "folder-open": FolderOpen,
   "folder-plus": FolderPlus, move: FolderInput, "panel-left": PanelLeft, "panel-right": PanelRight,
-  "access-ask": ShieldCheck, "access-auto": Zap, "access-full": ShieldAlert,
-  "model-default": Cpu, "model-opus": Gem, "model-sonnet": Feather, "model-haiku": Leaf,
+  "access-ask": ListChecks, "access-auto": Files, "access-full": Terminal,
+  "model-default": Cpu, "model-opus": Diamond, "model-sonnet": Quill, "model-haiku": Leaf,
   palette: Palette, bell: Bell, upload: Upload,
 };
 
@@ -320,14 +334,14 @@ export function Words({ text }: { text: string }) {
   return <>{text.split(NAME).map((part, i) => (i % 2 ? <bdi key={i}>{part}</bdi> : part))}</>;
 }
 
-// The roll of the chat box's go button in or out of its end; matches .seek-go's
-// transition in styles.css.
-const GO_ROLL_MS = 450;
+// How long the chat box's go button takes to go once the box is emptied; matches its leaving transitions in
+// serious-chat.css (its frame and its green drawn back at once, Sean's pick "קו ואז צבע" of 2026-11-29).
+const GO_ROLL_MS = 200;
 
 // The go button's place at the end of the box (.seek-go-slot): open at once when there is something to go
 // with (on), so the words typed keep still; once there is nothing, kept open while the button rolls back out,
 // then closed, which an empty box shows nothing of. Worked out as on changes, so the place never closes for a
-// frame in between. The buttons beside it (slide, inside row) slide over by its width, 44 pixels and a gap, as it
+// frame in between. The buttons beside it (slide, inside row) slide over by its width, 40 pixels and a gap, as it
 // opens or closes, rather than jump. Returns whether the place is open.
 export function useGoSlot(on: boolean, row: React.RefObject<HTMLElement>, slide: string) {
   const [leaving, setLeaving] = useState(false);
@@ -350,7 +364,7 @@ export function useGoSlot(on: boolean, row: React.RefObject<HTMLElement>, slide:
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const out = document.documentElement.dir === "rtl" ? -1 : 1;
     for (const el of row.current?.querySelectorAll<HTMLElement>(slide) ?? []) {
-      el.animate([{ translate: `${(open ? 50 : -50) * out}px 0` }, { translate: "0 0" }], { duration: 350, easing: "cubic-bezier(0.22, 0.8, 0.3, 1)" });
+      el.animate([{ translate: `${(open ? 46 : -46) * out}px 0` }, { translate: "0 0" }], { duration: 350, easing: "cubic-bezier(0.22, 0.8, 0.3, 1)" });
     }
   }, [open]);
   return open;
@@ -475,7 +489,7 @@ export function ThinBar({ target, marks: markSelector, ruler = true }: { target:
     const wake = () => {
       setAwake(true);
       clearTimeout(sleep.current);
-      sleep.current = setTimeout(() => setAwake(false), 1000);
+      sleep.current = setTimeout(() => setAwake(false), 1500);
     };
     const scrolled = () => { measure(); wake(); };
     const sizes = new ResizeObserver(measure);

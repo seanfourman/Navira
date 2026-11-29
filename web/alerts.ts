@@ -244,6 +244,16 @@ const NEXT = /^(nice to have|advantages?|bonus|benefits|what we offer|responsibi
 const BULLET = /^[•·・●▪◦*\-–]/;
 const titled = (line: string) => line.length <= 60 && (/:$/.test(line) || NEXT.test(line));
 
+// Whether a new job is told on the computer too (its notice): when that way is on, but not while a page of the site is
+// on screen on it (shownAt, the last moment one said so, server.ts) with the site's own band on, which tells it there.
+export const SITE_SHOWN_MS = 60_000;
+// The site tells it itself, with its band and its bubble, while a page of it is on screen with the band on; otherwise
+// the program plays the bubble (notice-sound.ts), with the computer's notice or without it (Sean 2026-11-29).
+export const siteTells = (alerts: { site: boolean }, shownAt: number, now = Date.now()) =>
+  alerts.site && shownAt > 0 && now - shownAt < SITE_SHOWN_MS;
+export const desktopWanted = (alerts: { desktop: boolean; site: boolean }, shownAt: number, now = Date.now()) =>
+  alerts.desktop && !siteTells(alerts, shownAt, now);
+
 // The first three things the posting asks for: the lines under its requirements' heading, without their bullets,
 // up to the next part. A heading right under it before any of them ("Requirements:", then "Must have:") is passed.
 export function postingAsks(lines: string[] = [], n = 3) {
@@ -332,8 +342,9 @@ export function alertText(jobs: AlertJob[], lang: "he" | "en", list: string) {
 // ---------- the computer's notice ----------
 
 // A notice on this computer: Windows' toast, through PowerShell, its words handed over in the environment and escaped
-// there, never written into the command; a Mac's through osascript, its words as arguments; elsewhere notify-send. A
-// click opens open, when it is a web address. False when it couldn't be shown.
+// there, never written into the command, and silent, as the program plays the bubble beside it (notice-sound.ts); a
+// Mac's through osascript, its words as arguments; elsewhere notify-send. A click opens open, when it is a web address.
+// False when it couldn't be shown.
 const TOAST = `
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
@@ -343,7 +354,7 @@ $lines = ($env:PIP_NOTICE_BODY -split "\`n" | ForEach-Object { "<text>$(& $e $_)
 $open = & $e $env:PIP_NOTICE_OPEN
 $launch = if ($open) { " activationType=\`"protocol\`" launch=\`"$open\`"" } else { "" }
 $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-$xml.LoadXml("<toast$launch><visual><binding template=\`"ToastGeneric\`"><text>$title</text>$lines</binding></visual></toast>")
+$xml.LoadXml("<toast$launch><visual><binding template=\`"ToastGeneric\`"><text>$title</text>$lines</binding></visual><audio silent=\`"true\`"/></toast>")
 $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast)
 `;

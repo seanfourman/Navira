@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { ChatbotError } from "./chatbots";
 import { levelGate, requiredYears } from "./experience";
-import { closedNotice, greenhouseApi, greenhousePosting, hotJob, hotPosting, jsonLdDates, listedJob, mainContent, namesJob, pageWords, markedLines, nessApi, nessPosting, pageData, portalPlain, telegramEmbed, textPosting, type Facts } from "./posting-read";
+import { closedNotice, greenhouseApi, greenhousePosting, hotJob, hotPosting, jsonLdDates, listedJob, mainContent, namesJob, pageWords, markedLines, nessApi, nessPosting, pageData, portalPlain, roleOf, telegramEmbed, telegramJobLink, textPosting, type Facts } from "./posting-read";
 import { REPO } from "./policy";
 import { HOT_JOBS, jsonPoster, type Post } from "./boards";
 import { ownName, redmatchJob, textJob } from "./portals";
@@ -158,14 +158,33 @@ async function readPosting(job: Job, run: Run, signal: AbortSignal, scratch: str
     const withDates = (facts?: Facts) => { const all = { ...dates, ...facts }; return { ...named, ...(Object.keys(all).length ? { facts: all } : {}) }; };
     const fromList = listed && body ? listed.read(body) : written && body ? textPosting(body, written) : null;
     if (fromList === "closed") return { status: "expired", fetch_error: "" };
-    const found = body ? (ness ? nessPosting(body) : listed || written ? fromList : api ? greenhousePosting(body) : pageData(body, target)) : null;
+    // A site's reader that knows the page for a job gone says so (posting-read.ts pageData: AllJobs', Nisha's).
+    const data = body && !ness && !listed && !written && !api ? pageData(body, target) : null;
+    if (data === "closed") return { status: "expired", fetch_error: "" };
+    const found = body ? (ness ? nessPosting(body) : listed || written ? fromList : api ? greenhousePosting(body) : data) : null;
     if (found && !found.flat) {
       const held = path.join(scratch, `${crypto.randomUUID()}.html`);
       writeFileSync(held, found.html);
       const clean = guarded((await run([PYTHON, "tools/posting_guard.py", "--in", held, "--html", "--json", "--marks"], { signal })).out);
       rmSync(held, { force: true });
       // A Telegram post can be a line or two; a page's own data shorter than that is not the posting.
-      if (clean.text.length >= (target === url ? 120 : 20)) return { ...clean, source: api ? "api" : "data", ...withDates(found.facts) };
+      if (clean.text.length >= (target === url ? 120 : 20)) {
+        // A post that is only a teaser, or a list of a few jobs, with a link to the job's own page (posting-read.ts
+        // telegramJobLink): that page read in its place, one step, keeping the post's day where the page gives none,
+        // and only when it names the job, so another job's page is never kept for it (Sean 2026-11-29: the job's page
+        // showed the post's two lines and "Press here to apply"). A LinkedIn job is read by its portal's detail
+        // command, as robots.txt keeps the page from the fetcher; no other portal's command reads another site's link.
+        const role = job.title ? roleOf(job.title, job.company) : "";
+        const link = target !== url && telegramEmbed(url) && clean.text.length < 400 ? telegramJobLink(found.html, role) : "";
+        if (link) {
+          const portal = /^https:\/\/([a-z]{2,3}\.|www\.)?linkedin\.com\/jobs\/view\//.test(link) ? "linkedin-search" : "";
+          const deeper = await readPosting({ ...job, title: role || job.title, url: link, portal }, run, signal, scratch, post);
+          // The job's page says it is closed: the post's job is, as a post stays up when its job is gone.
+          if ("status" in deeper ? deeper.status === "expired" : closedNotice(deeper.text)) return { status: "expired", fetch_error: "" };
+          if (!("status" in deeper) && deeper.named !== false && deeper.text.length > clean.text.length) return { ...deeper, facts: { ...withDates(found.facts).facts, ...deeper.facts } };
+        }
+        return { ...clean, source: api ? "api" : "data", ...withDates(found.facts) };
+      }
     }
     if (api) return { status: "unreachable", fetch_error: `${ness ? "Ness" : listed ? listed.name : "Greenhouse"} gave no posting text` };
     // The whole list is never read as one job's posting.
@@ -181,7 +200,10 @@ async function readPosting(job: Job, run: Run, signal: AbortSignal, scratch: str
       if (clean.text.length >= 200) return { ...clean, source: "page", ...withDates(found?.facts) };
     }
     const clean = guarded((await run([PYTHON, "tools/posting_guard.py", "--in", file, "--html", "--json", "--marks"], { signal })).out);
-    return clean.text.length >= 200 ? { ...clean, source: "page", whole: true, ...withDates(found?.facts) } : { status: "unreachable", fetch_error: "the page had almost no text" };
+    if (clean.text.length >= 200) return { ...clean, source: "page", whole: true, ...withDates(found?.facts) };
+    // A page of a few words can still be the site's notice that the job is closed (a recruiting system's "no open
+    // positions"), which fetchPosting knows.
+    return closedNotice(clean.text) ? { ...clean, source: "page", whole: true } : { status: "unreachable", fetch_error: "the page had almost no text" };
   } finally {
     rmSync(file, { force: true });
   }
@@ -310,7 +332,7 @@ function safeKeep(keep: Keep | undefined, job: Job, got: Fetched, score: ReturnT
 const WORDS = {
   he: {
     title: "דירוג משרות", noState: "עוד אין רשימת משרות לדרג. אפשר להריץ קודם חיפוש חכם ושמירה.",
-    nothing: "אין משרות חדשות לדרג.", ranked: (n: number, of: number) => `דירגתי ${n} מתוך ${of} משרות.`, by: (names: string) => `הציונים מ-${names}.`, deferred: (n: number) => `עוד ${n} מחכות להרצה הבאה.`,
+    nothing: "אין משרות חדשות לדרג.", ranked: (n: number, of: number) => `דורגו ${n} מתוך ${of} משרות.`, by: (names: string) => `הציונים נקבעו בעזרת ${names}.`, deferred: (n: number) => `עוד ${n} מחכות להרצה הבאה.`,
     stopped: "הדירוג נעצר באמצע, ומה שכבר דורג נשמר.",
     shortlist: "הכי מתאימות", why: "למה הן למעלה", others: "השאר", closing: "נסגרות בקרוב", excluded: "לא נכנסו",
     unreachable: "לא נפתחו, ינסו שוב בהרצה הבאה", gaveUp: "לא נפתחו גם אחרי שלושה ניסיונות, כדאי לבדוק ידנית", unscored: "לא דורגו, יישארו חדשות להרצה הבאה",

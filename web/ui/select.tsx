@@ -10,9 +10,10 @@ import { Icon, ThinBar } from "./kit";
 export type Option = { value: string; label: string; keywords?: string; icon?: string; tone?: string; note?: string };
 const Dot = ({ tone }: { tone?: string }) => (tone ? <span className={`select-dot dot-${tone}`} aria-hidden="true" /> : null);
 
-// The panel's gap from a round button (a box's list hangs right at its edge) and its tallest; a list longer than
-// SEARCH_FROM gets a search box on top.
-const GAP = 6;
+// The panel's gap from a square button: none, so the button turned to ink and its list are one shape (Sean
+// 2026-11-29: "למה זה לא צמוד לכפתור ויש רווח"), as a box's list hangs right at its edge; and its tallest. A list
+// longer than SEARCH_FROM gets a search box on top.
+const GAP = 0;
 const TALLEST = 320;
 const SEARCH_FROM = 12;
 
@@ -163,7 +164,7 @@ export function Select({ value, options, onChange, label, placeholder, className
       </button>
       {home && createPortal(
         // popover is not in React 18's types yet, so it goes in as a plain attribute.
-        <div ref={panel} {...{ popover: "auto" }} className="select-panel" onKeyDown={keys}>
+        <div ref={panel} {...{ popover: "auto" }} className={`select-panel${compact ? " compact" : ""}`} onKeyDown={keys}>
           {searching && (
             // The words at the start, by the page's direction while empty, and the magnifier at the end, like the
             // jobs search's box.

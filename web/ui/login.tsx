@@ -46,16 +46,83 @@ const LEAVES: [number, number, number, number][] = [
 ];
 const Leaves = () => <>{LEAVES.map(([x, y, a, s]) => <path key={a} d={LEAF} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`} />)}</>;
 
-// The name at the top of the screens, as the header has it: the flower beside "Navira" and its BETA, the
-// flower turning an eighth under the pointer.
+// Each leaf's own pace and start in the sway, as the header's logo has them (app.tsx NAVIRA_LEAVES).
+const SWAY: [number, number][] = [[1.5, 0], [1.87, -0.31], [2.24, -0.62], [1.51, -0.93], [1.88, -1.24], [2.25, -1.55], [1.52, -1.86], [1.89, -2.17]];
+
+// The name at the top of the screens, as the header has it: the flower beside "Navira" and its BETA, each leaf
+// swaying a little at its own pace under the pointer and stopping where it is when the pointer leaves, as the
+// header's does (Sean 2026-11-29: turned an eighth, it stood the wrong way round).
 function EntryLogo() {
   const { t } = useApp();
+  const [on, setOn] = useState(false);
   return (
-    <span className="s-logo sen-logo" role="img" aria-label="Navira">
-      <svg className="s-logo-mark" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><Leaves /></svg>
+    <span className={`s-logo sen-logo ${on ? "on" : ""}`} role="img" aria-label="Navira" onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)}>
+      <svg className="s-logo-mark" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+        {LEAVES.map(([x, y, a, s], i) => (
+          <g key={a} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`}>
+            <path className="s-leaf" d={LEAF} style={{ animationDuration: `${SWAY[i][0]}s`, animationDelay: `${SWAY[i][1]}s` }} />
+          </g>
+        ))}
+      </svg>
       <span className="sen-word" aria-hidden="true">Navira</span>
       <span className="s-logo-tag" aria-hidden="true">{t("brand.beta")}</span>
     </span>
+  );
+}
+
+// The half of the screen the page reads from (Sean 2026-11-29, the sign-in boards: "תאי צבע", its colours changing by
+// "מחליק"; then "תוריד את החלק התחתון לגמרי"): a board of flat colour cells, three by three over the whole height, the
+// middle one ink with the flower swaying in it. Every so often one cell's colour slides out whole toward the side the
+// page reads toward as the next comes in right behind it, pushing it, so nothing of the old colour is left under the
+// new; never a cell's own colour or its neighbours', and never paper or white.
+const CELL_COLOURS = ["#007354", "#1f8ac4", "#fab23a", "#f5571c", "#e8599e"];
+const CELL_START = [0, 1, 2, 3, 4, 2, 1, 3];
+const CELL_TURN_MS = 1300;
+function EntryCells() {
+  const board = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = board.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cells = Array.from(el.querySelectorAll<HTMLElement>("[data-col]"));
+    let turn = 0;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      turn = (turn + 2 + Math.floor(Math.random() * 3)) % cells.length;
+      const cell = cells[turn];
+      const near = cells.filter((c, i) => c !== cell && Math.abs(i - turn) <= 1).map((c) => c.dataset.col);
+      const choices = CELL_COLOURS.filter((c) => c !== cell.dataset.col && !near.includes(c));
+      const colour = choices[Math.floor(Math.random() * choices.length)];
+      const old = cell.querySelector<HTMLElement>(".sc-c:not(.out)");
+      if (!old || !colour) return;
+      cell.dataset.col = colour;
+      const fresh = document.createElement("span");
+      fresh.className = "sc-c in";
+      fresh.style.background = colour;
+      old.classList.add("out");
+      cell.append(fresh);
+      fresh.addEventListener("animationend", () => { old.remove(); fresh.classList.remove("in"); }, { once: true });
+    }, CELL_TURN_MS);
+    return () => clearInterval(timer);
+  }, []);
+  const cell = (i: number) => (
+    <div key={i} className="sc-cell" data-col={CELL_COLOURS[CELL_START[i]]}>
+      <span className="sc-c" style={{ background: CELL_COLOURS[CELL_START[i]] }} />
+    </div>
+  );
+  return (
+    <div className="sen-art" ref={board} aria-hidden="true">
+      {[0, 1, 2, 3].map(cell)}
+      <div className="sc-cell sc-mid">
+        <svg className="sc-fl" viewBox="0 0 100 100" fill="currentColor">
+          {LEAVES.map(([x, y, a, s], i) => (
+            <g key={a} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`}>
+              <path className="s-leaf" d={LEAF} style={{ animationDuration: `${SWAY[i][0]}s`, animationDelay: `${SWAY[i][1]}s` }} />
+            </g>
+          ))}
+        </svg>
+      </div>
+      {[4, 5, 6, 7].map(cell)}
+    </div>
   );
 }
 
@@ -278,6 +345,7 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
     : joining ? t(onBack ? "serious.entry.labelMenu" : "serious.entry.labelOther")
     : create ? t("serious.entry.labelNew")
     : new Date().toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const sub = String(t(joining ? "login.joinSub" : create ? "login.createSub" : site ? "login.siteSub" : "login.sub"));
   const back = (onClick: () => void) => (
     <button type="button" className="sen-back" onClick={onClick} disabled={busy}>
       <svg className="sen-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6" /></svg><span>{t("login.joinBack")}</span>
@@ -285,7 +353,12 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
   );
   const next = (text: string, onClick: () => void) => <button type="button" className="s-next sen-next" onClick={onClick} disabled={busy}>{text}<NextArrow /></button>;
   return (
-    <div className={`sen ${firstIn ? "first" : ""} ${leaving ? "leaving" : ""}`}>
+    <div className={`sen halves ${firstIn ? "first" : ""} ${leaving ? "leaving" : ""}`}>
+      <EntryCells />
+      {/* That the program is running here (or that this is the site), small in the screen's lower left corner (Sean
+          2026-11-29: "אינדיקטור שהתוכנה פתוחה בקטנה בצד שמאל למטה"). */}
+      <span className={`sen-on ${site ? "site" : ""}`}>{t(site ? "serious.entry.onSite" : "serious.entry.onPc")}</span>
+      <div className="sen-side">
       <header className="sen-bar">
         <EntryLogo />
         <span className="sen-bar-end">
@@ -321,7 +394,8 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
             <div className="sen-say">
               <p className="s-label">{label}</p>
               <h1 className={`sen-h1 ${joining ? "md" : ""}`}>{t(joining ? "login.joinTitle" : create ? "login.createTitle" : "login.title")}</h1>
-              <p className="sen-text">{t(joining ? "login.joinSub" : create ? "login.createSub" : site ? "login.siteSub" : "login.sub")}</p>
+              {/* Under the heading only where there is something to say (the plain sign-in's line went, Sean 2026-11-29). */}
+              {sub && <p className="sen-text">{sub}</p>}
             </div>
             <form className="sen-form" onSubmit={submit}>
               <div className="sen-field">
@@ -358,19 +432,24 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
               )}
               {error && <p className={`sen-err ${shake ? "again" : ""}`} role="alert"><ErrorIcon /><span>{error}</span></p>}
               {(moving || (busy && joining)) && <p className="sen-wait" role="status"><FlowerLoader size={24} /><span>{moving || t("serious.entry.joinBusy")}</span></p>}
-              <div className="sen-acts"><button type="submit" className="s-pill on lg" disabled={busy}>{t(making ? "login.create" : "login.submit")}</button></div>
-              {(!site || computer) && (
-                <div className="sen-alt">
-                  {site ? next(t("login.pc.here"), () => toView("pc"))
-                    : onBack ? back(onBack)
-                    : joining ? back(() => toJoining(false))
-                    : next(t(create ? "login.join" : "login.joinOther"), () => toJoining(true))}
-                </div>
-              )}
+              {/* The button, and beside it on the other side the way to the other screen, in one row with no rule between
+                  (Sean 2026-11-29). */}
+              <div className="sen-end">
+                <div className="sen-acts"><button type="submit" className="s-pill on lg" disabled={busy}>{t(making ? "login.create" : "login.submit")}</button></div>
+                {(!site || computer) && (
+                  <div className="sen-alt">
+                    {site ? next(t("login.pc.here"), () => toView("pc"))
+                      : onBack ? back(onBack)
+                      : joining ? back(() => toJoining(false))
+                      : next(t(create ? "login.join" : "login.joinOther"), () => toJoining(true))}
+                  </div>
+                )}
+              </div>
             </form>
           </>
         )}
       </main>
+      </div>
     </div>
   );
 

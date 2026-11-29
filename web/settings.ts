@@ -37,8 +37,9 @@ export type Settings = {
   automation: { enabled: boolean; email: string; maxPerDay: number; runTimes: string[]; minScore: number; computer: string; delivery: "telegram" | "email" | "both" };
   // Live alerts (alerts.ts): the search watched with no AI, each new job told by email (to automation's address), on
   // the user's Telegram bot (telegram-bot.ts, once it is connected) and on the computer as it is found: the quick
-  // search every few minutes (every), the sites' sweep every half hour.
-  alerts: { enabled: boolean; email: boolean; telegram: boolean; desktop: boolean; every: 5 | 10 | 15 | 30 | 60 };
+  // search every few minutes (every), the sites' sweep every half hour. site: the band that comes down in the site when
+  // a new job is told while a page of it is on screen (ui/notices.tsx); while it is, the computer's notice waits.
+  alerts: { enabled: boolean; email: boolean; telegram: boolean; desktop: boolean; site: boolean; every: 5 | 10 | 15 | 30 | 60 };
   // The quick search's own choices on the jobs page, kept from one visit to the next: how recent, which market
   // ("all" or a code), the work type ("" follows workMode), and which areas show. Only the page uses these.
   quickSearch: { days: "1" | "7" | "14" | "30"; market: string; mode: "" | "any" | "remote" | "hybrid" | "onsite"; areas: "relevant" | "listed" | "all" };
@@ -63,7 +64,7 @@ export const EMPTY_SETTINGS: Settings = {
   roles: [{ id: "software", label: "Software", query: "Software Engineer" }],
   salaryMin: 0, salaryMax: 0, salaryCurrency: "", fields: "", studentJobs: "normal", wolfPack: false, language: "he", aiPrimary: "claude",
   automation: { enabled: false, email: "", maxPerDay: 3, runTimes: ["09:00"], minScore: 60, computer: "", delivery: "telegram" },
-  alerts: { enabled: false, email: true, telegram: true, desktop: true, every: 15 },
+  alerts: { enabled: false, email: true, telegram: true, desktop: true, site: true, every: 15 },
   quickSearch: { days: "14", market: "all", mode: "", areas: "relevant" },
   homeJobs: HOME_JOBS,
   introDone: false,
@@ -190,6 +191,7 @@ export function validateSettings(input: any): Settings {
       email: input?.alerts?.email !== false,
       telegram: input?.alerts?.telegram !== false,
       desktop: input?.alerts?.desktop !== false,
+      site: input?.alerts?.site !== false,
       every: ([5, 10, 15, 30, 60] as const).find((n) => n === Number(input?.alerts?.every)) ?? 15,
     },
     // pick's first option is the one a missing or strange value gets; a market no longer chosen falls back to all.

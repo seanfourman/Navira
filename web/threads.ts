@@ -34,6 +34,13 @@ export function metaChange(body: Record<string, unknown>, projects: string[], no
   return Object.keys(out).length ? out : null;
 }
 
+// Whether a saved conversation was begun by the server's own work (a quick application, a portals check) and taken over
+// by no agent yet: steps in it, and no agent's session. Until 2026-11-29 one was saved with its plain mark hidden, so
+// once loaded again its agent was never told what had been done (Sean: asked to get ready for the interview in a
+// conversation about one job, it asked which job).
+export const begunByTask = (saved: { claudeId?: unknown; agentThreadId?: unknown; events?: { t: string }[] }) =>
+  !saved.claudeId && !saved.agentThreadId && (saved.events ?? []).some((e) => e.t === "tool");
+
 // Whether a conversation answers a search: every word asked for is in its title or in its words (yours or Navira's),
 // without case.
 export function matches(c: { title: string; events: { t: string; text?: unknown }[] }, query: string): boolean {

@@ -9,7 +9,7 @@
 :where(.sd) :where(ol, ul) { margin: 0; padding: 0; list-style: none; }
 .sd button { font-family: inherit; }
 .sd .s-pill { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, scale 0.15s ease; }
-.sd .s-pill.sm { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.sd .s-pill.sm { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
 .sd .s-pill:disabled { opacity: 0.55; cursor: default; }
 .sd .s-pill:active:not(:disabled) { scale: 0.97; }
 .sd .s-pill .sd-ico { width: 16px; height: 16px; }
@@ -33,7 +33,7 @@
 
 /* A state in a word: a small square, green with a soft square halo when all is well, red when not. */
 .sd-state { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font: 400 13px/1.2 var(--s-mono); white-space: nowrap; }
-.sd-state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 0; background: var(--ink-3); }
+.sd-state::before { content: ""; flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--ink-3); }
 .sd-state.on { color: var(--primary); }
 .sd-state.on::before { background: var(--primary); box-shadow: 0 0 0 4px var(--good-soft); }
 .sd-state.bad { color: var(--bad); white-space: normal; }
@@ -50,12 +50,12 @@
 .sd .sd-line:hover, .sd .sd-line:focus { border-color: var(--line); border-bottom-color: var(--ink); box-shadow: none; outline: none; }
 
 /* A square button in a thin rule that fills with ink under the pointer (Sean 2026-11-28: "עם גרסה מרובעת"). */
-.sd-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
+.sd-round { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl); height: var(--s-ctl); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease, opacity 0.2s ease; }
 .sd-round:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sd-round:active:not(:disabled) { scale: 0.92; }
 .sd-round:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .sd-round:disabled { opacity: 0.3; cursor: default; }
-.sd-round.sm { width: 32px; height: 32px; }
+.sd-round.sm { width: var(--s-ctl-sm); height: var(--s-ctl-sm); }
 .sd-round.sm .sd-ico { width: 15px; height: 15px; }
 
 /* While something loads: the flower, then grey bars where its lines will be. */
@@ -139,7 +139,7 @@
 .sdt-t code { color: var(--ink-2); font: 400 13px/1 var(--s-mono); }
 .sdt-what p { margin-top: 6px; color: var(--ink-2); font: 400 15px/1.5 var(--s-sans); }
 .sdt-none { color: var(--ink-3); font: 400 12px/1.4 var(--s-mono); }
-.sdt-run { position: relative; width: 44px; height: 44px; }
+.sdt-run { position: relative; width: var(--s-ctl-sm); height: var(--s-ctl-sm); }
 .sdt-it:is(:hover, :focus-within) .sdt-run { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sdt-run::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; padding: 5px 10px; background: var(--ink); color: var(--bg); font: 400 12px/1 var(--s-mono); white-space: nowrap; opacity: 0; translate: -50% 4px; pointer-events: none; transition: opacity 0.2s ease, translate 0.25s var(--sd-ease); }
 .sdt-it:hover .sdt-run::after, .sdt-run:focus-visible::after { opacity: 1; translate: -50% 0; transition-delay: 0.3s; }
@@ -191,11 +191,11 @@
 .sdr-grp h3 { font: 300 23px/1.3 var(--s-head); }
 [dir="rtl"] .sdr-grp h3 { text-align: right; }
 .sdr-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.sdr-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 4px 3px 14px; border: 1px solid var(--line); border-radius: 0; direction: ltr; font: 400 14px/1 var(--s-sans); white-space: nowrap; animation: sdr-pop 0.3s var(--sd-ease) backwards; transition: border-color 0.2s ease, opacity 0.18s ease, scale 0.18s ease; }
+.sdr-tag { display: inline-flex; align-items: center; gap: 6px; min-height: var(--s-ctl); padding: 3px 3px 3px 14px; border: 1px solid var(--line); border-radius: 0; direction: ltr; font: 400 14px/1 var(--s-sans); white-space: nowrap; animation: sdr-pop 0.3s var(--sd-ease) backwards; transition: border-color 0.2s ease, opacity 0.18s ease, scale 0.18s ease; }
 .sdr-tag:hover { border-color: var(--ink); }
 .sd .sdr-tag.out { opacity: 0; scale: 0.85; translate: none; }
 @keyframes sdr-pop { from { opacity: 0; scale: 0.85; } }
-.sdr-x { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.35s var(--sd-ease); }
+.sdr-x { display: inline-grid; place-items: center; flex: none; width: var(--s-ctl-sm); height: var(--s-ctl-sm); padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.35s var(--sd-ease); }
 .sdr-x .sd-ico { width: 12px; height: 12px; stroke-width: 1.8; }
 .sdr-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); rotate: 90deg; }
 .sdr-add { display: flex; align-items: center; gap: 14px; max-width: 460px; margin-top: 16px; }
@@ -303,7 +303,7 @@
 .sde-back span { padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; transition: background-size 0.35s var(--sd-ease); }
 [dir="rtl"] .sde-back span { background-position: 100% 100%; }
 .sde-back:hover span { background-size: 100% 1px; }
-.sd .sde-build { min-height: 52px; padding-inline: 32px; font-size: 18px; }
+.sd .sde-build { min-height: var(--s-ctl-lg); padding-inline: 32px; font-size: 18px; }
 .sde-build .sd-ico { width: 20px; height: 20px; transition: rotate 0.6s var(--sd-ease); }
 .sd .sde-build:hover:not(:disabled) { border-color: var(--primary-edge); background: var(--primary-edge); }
 .sde-build:hover:not(:disabled) .sd-ico { rotate: -180deg; }

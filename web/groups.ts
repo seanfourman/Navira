@@ -56,3 +56,13 @@ export function jobIndustry(job: { portalId?: string; company?: string; url?: st
   try { if (PLATFORMS.test(new URL(job.url ?? "").hostname)) return "hightech"; } catch { /* no address */ }
   return "";
 }
+
+// The three groups the site's bell and its page of new jobs show a told job in (ui/notices.tsx): a high-tech company's
+// (or a defense company's, as the treasure counts them, ui/loot.ts), another known employer's, or another's. group is
+// the one it was told with, when it has one.
+export type SiteGroup = "hitech" | "known" | "other";
+export function siteGroup(job: { portalId?: string; company?: string; url?: string; group?: Group }, found: () => Portal[] = foundPortals): SiteGroup {
+  const industry = jobIndustry(job, found);
+  if (industry === "hightech" || industry === "defense") return "hitech";
+  return (job.group ?? jobGroup(job, found)) === "known" ? "known" : "other";
+}

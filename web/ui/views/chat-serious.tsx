@@ -29,12 +29,14 @@ export function ChoiceDrawing({ n }: { n: number }) {
 
 // The marks under a conversation's title: the project, the AI, the documents it made and how it stands, at work with
 // the flower lighting leaf by leaf (Turning), waiting or stopped with a dot.
-export type Chip = { key: string; text: string; name?: boolean; dot?: string };
+// node: a mark that is more than words, in its place among the others (the files tied to the conversation, chat.tsx
+// LinkedFiles).
+export type Chip = { key: string; text: string; name?: boolean; dot?: string; node?: React.ReactNode };
 export function TitleChips({ chips }: { chips: Chip[] }) {
   if (!chips.length) return null;
   return (
     <div className="sch-chips">
-      {chips.map((c) => (
+      {chips.map((c) => c.node ? <React.Fragment key={c.key}>{c.node}</React.Fragment> : (
         <span key={c.key} className={`sch-chip${c.name ? " name" : ""}`}>
           {c.dot === "run" ? <Turning size={15} /> : c.dot && <span className={`sch-st ${c.dot}`} aria-hidden="true" />}
           {c.name ? <bdi>{c.text}</bdi> : c.text}

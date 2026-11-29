@@ -128,22 +128,55 @@ const chromeName = (n: PageNode) => {
   return PROMO_NAMES.test(names) || (CHROME_NAMES.test(names) && !JOB_NAMES.test(names));
 };
 
+// The tags of a page in order, read as browsers read them: a quote opens a value only after "=", so a stray one (AllJobs'
+// head has `crossorigin"/>`) doesn't run its tag on through half the page. A "<" whose tag never ends is words.
+function* tagsIn(markup: string): Generator<{ at: number; end: number; close: boolean; name: string; attrs: string }> {
+  const open = /<(\/?)([a-zA-Z][\w:-]*)/g;
+  for (let m = open.exec(markup); m; m = open.exec(markup)) {
+    let i = m.index + m[0].length;
+    let end = -1;
+    let unclosed = false;
+    while (i < markup.length) {
+      const c = markup[i];
+      if (c === ">") { end = i; break; }
+      if (c === "=") {
+        let j = i + 1;
+        while (j < markup.length && /\s/.test(markup[j])) j++;
+        if (markup[j] === '"' || markup[j] === "'") {
+          const shut = markup.indexOf(markup[j], j + 1);
+          if (shut < 0) { unclosed = true; break; }
+          i = shut + 1;
+          continue;
+        }
+      }
+      i++;
+    }
+    if (end < 0) {
+      if (!unclosed) return;
+      open.lastIndex = m.index + 1;
+      continue;
+    }
+    yield { at: m.index, end: end + 1, close: m[1] === "/", name: m[2], attrs: markup.slice(m.index + m[0].length, end) };
+    open.lastIndex = end + 1;
+  }
+}
+
 function pageTree(html: string): PageNode {
   const markup = html.replace(/<!--[\s\S]*?(?:-->|$)/g, " ").replace(/<(script|style|noscript|svg|template|iframe|object)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ");
   const root: PageNode = { name: "#root", attrs: "", kids: [] };
   const stack: PageNode[] = [root];
   const top = () => stack[stack.length - 1];
   let pos = 0;
-  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
-    if (m.index! > pos) top().kids.push(markup.slice(pos, m.index));
-    pos = m.index! + m[0].length;
-    const name = m[2].toLowerCase();
-    if (m[1]) {
+  for (const tag of tagsIn(markup)) {
+    if (tag.at > pos) top().kids.push(markup.slice(pos, tag.at));
+    pos = tag.end;
+    const name = tag.name.toLowerCase();
+    if (tag.close) {
       // A closer ends its own element and all left open inside it; one with no opener is ignored, as browsers do.
       for (let i = stack.length - 1; i > 0; i--) if (stack[i].name === name) { stack.length = i; break; }
       continue;
     }
-    const node: PageNode = { name, attrs: m[3], kids: [] };
+    const node: PageNode = { name, attrs: tag.attrs, kids: [] };
     const head = stack.findIndex((s) => s.name === "head");
     if (head > 0 && !HEAD_KIDS.has(name)) stack.length = head;
     if (VOID_TAGS.has(name)) { top().kids.push(node); continue; }
@@ -222,6 +255,150 @@ export function mainContent(html: string): string | null {
   return write(part);
 }
 
+// ---------- a job board's own boxes for its job ----------
+
+// Some job boards show one job with no data of their own for it, inside a page that a list of other jobs, menus and
+// forms outweigh, so the part with most words isn't the job's (dialog.co.il's "similar jobs" are longer than its job).
+// Each of these keeps its job in the same named boxes on every job's page: its title, its place, its words and its
+// number, read from there as a site's data is. A page without those boxes is read as before.
+// The elements under one that pass a test, in the page's order, not looking inside one that passed.
+const findAll = (n: PageNode, test: (k: PageNode) => boolean): PageNode[] =>
+  n.kids.flatMap((k) => (typeof k === "string" ? [] : test(k) ? [k] : findAll(k, test)));
+const findOne = (n: PageNode, test: (k: PageNode) => boolean): PageNode | null => findAll(n, test)[0] ?? null;
+const hasClass = (n: PageNode, name: string) => attrOf(n.attrs, "class").split(/\s+/).includes(name);
+const rawWords = (n: PageNode): string => n.kids.map((k) => (typeof k === "string" ? k : ` ${rawWords(k)} `)).join("");
+const wordsOf = (n: PageNode | null) => (n ? decode(rawWords(n)).replace(/\s+/g, " ").trim() : "");
+// An element as HTML again, without what is never the job inside it (hidden, a button, a form's label: chromeTag) and
+// what skip names.
+const htmlOf = (n: PageNode, skip: (k: PageNode) => boolean = () => false): string => {
+  if (VOID_TAGS.has(n.name)) return `<${n.name}${n.attrs}>`;
+  const inner = n.kids.map((k) => (typeof k === "string" ? k : chromeTag(k) || skip(k) ? "" : htmlOf(k, skip))).join("");
+  return `<${n.name}${n.attrs}>${inner}</${n.name}>`;
+};
+// A job's number from the words that give it ("מס' משרה: 155294").
+const numberIn = (text: string) => /\d{3,12}/.exec(text)?.[0];
+// The words a board's job must have at least, for its box to be taken for the posting.
+const MIN_BOARD = 80;
+
+// Gotfriends (gotfriends.co.il/jobslobby/<field>/<role>/<n>/): the job's item in "positionItem", its title the h1, and
+// in "item_content" its place, its parts ("desc", each under its heading) and its number ("career_num"), then the
+// buttons to send a CV ("bottom").
+export function gotfriendsPosting(html: string): Found | null {
+  const item = findOne(pageTree(html), (n) => hasClass(n, "positionItem"));
+  const title = item && findOne(item, (n) => n.name === "h1");
+  const content = item && findOne(item, (n) => hasClass(n, "item_content"));
+  if (!title || !content) return null;
+  if (findAll(content, (n) => hasClass(n, "desc")).map(wordsOf).join(" ").length < MIN_BOARD) return null;
+  const body = htmlOf(content, (n) => hasClass(n, "bottom") || hasClass(n, "career_num"));
+  return { html: `<h1>${escape(wordsOf(title))}</h1>${body}`, facts: clean<Facts>({ jobNumber: numberIn(wordsOf(findOne(content, (n) => hasClass(n, "career_num")))) }) };
+}
+
+// Dialog (dialog.co.il/high-tech/jobs/jobpage?positionId=<n>): the title in the page's head ("title_head") with the
+// role and place under it ("job_info"), and the job's box ("job_box"): its words on the right (the role, what it asks,
+// the company), the buttons, sharing and a salary table for the role in general on the left, and its number ("job_no").
+export function dialogPosting(html: string): Found | null {
+  const root = pageTree(html);
+  const title = findOne(root, (n) => n.name === "h1" && hasClass(n, "title_head"));
+  const box = findOne(root, (n) => hasClass(n, "job_box"));
+  const words = box && findOne(box, (n) => hasClass(n, "right"));
+  if (!title || !box || !words || wordsOf(words).length < MIN_BOARD) return null;
+  const info = findOne(root, (n) => hasClass(n, "job_info"));
+  return { html: `<h1>${escape(wordsOf(title))}</h1>${info ? htmlOf(info) : ""}${htmlOf(words)}`, facts: clean<Facts>({ jobNumber: numberIn(wordsOf(findOne(box, (n) => hasClass(n, "job_no")))) }) };
+}
+
+// Matrix (matrix.co.il/jobs/משרה/<slug>/): in "jobs-results", the title (h1) and the one job's item ("job-item", its
+// number in its job-id): a button to keep it and the number again, its title as a link, its area, its words, more
+// details behind a button ("job-more", often only the word "דרישות:"), and the button to send a CV. A list of jobs
+// has many items, and isn't one job's page.
+export function matrixPosting(html: string): Found | null {
+  const results = findOne(pageTree(html), (n) => hasClass(n, "jobs-results"));
+  const items = results ? findAll(results, (n) => hasClass(n, "job-item")) : [];
+  if (!results || items.length !== 1) return null;
+  const item = items[0];
+  const title = findOne(results, (n) => n.name === "h1") ?? findOne(item, (n) => hasClass(n, "job-title"));
+  const moreIsEmpty = (n: PageNode) => !wordsOf(findOne(n, (k) => hasClass(k, "job-more-content"))).replace(/^[^:]{1,30}:/, "").trim();
+  const body = htmlOf(item, (n) => hasClass(n, "add-to-my-jobs-id") || hasClass(n, "job-title") || hasClass(n, "job-buttons") || (hasClass(n, "job-more") && moreIsEmpty(n)));
+  if (!title || pageWords(body).replace(/\s+/g, " ").trim().length < MIN_BOARD) return null;
+  return { html: `<h1>${escape(wordsOf(title))}</h1>${body}`, facts: clean<Facts>({ jobNumber: numberIn(attrOf(item.attrs, "job-id")) }) };
+}
+
+// An element's words outside its links (a box whose only words are a link to more of the site's pages has none).
+const ownWords = (n: PageNode): string => decode(n.kids.map((k) => (typeof k === "string" ? k : k.name === "a" ? " " : ` ${ownWords(k)} `)).join("")).replace(/\s+/g, " ").trim();
+
+// AllJobs (alljobs.co.il/Search/UploadSingle.aspx?JobID=<n>): the job's box ("job-box-container<n>"), other jobs' boxes
+// after it. In it: forms to report or delete the job and their messages, hidden until asked; the title and employer
+// ("job-content-top-title"); its places ("job-content-top-location", one, or several behind a click) and job type; its
+// words ("job-content-top-desc", beside one that is only a link to the employer's other jobs); then the buttons to
+// apply. Its copy for Google runs its lines together (jsonLdPosting's flat), so only that copy's facts are taken, when
+// it is this job's. A job written in English has its boxes' names end in "-ltr". A job its employer took down keeps its
+// box, its title and place, without its words, under "משרה זו סומנה ע"י המעסיק כלא אקטואלית יותר", its parts named
+// "-not-actual": closed.
+export function alljobsPosting(html: string, url: string): Found | "closed" | null {
+  const id = /[?&]JobID=(\d{1,12})(?:&|#|$)/i.exec(url)?.[1];
+  const box = id ? findOne(pageTree(html), (n) => attrOf(n.attrs, "id") === `job-box-container${id}`) : null;
+  if (!id || !box) return null;
+  if (findOne(box, (n) => /-not-actual(\s|$)/.test(attrOf(n.attrs, "class"))) || /כלא\s+אקטואלית/.test(wordsOf(box))) return "closed";
+  const named = (base: string) => (n: PageNode) => hasClass(n, base) || hasClass(n, `${base}-ltr`);
+  const head = findOne(box, named("job-content-top-title"));
+  const title = head && findOne(head, (n) => /^h[1-3]$/.test(n.name));
+  const words = findAll(box, named("job-content-top-desc")).filter((n) => ownWords(n).length >= MIN_BOARD);
+  if (!title || !words.length) return null;
+  const employer = wordsOf(findOne(head!, (n) => hasClass(n, "T14")));
+  const where = findOne(box, named("job-content-top-location"));
+  const places = where ? findAll(where, (n) => n.name === "a").map(wordsOf).filter(Boolean) : [];
+  const place = places.length ? `מיקום המשרה: ${places.join(", ")}` : wordsOf(where);
+  const kind = wordsOf(findOne(box, named("job-content-top-type")));
+  const lines = [employer, place, kind].filter(Boolean).map((l) => `<p>${escape(l)}</p>`).join("");
+  const ld = jsonLdPosting(html, 0);
+  return { html: `<h1>${escape(wordsOf(title))}</h1>${lines}${words.map((n) => htmlOf(n)).join("")}`, facts: clean<Facts>({ ...(ld?.facts.jobNumber === id ? ld.facts : {}), jobNumber: id }) };
+}
+
+// Nisha (nisha.co.il/job/<n>/): the title ("job-title") with its facts under it ("job-details": place, company size,
+// pay, region), then in "section-content" its description, requirements and company ("job-desc", "job-requirements",
+// "job-company"), its number ("job-id", the site's order number, not the address's), its day ("job-date", 22/10/2026) and
+// links to refer a friend or send a CV; other jobs after it. A closed job's address sends to the home page
+// (/?notify=closed-job), whose popup says "המשרה הזו כבר נסגרה": closed.
+export function nishaPosting(html: string): Found | "closed" | null {
+  const root = pageTree(html);
+  const title = findOne(root, (n) => n.name === "h1" && hasClass(n, "job-title"));
+  if (!title) {
+    const popup = findOne(root, (n) => hasClass(n, "closed-job") && hasClass(n, "popup-container"));
+    return popup && closedNotice(wordsOf(popup)) ? "closed" : null;
+  }
+  const content = findOne(root, (n) => hasClass(n, "section-content") && Boolean(findOne(n, (k) => hasClass(k, "job-desc"))));
+  if (!content || wordsOf(content).length < MIN_BOARD) return null;
+  const details = findOne(root, (n) => n.name === "ul" && hasClass(n, "job-details"));
+  const body = htmlOf(content, (n) => ["job-id", "job-date", "send-to-friend", "send-resume"].some((c) => hasClass(n, c)));
+  return {
+    html: `<h1>${escape(wordsOf(title))}</h1>${details ? htmlOf(details) : ""}${body}`,
+    facts: clean<Facts>({ jobNumber: numberIn(wordsOf(findOne(content, (n) => hasClass(n, "job-id")))), posted: ddmmyyyy(wordsOf(findOne(content, (n) => hasClass(n, "job-date")))) }),
+  };
+}
+
+// Shapir (shapir.co.il/משרות/<slug>-<n>/): a job's address sends to the list of all its jobs (/דרושים/#job-<id>), each
+// job a box ("job-collapsible") whose share links hold the job's own address, the box found by it (its title can carry
+// a newer number than the address's). In the box: the title, its place and job type, a button to open its words, its
+// words ("collapse", their "top"), then a button to send a CV and the share links.
+export function shapirPosting(html: string, url: string): Found | null {
+  // Only a whole address counts: a button's "#" is the page's own.
+  const pathOf = (href: string) => { try { return /^https?:\/\//i.test(href) ? decodeURIComponent(new URL(href).pathname).toLowerCase().replace(/\/+$/, "") : ""; } catch { return ""; } };
+  const want = pathOf(url);
+  if (!want) return null;
+  const box = findAll(pageTree(html), (n) => hasClass(n, "job-collapsible"))
+    .find((b) => findAll(b, (n) => n.name === "a").some((a) => pathOf(attrOf(a.attrs, "data-url") || attrOf(a.attrs, "href")) === want));
+  const toggler = box && findOne(box, (n) => hasClass(n, "collapse-toggler"));
+  const title = toggler && findOne(toggler, (n) => n.name === "p");
+  const collapse = box && findOne(box, (n) => hasClass(n, "collapse"));
+  const words = collapse && findOne(collapse, (n) => hasClass(n, "top"));
+  if (!toggler || !title || !words || wordsOf(words).length < MIN_BOARD) return null;
+  const facts = findAll(toggler, (n) => hasClass(n, "group") && attrOf(n.attrs, "role") !== "button").map(wordsOf).filter(Boolean);
+  const name = wordsOf(title);
+  return {
+    html: `<h1>${escape(name)}</h1>${facts.length ? `<ul>${facts.map((f) => `<li>${escape(f)}</li>`).join("")}</ul>` : ""}${htmlOf(words)}`,
+    facts: clean<Facts>({ jobNumber: /משרה\s+(?:מס['׳]?\s*)?(\d{2,8})\s*$/.exec(name)?.[1] }),
+  };
+}
+
 // schema.org's JobPosting, the copy of a job a page writes for Google: its description and its facts. Only a
 // description long enough to be the posting itself counts, as some sites put a line or two there.
 export function jsonLdPosting(html: string, minChars = 300): Found | null {
@@ -233,6 +410,8 @@ export function jsonLdPosting(html: string, minChars = 300): Found | null {
       if (![it?.["@type"]].flat().includes("JobPosting")) continue;
       let description = str(it.description);
       if (/&lt;\/?[a-z]/i.test(description)) description = decode(description);
+      // A line break escaped twice, standing alone between two tags (Lever's "</p>\n<p>"), which would be a line of its own.
+      description = description.replace(/>(?:\s|\\n)*\\n(?:\s|\\n)*</g, ">\n<");
       if (description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length < minChars) continue;
       const pay = it.baseSalary?.value ?? {};
       const salary = clean<Salary>({ min: Number(pay.minValue ?? pay.value) || undefined, max: Number(pay.maxValue) || undefined, currency: str(it.baseSalary?.currency) || undefined, unit: str(pay.unitText).toLowerCase() || undefined });
@@ -272,6 +451,12 @@ const CLOSED_NOTICE = [
   /\bno\s+longer\s+accepting\s+applications\b/i,
   /\bthis\s+(?:job|position|posting|vacancy|role|opening|job\s+posting)\s+(?:is\s+|has\s+been\s+)?(?:no\s+longer\s+(?:available|active|open)|closed|expired|removed|filled)\b/i,
   /\b(?:job|position|posting)\s+is\s+no\s+longer\s+available\b/i,
+  /\bposition\s+may\s+have\s+been\s+(?:closed|removed|filled)\b/i,
+  // A recruiting system's page for a job it no longer has, its company's page with no jobs on it (Comeet's: "Thanks
+  // for your interest in {{company.name}}. We're sorry, but there are currently no open positions.").
+  /\bthere\s+are\s+(?:currently\s+)?no\s+open\s+(?:positions|jobs|roles)\b/i,
+  /\bwe\s+(?:don'?t|do\s+not)\s+have\s+any\s+open\s+(?:positions|jobs|roles)\b/i,
+  /אין\s+(?:כרגע|כעת|לנו\s+כרגע)\s+משרות\s+פתוחות|אין\s+משרות\s+פתוחות\s+(?:כרגע|כעת)/,
 ];
 export const closedNotice = (text: string) => CLOSED_NOTICE.some((re) => re.test(text));
 
@@ -338,6 +523,65 @@ export function telegramPosting(html: string): Found | null {
   }
   const body = depth === 0 ? html.slice(from, i) : "";
   return body.replace(/<[^>]+>/g, "").trim() ? { html: `<p>${body}</p>`, facts: clean<Facts>({ posted: day(/<time[^>]*datetime="([^"]+)"/.exec(html)?.[1]) }) } : null;
+}
+// The job's own page a Telegram post links to, where the post is only a teaser ("Press here to apply") or a list of a
+// few jobs with a link each ("Junior roles: 5 new roles", stored a job each): a link in its words to one job's page on a
+// site of this closed list, without its tracking words, read in the post's place one step and no further (ranker.ts
+// readPosting), and kept only when that page names the job. Of the post's links, the one whose words name the job
+// (each job's title is its link in a list); with none such, the post's only link, when it has one link to the web and
+// that is it; else none. Any other link stays unread, a shortener's (bit.ly, grnh.se) too.
+// Each site with the path of one job's page, so a company's page of all its jobs (comeet.com/jobs/<company>/<id>) isn't
+// taken for the job: the recruiting systems, LinkedIn's job view, and the job pages of the boards and employers the
+// channels link to that read (checked 2026-11-29 on 34 posts: Amazon's and Drushim's). Not Workday's (an empty page
+// drawn in the browser, its job service refusing a plain request), Rafael's (a robots' challenge), Eightfold's (drawn in
+// the browser) or Secret Hunter's (the same), which would only cost a fetch for nothing.
+const JOB_PAGES: [RegExp, RegExp][] = [
+  [/(^|\.)comeet\.(com|co)$/, /^\/jobs\/[^/]+\/[^/]+\/[^/]+\/[^/?]+/],
+  [/(^|\.)greenhouse\.io$/, /\/jobs\/\d+/],
+  [/(^|\.)lever\.co$/, /^\/[^/]+\/[0-9a-f]{8}-[0-9a-f-]{27}/i],
+  [/(^|\.)ashbyhq\.com$/, /^\/[^/]+\/[0-9a-f]{8}-[0-9a-f-]{27}/i],
+  [/(^|\.)workable\.com$/, /\/j\/[0-9A-F]{6,}/i],
+  [/(^|\.)smartrecruiters\.com$/, /^\/[^/]+\/\d{6,}/],
+  [/(^|\.)hibob\.com$/, /\/jobs\/[0-9a-f-]{8,}/i],
+  [/(^|\.)breezy\.hr$/, /^\/p\/[^/?]+/],
+  [/(^|\.)recruitee\.com$/, /^\/o\/[^/?]+/],
+  [/(^|\.)teamtailor\.com$/, /\/jobs\/\d+/],
+  [/(^|\.)bamboohr\.com$/, /\/careers\/\d+|\/jobs\/view\.php\?id=\d+/],
+  [/(^|\.)jobvite\.com$/, /\/job\/[A-Za-z0-9]{6,}/],
+  [/(^|\.)icims\.com$/, /\/jobs\/\d+/],
+  [/(^|\.)linkedin\.com$/, /^\/jobs\/view\/[^/?]*\d/],
+  [/^amazon\.jobs$/, /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?jobs\/\d+/i],
+  [/(^|\.)drushim\.co\.il$/, /^\/job\/\d+/],
+];
+// The role a channel's title names, without the " at <company>" it writes after it ("IC Package Layout Engineer at
+// Mobileye"), which the job's own page doesn't: the words its link and its page are matched by.
+export function roleOf(title: string, company = "") {
+  const m = /^(.{5,}?)\s+at\s+([^,|()]{1,60})$/i.exec(title.trim());
+  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  return m && (!flat(company) || flat(m[2]) === flat(company)) ? m[1] : title;
+}
+export function telegramJobLink(html: string, title = ""): string {
+  const jobs: { url: string; words: string }[] = [];
+  const web = new Set<string>();
+  for (const m of html.matchAll(/<a\s[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    // Telegram writes a link's & as &amp;amp; at times.
+    let href = m[1];
+    while (href.includes("&amp;")) href = href.replace(/&amp;/g, "&");
+    let u: URL;
+    try { u = new URL(href); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol)) continue;
+    const host = u.hostname.toLowerCase();
+    if (/(^|\.)(t\.me|telegram\.me|telegram\.org)$/.test(host)) continue;
+    // Without the channel's tracking words, which some of these sites' robots.txt turn away (comeet's does).
+    for (const key of [...u.searchParams.keys()]) if (/^(utm_|src$|ref$|fbclid$|gclid$|coref$)/i.test(key)) u.searchParams.delete(key);
+    u.hash = "";
+    const url = u.toString();
+    web.add(url);
+    if (!JOB_PAGES.some(([site, page]) => site.test(host) && page.test(u.pathname + u.search))) continue;
+    if (!jobs.some((j) => j.url === url)) jobs.push({ url, words: pageWords(m[2]) });
+  }
+  const named = title ? jobs.find((j) => namesJob(j.words, title)) : undefined;
+  return named?.url ?? (jobs.length === 1 && web.size === 1 ? jobs[0].url : "");
 }
 export const telegramEmbed = (url: string) => {
   const m = /^https?:\/\/(?:www\.)?t\.me\/(?:s\/)?([A-Za-z0-9_]{3,64})\/(\d{1,12})(?:[/?#]|$)/.exec(url);
@@ -486,13 +730,20 @@ export function textPosting(html: string, job: { list: TextList; id: string }): 
   return block ? { html: block.html, facts: {} } : "closed";
 }
 
-// A page's posting from its own data, where it keeps one: the site's own reader first, then the copy for Google.
-export function pageData(html: string, url: string): Found | null {
+// A page's posting from its own data, where it keeps one: the site's own reader first, then the copy for Google. A
+// site whose page says plainly that the job is gone (AllJobs', Nisha's) says "closed".
+export function pageData(html: string, url: string): Found | "closed" | null {
   let host = "";
   try { host = new URL(url).hostname.toLowerCase(); } catch { /* none */ }
   if (/(^|\.)comeet\.(com|co)$/.test(host)) return comeetPosting(html) ?? jsonLdPosting(html);
   if (host === "jobs.apple.com") return applePosting(html) ?? jsonLdPosting(html);
   if (host === "t.me") return telegramPosting(html);
+  if (/(^|\.)gotfriends\.co\.il$/.test(host)) return gotfriendsPosting(html) ?? jsonLdPosting(html);
+  if (/(^|\.)dialog\.co\.il$/.test(host)) return dialogPosting(html) ?? jsonLdPosting(html);
+  if (/(^|\.)matrix\.co\.il$/.test(host)) return matrixPosting(html) ?? jsonLdPosting(html);
+  if (/(^|\.)alljobs\.co\.il$/.test(host)) return alljobsPosting(html, url) ?? jsonLdPosting(html);
+  if (/(^|\.)nisha\.co\.il$/.test(host)) return nishaPosting(html) ?? jsonLdPosting(html);
+  if (/(^|\.)shapir\.co\.il$/.test(host)) return shapirPosting(html, url) ?? jsonLdPosting(html);
   return jsonLdPosting(html);
 }
 

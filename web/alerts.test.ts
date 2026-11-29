@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { alertText, createWatcher, desktopNotice, jobField, justPublished, noticeCommand, postingAsks, telegramCard, worthTelling, type AlertJob, type NewJob } from "./alerts";
-import { forgetKnown, jobGroup, jobIndustry, plainName } from "./groups";
+import { alertText, createWatcher, desktopNotice, desktopWanted, jobField, justPublished, noticeCommand, postingAsks, siteTells, telegramCard, worthTelling, type AlertJob, type NewJob } from "./alerts";
+import { forgetKnown, jobGroup, jobIndustry, plainName, siteGroup } from "./groups";
 import { EMPTY_SETTINGS, type Settings } from "./settings";
 
 const job = (title: string, extra: Partial<NewJob> = {}): NewJob => ({ title, company: "", url: `https://jobs.example/${encodeURIComponent(title)}`, location: "תל אביב", ...extra });
@@ -308,6 +308,8 @@ describe("the live alerts", () => {
     expect(win.env).toEqual({ PIP_NOTICE_TITLE: 'Navira: <script>"', PIP_NOTICE_BODY: "line one\nline two", PIP_NOTICE_OPEN: "https://jobs.example/1" });
     const script = Buffer.from(win.cmd.at(-1)!, "base64").toString("utf16le");
     expect(script).toContain("SecurityElement]::Escape");
+    // Silent: the program plays the bubble beside it (notice-sound.ts).
+    expect(script).toContain('<audio silent=`"true`"/>');
     expect(noticeCommand("t", "b", "javascript:alert(1)", "win32")!.env.PIP_NOTICE_OPEN).toBe("");
     const mac = noticeCommand("Navira", "a\nb", "https://jobs.example/1", "darwin")!;
     expect(mac.cmd.slice(-2)).toEqual(["Navira", "a · b"]);
@@ -315,6 +317,23 @@ describe("the live alerts", () => {
     expect(await desktopNotice("Navira", "a", "", { platform: "linux", spawn: async (cmd) => (ran.push(cmd), 0) })).toBe(true);
     expect(ran).toEqual([["notify-send", "Navira", "a"]]);
     expect(await desktopNotice("Navira", "a", "", { platform: "linux", spawn: async () => { throw new Error("none"); } })).toBe(false);
+  });
+});
+
+describe("the computer's notice beside the site's band", () => {
+  test("waits while a page is on screen with the band on, and otherwise follows its own switch", () => {
+    const on = { desktop: true, site: true };
+    expect(desktopWanted(on, 0, 100_000)).toBe(true);
+    expect(desktopWanted(on, 70_000, 100_000)).toBe(false);
+    expect(desktopWanted(on, 30_000, 100_000)).toBe(true);
+    expect(desktopWanted({ desktop: true, site: false }, 99_000, 100_000)).toBe(true);
+    expect(desktopWanted({ desktop: false, site: false }, 0, 100_000)).toBe(false);
+  });
+  test("the site tells it only while a page is on screen with the band on; otherwise the program plays the bubble", () => {
+    expect(siteTells({ site: true }, 70_000, 100_000)).toBe(true);
+    expect(siteTells({ site: true }, 30_000, 100_000)).toBe(false);
+    expect(siteTells({ site: true }, 0, 100_000)).toBe(false);
+    expect(siteTells({ site: false }, 99_000, 100_000)).toBe(false);
   });
 });
 
@@ -342,6 +361,19 @@ describe("a job's group", () => {
     expect(jobIndustry({ company: "Acme AI" }, found)).toBe("hightech");
     expect(jobIndustry({ company: "Tiny Startup", url: "https://jobs.lever.co/tiny/1" }, found)).toBe("hightech");
     expect(jobIndustry({ company: "Shefa Logistics", url: "https://il.linkedin.com/jobs/view/1" }, found)).toBe("");
+    forgetKnown();
+  });
+
+  test("the site shows a told job as high-tech (defense too), another known employer's, or another's", () => {
+    forgetKnown();
+    const found = () => [{ id: "found-acme", kind: "employer" as const, how: "read" as const, he: "Acme AI", en: "Acme AI", industry: "hightech" as const, url: "https://acme.example" }];
+    expect(siteGroup({ company: "Acme AI" }, found)).toBe("hitech");
+    expect(siteGroup({ company: "Elbit Systems Ltd." }, found)).toBe("hitech");
+    expect(siteGroup({ company: "Tiny Startup", url: "https://jobs.lever.co/tiny/1" }, found)).toBe("hitech");
+    expect(siteGroup({ portalId: "clalit" }, found)).toBe("known");
+    expect(siteGroup({ company: "Shefa Logistics", url: "https://il.linkedin.com/jobs/view/1" }, found)).toBe("other");
+    // The group it was told with stands when its industry says nothing.
+    expect(siteGroup({ company: "Shefa Logistics", group: "known" }, found)).toBe("known");
     forgetKnown();
   });
 

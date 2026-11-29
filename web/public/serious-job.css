@@ -26,13 +26,13 @@
 .sjb-next { display: grid; justify-items: start; gap: 14px; padding-bottom: 6px; }
 .sjb-kicker { margin: 0; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
 .sjb-next .icon { width: 18px; height: 18px; transition: translate 0.25s ease, scale 0.3s ease; }
-.sjb-apply { min-height: 52px; gap: 10px; padding-inline: 32px; font-size: 18px; }
+.sjb-apply { min-height: var(--s-ctl-lg); gap: 10px; padding-inline: 32px; font-size: 18px; }
 .sjb-apply:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
 [dir="rtl"] .sjb-apply:hover .icon { translate: -3px -3px; }
 [dir="ltr"] .sjb-apply:hover .icon { translate: 3px -3px; }
 .sjb-apply:active, .sjb-po:active { scale: 0.97; }
 .sjb-pair { display: flex; flex-wrap: wrap; gap: 8px; }
-.sjb-po { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.sjb-po { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
 .sjb-po .icon { width: 16px; height: 16px; }
 .sjb-po:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sjb-po:hover .icon { translate: 0 -2px; }
@@ -55,7 +55,7 @@
 [dir="ltr"] .sjb-applied a::after { transform-origin: left; }
 .sjb-applied a:is(:hover, :focus-visible)::after { scale: 1 1; }
 .sjb-st { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 0; color: var(--ink); font: 400 13px/1 var(--s-sans); white-space: nowrap; }
-.sjb-st::before { content: ""; width: 7px; height: 7px; border-radius: 0; background: var(--ink-3); }
+.sjb-st::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--ink-3); }
 .sjb-st.drafted::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
 .sjb-st.interview::before { background: var(--sky-4); }
 .sjb-st:is(.offer, .hired)::before { background: var(--primary); }
@@ -94,7 +94,7 @@
 .sjb-big b { font: 300 80px/0.9 var(--s-head); }
 /* Whose score it is, before the AI's: a small square outline and the words. */
 .sjb-kind { display: inline-flex; align-items: center; gap: 7px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-3); }
-.sjb-kind::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 0; }
+.sjb-kind::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border: 1px solid currentColor; border-radius: 0; }
 .sjb-auto-cell .s-cell-meta { color: var(--ink-2); opacity: 1; }
 
 /* ---------- the parts, each under a head between it and an ink rule ---------- */
@@ -135,7 +135,7 @@
 .sjb-parts .fair .sjb-bar i { background: var(--sky-4); }
 .sjb-parts .low .sjb-bar i { background: var(--sky-5); }
 .sjb-parts > div:hover .sjb-bar { height: 7px; }
-.sjb-ask { display: inline-flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; padding-block: 6px; padding-inline: 10px 24px; border: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font: 500 16px/1 var(--s-sans); cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, scale 0.15s ease; }
+.sjb-ask { display: inline-flex; align-items: center; gap: 12px; min-height: var(--s-ctl); margin: 0; padding-block: 0; padding-inline: 10px 24px; border: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font: 500 16px/1 var(--s-sans); cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, scale 0.15s ease; }
 .sjb-fl-ask { width: 32px; height: 32px; flex: none; overflow: visible; transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sjb-arr { width: 22px; height: 12px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.25s ease; }
 [dir="rtl"] .sjb-arr { scale: -1 1; }
@@ -194,7 +194,7 @@
 /* ---------- the page's other states ---------- */
 /* The job as its row had it: its initial in a thin square, its line, its title, its chips, its square buttons. */
 .sjb-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 26px 0 30px; }
-.sjb-ini { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--ink-2); border-radius: 0; font: 400 23px/1 var(--s-head); transition: background-color 0.25s ease, color 0.25s ease; }
+.sjb-ini { display: grid; place-items: center; width: var(--s-ini); height: var(--s-ini); border: 1px solid var(--ink-2); border-radius: 0; font: 400 20px/1 var(--s-head); transition: background-color 0.25s ease, color 0.25s ease; }
 .sjb-head:hover .sjb-ini { background: var(--ink); color: var(--bg); }
 .sjb-head-co { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; font: 400 13px/1.2 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-2); }
 .sjb-head h1 { margin: 10px 0 12px; font: 300 40px/1.15 var(--s-head); overflow-wrap: anywhere; }
@@ -203,7 +203,7 @@
 .sjb-chip.warn { border-color: var(--warn); color: var(--warn); }
 /* Its square buttons (JobActions): thin frames turning to ink under the pointer, apply and saved in green. */
 .sjb-head .result-actions { display: flex; gap: 8px; align-self: center; width: auto; padding: 0; }
-.sjb-head .result-act { position: relative; display: grid; place-items: center; width: 42px; height: 42px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+.sjb-head .result-act { position: relative; display: grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
 .sjb-head .result-act .icon { width: 18px; height: 18px; transition: translate 0.25s ease; }
 .sjb-head .result-act:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sjb-head .result-act:hover .icon { translate: 0 -2px; }
@@ -230,8 +230,8 @@
 .sjb-skel i.h { height: 22px; margin-bottom: 24px; background: var(--sjb-soft); }
 .sjb-skel i.g { margin-top: 36px; }
 /* Where a button and the tags will be, plain bars as the others (no longer pill shaped, Sean 2026-11-28). */
-.sjb-skel i.pill { height: 52px; margin-bottom: 12px; }
-.sjb-skel i.chip { display: inline-block; width: 92px; height: 34px; margin: 0 0 10px; margin-inline-end: 8px; }
+.sjb-skel i.pill { height: var(--s-ctl-lg); margin-bottom: 12px; }
+.sjb-skel i.chip { display: inline-block; width: 92px; height: var(--s-ctl-sm); margin: 0 0 10px; margin-inline-end: 8px; }
 .sjb-skel > div:last-child i:not(.pill) { margin-bottom: 26px; }
 @keyframes sjb-breathe { 50% { opacity: 0.45; } }
 /* The AI at work: a black cell, the flower turning in it beside what it does. */

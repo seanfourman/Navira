@@ -56,8 +56,8 @@ function wordy(scope: HTMLElement) {
   return out;
 }
 
-// A page that waits for its own data shows the flower in its place meanwhile (the profile, the settings).
-const PAGE_WAIT = ".spf-wait, .sset-loading";
+// A page that waits for its own data shows the flower in its place meanwhile (the profile, the settings, the new jobs).
+const PAGE_WAIT = ".spf-wait, .sset-loading, .snp-wait";
 // A wait shorter than this was never seen, so what comes after it counts as ready at once.
 const SEEN_WAIT = 250;
 
@@ -120,9 +120,18 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   // A list's rows after their block, each a moment after the one before.
   for (const list of body ? rows(body) : []) list.slice(0, 14).forEach((row, i) => wipe(row, 220 + i * 55, 600));
 
+  // Shut on the side the page reads from, for what opens sideways below.
+  const shut = rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+
+  // The green stroke under the page's word in the menu sweeps in only once its word has come, as it sweeps on going
+  // from page to page (serious.css, .s-hl): drawn in a colour of its own, it stood there before the words (Sean
+  // 2026-11-29: "המרקר צריך לעשות את האנימציה שלו רק אחרי שהטקסט כבר מופיע").
+  header?.querySelectorAll<SVGElement>('.s-nav > a[aria-current="page"] .s-hl').forEach((hl) => {
+    hl.animate([{ clipPath: shut }, { clipPath: "inset(0 0 0 0)" }], { duration: 500, delay: WORDS_AT + 450, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" });
+  });
+
   // The flat colour cells fill in from the side the page reads from, as the rules draw (Sean 2026-11-27: sideways, not
   // up), one after another, and their drawings draw.
-  const shut = rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
   body?.querySelectorAll<HTMLElement>(".s-cell").forEach((cell, i) => {
     if (cell.closest(SKIP)) return;
     cell.animate([{ clipPath: shut }, { clipPath: "inset(0 0 0 0)" }], { duration: 650, delay: 300 + i * 90, easing: EASE, fill: "backwards" });
@@ -140,8 +149,11 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
     const style = getComputedStyle(el);
     const colour = style.color;
     // A translate seen now that comes from the element's own entrance (a CSS animation, which ends where it stands)
-    // doesn't count as standing moved.
-    const rise = style.display !== "inline" && (style.translate === "none" || el.getAnimations().length > 0);
+    // doesn't count as standing moved. A box with a frame or a ground of its own (a button, a tag) stays where it
+    // stands and only its words fade in, so the box never moves (Sean 2026-11-29: the new conversation's box came in
+    // low and rose, beside the account's that stood still).
+    const boxed = (parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
+    const rise = !boxed && style.display !== "inline" && (style.translate === "none" || el.getAnimations().length > 0);
     const timing = { delay: WORDS_AT + Math.min(i, 24) * 12, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" as const };
     if (rise) el.animate([{ color: "transparent", translate: "0 14px" }, { color: colour, translate: "0 0" }], { ...timing, duration: 700 });
     else el.animate([{ color: "transparent" }, { color: colour }], { ...timing, duration: 500 });
