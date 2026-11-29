@@ -1,5 +1,5 @@
 /* Navira's portals page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
-   serious.css; its rules are this page's own. Option o2, "ארבעה תאים, מדף אחד" (views/portals-serious.tsx): the
+   navira.css; its rules are this page's own. Option o2, "ארבעה תאים, מדף אחד" (views/portals-view.tsx): the
    home page's opening, four cells in flat colours as doors, and under them the shelf of the one picked, its places as
    tiles between thin rules; on the employers' shelf the industries at its side. At the foot the user's own portals. */
 
@@ -103,7 +103,7 @@
 .spo-toggle::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: calc(var(--s-sw-h) - 8px); height: calc(var(--s-sw-h) - 8px); border-radius: 0; background: var(--ink); transition: inset-inline-start 0.3s cubic-bezier(0.3, 0.7, 0.3, 1.2), background-color 0.25s ease; }
 .spo-toggle[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
 .spo-toggle[aria-checked="true"]::after { inset-inline-start: calc(var(--s-sw-w) - var(--s-sw-h) + 3px); background: #fff; }
-.spo-toggle:hover { box-shadow: 0 0 0 5px rgb(27 25 23 / 8%); }
+.spo-toggle:hover { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 8%, transparent); }
 .spo-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* The small one in a portal's row is the same switch as every other (Sean 2026-11-29: one switch size). */
 
@@ -160,10 +160,10 @@
 .spo-ind-view > span:first-child { transition: color 0.2s ease; }
 .spo-ind.dim .spo-ind-view > span:first-child { color: var(--ink-2); }
 .spo-ind.view .spo-ind-view > span:first-child { color: inherit; }
-.spo-ind.view .spo-n { color: rgb(251 247 240 / 72%); }
+.spo-ind.view .spo-n { color: color-mix(in srgb, var(--bg) 72%, transparent); }
 .spo-tick { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: #fff; cursor: pointer; transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, scale 0.2s ease; }
 .spo-tick:hover { border-color: var(--ink); scale: 1.12; }
-.spo-ind.view .spo-tick:not([aria-pressed="true"]) { border-color: rgb(251 247 240 / 45%); }
+.spo-ind.view .spo-tick:not([aria-pressed="true"]) { border-color: color-mix(in srgb, var(--bg) 45%, transparent); }
 .spo-tick:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .spo-tick svg { width: 12px; height: 12px; overflow: visible; }
 /* Its tick draws itself in as it is chosen and runs back out as it is let go. */
@@ -173,11 +173,11 @@
 /* With none chosen every industry is searched: each box shows a thin green tick of its own. */
 .spo-tick.implied { border-color: var(--primary); color: var(--primary); }
 .spo-tick.implied path { stroke-dashoffset: 0; }
-.spo-ind.view .spo-tick.implied { border-color: var(--s-bright); color: var(--s-bright); }
+.spo-ind.view .spo-tick.implied { border-color: var(--s-ink-green); color: var(--s-ink-green); }
 .spo-ind.all .spo-tick:not([aria-pressed="true"]) { border-style: dashed; }
 .spo-ind.found { margin-top: 18px; border-top: 1px solid var(--line); }
 .spo-spark { display: grid; place-items: center; width: 20px; height: 20px; color: var(--primary); }
-.spo-ind.view .spo-spark { color: var(--s-bright); }
+.spo-ind.view .spo-spark { color: var(--s-ink-green); }
 .spo-spark svg { width: 20px; height: 20px; overflow: visible; }
 .spo-spark path { fill: none; stroke: currentColor; stroke-width: 12; stroke-linejoin: round; }
 .spo-ind.found:hover .spo-spark svg { animation: spo-twinkle 0.9s cubic-bezier(0.3, 0.6, 0.35, 1); }
@@ -187,7 +187,9 @@
 .spo-warn { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.3s ease; }
 .spo-warn.open { grid-template-rows: 1fr; opacity: 1; }
 .spo-warn > div { min-height: 0; overflow: hidden; }
-.spo-warn-box { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 24px; margin-top: 32px; padding: 18px 24px; background: #fab23a; color: var(--ink); }
+.spo-warn-box { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 24px; margin-top: 32px; padding: 18px 24px; background: #fab23a; color: #1b1917; }
+/* Its button stays in ink on the yellow in the dark too. */
+.spo-warn-box .spo-ink { border-color: #1b1917; background: #1b1917; color: #fbf7f0; }
 .spo-warn-box .s-draw { position: static; width: 52px; height: 52px; }
 .spo-warn-box .s-draw path { stroke-width: 6; }
 .spo-warn-box p { margin: 0; }
@@ -205,8 +207,8 @@
 /* A row turns to ink under the pointer; a new one rises in, one removed folds away. */
 .spo-mrow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 120px 44px 36px; align-items: center; gap: 16px; min-height: 72px; max-height: 200px; padding: 10px 14px; overflow: hidden; border-bottom: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease; animation: spo-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms); }
 .spo-mrow:hover { background: var(--ink); color: var(--bg); }
-.spo-mrow:hover :is(.spo-st, .spo-how) { color: rgb(251 247 240 / 72%); }
-.spo-mrow:hover .spo-st b { color: var(--s-bright); }
+.spo-mrow:hover :is(.spo-st, .spo-how) { color: color-mix(in srgb, var(--bg) 72%, transparent); }
+.spo-mrow:hover .spo-st b { color: var(--s-ink-green); }
 /* How it is covered: its square (or outline) white on the ink, not grey, fading with the row (Sean 2026-11-28: "כשזה הופך
    לשחור תעשה אותם לבנים"). */
 .spo-mrow .spo-how::before { transition: background-color 0.2s ease, box-shadow 0.2s ease; }
@@ -215,14 +217,14 @@
 .spo-mrow:hover .spo-open { color: var(--bg); }
 .spo-mrow:hover .spo-toggle[aria-checked="false"] { border-color: var(--bg); }
 .spo-mrow:hover .spo-toggle[aria-checked="false"]::after { background: var(--bg); }
-.spo-mrow:hover .spo-toggle:hover { box-shadow: 0 0 0 5px rgb(251 247 240 / 14%); }
+.spo-mrow:hover .spo-toggle:hover { box-shadow: 0 0 0 5px color-mix(in srgb, var(--bg) 14%, transparent); }
 .spo-nm { display: block; font: 400 20px/1.25 var(--s-head); transition: opacity 0.3s ease; }
 .spo-mrow.off :is(.spo-nm, .spo-how) { opacity: 0.45; }
 .spo .spo-mrow.out { animation: spo-collapse 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 1; translate: none; }
 @keyframes spo-collapse { to { max-height: 0; min-height: 0; padding-block: 0; opacity: 0; border-bottom-color: transparent; } }
 .spo-x { display: inline-grid; place-items: center; width: var(--s-ctl-sm); height: var(--s-ctl-sm); padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
 .spo-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-.spo-x:hover { background: var(--bad); color: #fff; rotate: 90deg; }
+.spo-x:hover { background: #ba080d; color: #fff; rotate: 90deg; }
 .spo-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .spo-empty { margin: 0; padding: 22px 2px; border-block: 1px solid var(--line); color: var(--ink-2); font: 400 16px/1.5 var(--s-sans); animation: spo-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 /* The form: fields as a thin line under the words, no box; the kinds as square buttons; Add as an ink one. */

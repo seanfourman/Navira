@@ -8,7 +8,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const LEAF = "M0 0 C-6.5 -4 -7.5 -15 0 -24 C7.5 -15 6.5 -4 0 0 Z";
-const COLOURS = ["#007354", "#1f8ac4", "#fab23a", "#f5571c", "#e8599e", "#00a071", "#006d96", "#1b1917"];
+// The last leaf is the ink, light in the dark theme.
+const COLOURS = ["#007354", "#1f8ac4", "#fab23a", "#f5571c", "#e8599e", "#00a071", "#006d96", "var(--ink)"];
 // The logo's eight leaves: the four main ways long, the four between short (app.tsx NAVIRA_LEAVES).
 const place = (i: number) => {
   const a = i * 45, r = (a * Math.PI) / 180, s = i % 2 ? 0.8 : 1.25;

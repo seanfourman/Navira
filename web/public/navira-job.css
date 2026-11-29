@@ -1,7 +1,12 @@
 /* Navira: the job's own page and its states (Sean 2026-11-28, the remaining pages board: job option ב "תאים בצבע", job
-   states option ב). views/job-serious.tsx. The page opens as the home page does, the title large with applying beside
+   states option ב). views/job-view.tsx. The page opens as the home page does, the title large with applying beside
    it, four flat colour cells under it, then its parts between ink rules; each other state speaks in one colour cell. */
 .sjb { --sjb-soft: #d9d6cf; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding: 0 var(--s-gutter) 120px; color: var(--ink); }
+/* In the dark the soft rules and bars are a dark grey. */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="navira"]:not([data-theme="light"]) .sjb { --sjb-soft: #353431; }
+}
+:root[data-look="navira"][data-theme="dark"] .sjb { --sjb-soft: #353431; }
 .sjb .icon { flex: none; }
 
 /* The way back: a chevron and a word, its line drawing in under the pointer as the chevron steps back. */
@@ -79,14 +84,14 @@
 .sjb-cells .s-cell { min-height: 310px; }
 .sjb-cells .s-cell h3 { margin: 0; color: inherit; font: 300 26px/1.25 var(--s-head); }
 .sjb-cells .s-cell h3.sjb-pay { font-size: 24px; white-space: nowrap; }
-.sjb-cells .s-cell.light:not(.s-yellow) { background: var(--soft); }
+.sjb-cells .s-cell.light:not(.s-yellow) { background: var(--soft); color: var(--ink); }
 .sjb-cells .s-label { color: inherit; }
 /* Their drawings stand in the cell, at its start side, the board's size; under the pointer each grows a little. */
 .sjb .s-cell .sjb-draw { position: static; width: 72px; height: 72px; transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), rotate 0.5s ease; }
 .sjb .sjb-draw path { stroke-width: 2.2; }
 .sjb-cells .s-cell:hover .sjb-draw { scale: 1.1; }
 /* The AI's: its mark and word at the top, the flower large in it, turning a quarter under the pointer. */
-.sjb-ai { display: inline-flex; align-items: center; gap: 7px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: #fff; }
+.sjb-ai { display: inline-flex; align-items: center; gap: 7px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: inherit; }
 .sjb-fl-mark { width: 16px; height: 16px; overflow: visible; }
 .sjb-fl-big { width: 76px; height: 76px; overflow: visible; transition: rotate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sjb-ai-cell:hover .sjb-fl-big { rotate: 90deg; }
@@ -165,7 +170,7 @@
 .sjb-facts dt { font: 400 12px/1 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-2); transition: color 0.2s ease; }
 .sjb-facts dd { margin: 14px 0 0; font: 300 23px/1.25 var(--s-head); overflow-wrap: anywhere; }
 .sjb-facts > div:hover { background: var(--ink); color: var(--bg); }
-.sjb-facts > div:hover dt { color: rgb(251 247 240 / 70%); }
+.sjb-facts > div:hover dt { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 
 /* The posting in its own words, its headings in the headings' letters, its lists with a short dash at their side. */
 .sjb-desc { margin-top: 30px; color: var(--ink); font: 400 16.5px/1.7 var(--s-sans); }
@@ -238,10 +243,10 @@
 .sjb-ai-wait { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 36px; min-height: 200px; padding: 28px 32px; background: var(--ink); color: var(--bg); }
 .sjb-ai-wait .s-label { display: inline-flex; margin-bottom: 18px; color: var(--bg); }
 .sjb-ai-wait strong { display: block; font: 300 32px/1.3 var(--s-head); }
-.sjb-ai-wait small { display: block; margin-top: 10px; color: rgb(251 247 240 / 70%); font: 400 16px/1.5 var(--s-sans); }
+.sjb-ai-wait small { display: block; margin-top: 10px; color: color-mix(in srgb, var(--bg) 70%, transparent); font: 400 16px/1.5 var(--s-sans); }
 /* A state in one colour cell: its words at the start, its drawing large at the end, moving a little under the pointer. */
 .sjb-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; min-height: 290px; padding: 24px 28px 30px; color: #fff; }
-.sjb-cell.light { color: var(--ink); }
+.sjb-cell.light { color: #1b1917; }
 .sjb-cell.s-blue { min-height: 250px; }
 .sjb-cell > div:first-child { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
 .sjb-cell .s-label { color: inherit; }
@@ -253,12 +258,12 @@
 .sjb-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .sjb-acts .icon, .sjb-band .s-pill .icon { width: 16px; height: 16px; transition: rotate 0.5s ease, translate 0.25s ease; }
 /* In ink on a light cell, turning to the cell's own colour with an ink rule under the pointer. */
-.sjb-ink { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-.sjb-ink:hover { border-color: var(--ink); background: transparent; color: var(--ink); }
+.sjb-ink { border-color: #1b1917; background: #1b1917; color: #fbf7f0; }
+.sjb-ink:hover { border-color: #1b1917; background: transparent; color: #1b1917; }
 /* Outlined in the cell's own words' colour, filling under the pointer. */
 .sjb-out { border-color: currentColor; color: inherit; }
-.sjb-cell.light .sjb-out:hover { border-color: var(--ink); background: var(--ink); color: var(--sky-4); }
-.sjb-cell.s-green .sjb-out:hover { border-color: #fff; background: #fff; color: var(--primary); }
+.sjb-cell.light .sjb-out:hover { border-color: #1b1917; background: #1b1917; color: var(--sky-4); }
+.sjb-cell.s-green .sjb-out:hover { border-color: #fff; background: #fff; color: #007354; }
 .sjb-band .sjb-out:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
 .sjb-out.again:hover .icon { rotate: 180deg; }
 [dir="rtl"] .sjb :is(.sjb-ink, .sjb-out).op:hover .icon { translate: -2px -2px; }
@@ -279,7 +284,7 @@
 .sjb-kept-skills li .icon { width: 15px; height: 15px; }
 .sjb-kept-skills small { color: var(--ink-3); font: 400 11px/1 var(--s-mono); }
 .sjb-kept-skills li:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-.sjb-kept-skills li:hover small { color: rgb(251 247 240 / 70%); }
+.sjb-kept-skills li:hover small { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .sjb-desc.kept { max-width: 700px; margin-top: 0; color: var(--ink-2); font-size: 16px; }
 .sjb-desc.kept :is(h3, h4) { margin-top: 26px; color: var(--ink); font-size: 20px; }
 .sjb-kept-facts { align-self: start; margin: 0; border-top: 1px solid var(--ink); }
@@ -287,10 +292,11 @@
 .sjb-kept-facts dt { color: var(--ink-2); font: 400 12px/1.2 var(--s-mono); transition: color 0.2s ease; }
 .sjb-kept-facts dd { margin: 0; font: 400 16px/1.35 var(--s-sans); text-align: end; }
 .sjb-kept-facts > div:hover { padding-inline: 14px; background: var(--ink); color: var(--bg); }
-.sjb-kept-facts > div:hover dt { color: rgb(251 247 240 / 70%); }
+.sjb-kept-facts > div:hover dt { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 
-/* Something that went wrong at the foot of the page: a red band, its words in white. */
-.sjb-error { display: flex; align-items: center; gap: 12px; margin: 40px 0 0; padding: 16px 20px; background: var(--bad); color: #fff; font: 400 16px/1.4 var(--s-sans); animation: sjb-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+/* Something that went wrong at the foot of the page: a red band, its words in white. Its red is the light theme's in
+   both, as the dark theme's lighter red would not hold the white. */
+.sjb-error { display: flex; align-items: center; gap: 12px; margin: 40px 0 0; padding: 16px 20px; background: #ba080d; color: #fff; font: 400 16px/1.4 var(--s-sans); animation: sjb-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .sjb-error .icon { width: 18px; height: 18px; }
 
 /* ---------- narrower windows ---------- */

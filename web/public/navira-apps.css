@@ -1,6 +1,11 @@
 /* Navira's apps page (Sean 2026-11-27, option o3 of the boards in user/mockups/navira-redesign, "ציר
-   זמן"; views/apps-serious.tsx). Loaded after serious.css; its rules are this page's own. */
+   זמן"; views/apps-view.tsx). Loaded after navira.css; its rules are this page's own. */
 .sap { --sap-soft: #d9d6cf; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+/* In the dark the soft rules are a dark grey. */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="navira"]:not([data-theme="light"]) .sap { --sap-soft: #353431; }
+}
+:root[data-look="navira"][data-theme="dark"] .sap { --sap-soft: #353431; }
 
 /* The opening, as the home page's: since when, the title very large and thin, the count and the quota note small at
    one side, who hasn't replied at the other as the next step. */
@@ -39,7 +44,7 @@
 .sap-rail { position: relative; }
 .sap-rail::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(50% - 0.5px); width: 1px; background: var(--line); transition: opacity 0.35s ease; }
 /* Under the pointer a thin square frame goes round its mark. */
-.sap-rail::after { content: ""; position: absolute; top: 27px; inset-inline-start: calc(50% - 14px); width: 28px; height: 28px; border: 1px solid var(--ink); border-radius: 0; opacity: 0; transform: scale(0.4); transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sap-rail::after { content: ""; position: absolute; top: 27px; inset-inline-start: calc(50% - 14px); box-sizing: border-box; width: 28px; height: 28px; border: 1px solid var(--ink); border-radius: 0; opacity: 0; transform: scale(0.4); transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (hover: hover) { .sap-ev:hover .sap-rail::after { opacity: 1; transform: none; } }
 /* Nobody has answered: the line under its mark turns to dashes of yellow. */
 .sap-dash { position: absolute; inset-block: 0; inset-inline-start: calc(50% - 1px); width: 2px; background: repeating-linear-gradient(to bottom, var(--sky-4) 0 6px, transparent 6px 11px); opacity: 0; transition: opacity 0.35s ease; }
@@ -169,9 +174,9 @@
 .sap-wcell li bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
 .sap-wcell li span { flex: none; }
 .sap-wcell .s-cell-meta { margin: 0; }
-.sap-wcell .s-next { justify-self: start; align-self: flex-start; gap: 10px; color: var(--ink); font-size: 18px; }
+.sap-wcell .s-next { justify-self: start; align-self: flex-start; gap: 10px; color: #1b1917; font-size: 18px; }
 .sap-wcell .s-next svg { width: 22px; height: 12px; }
-.sap-wcell .s-next:hover { color: var(--ink); }
+.sap-wcell .s-next:hover { color: #1b1917; }
 /* A box's head: its name, and a small word at its other end. */
 .sap-box { animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.18s both; }
 .sap-box + .sap-box { animation-delay: 0.26s; }
@@ -187,7 +192,7 @@
 /* Only where there is a pointer that hovers, so a phone's tap leaves no row in ink. */
 @media (hover: hover) {
   .sap-filt button:not(:disabled):hover { background: var(--ink); color: var(--bg); padding-inline-start: 16px; }
-  .sap-filt button.on:hover::before { background: var(--s-bright); }
+  .sap-filt button.on:hover::before { background: var(--s-ink-green); }
 }
 .sap-filt button:disabled { color: var(--ink-3); cursor: default; }
 .sap-filt button:disabled .sap-d { opacity: 0.5; }

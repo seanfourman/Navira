@@ -1,4 +1,4 @@
-// The collections over the list of jobs found (My jobs, views/saved-serious.tsx): the collected jobs' three rooms, the
+// The collections over the list of jobs found (My jobs, views/saved-view.tsx): the collected jobs' three rooms, the
 // gold (the few jobs worth the most right now, the first of them the top pick), high-tech and outside high-tech; and
 // the kinds of job worth a second look, each a pile of its own, to narrow a room or the list by. Worked out in the
 // browser from the list as the server sends it (data.ts), so nothing here is saved, and a pile is only as good as what

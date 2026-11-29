@@ -13,12 +13,12 @@ import { treasure, type Loot } from "../loot";
 import { INDUSTRIES } from "../../portals";
 import { MAKERS, useFirstAi } from "./chat";
 import { firmScore, SMART, useFreshScores, useRankOne, type Found } from "./jobs";
-import { FoundRow, Score, useGlide } from "./saved-serious";
+import { FoundRow, Score, useGlide } from "./saved-view";
 import type { Company } from "./companies";
 
 type T = ReturnType<typeof useApp>["t"];
 
-// How long what goes takes to fade before the next view comes (cp-out in serious-companies.css), and how long a row
+// How long what goes takes to fade before the next view comes (cp-out in navira-companies.css), and how long a row
 // come back to stays in ink before it turns back to paper.
 const OUT_MS = 200;
 const BACK_INK_MS = 420;
@@ -39,7 +39,7 @@ function industryOf(company: Company, lang: string) {
 }
 const jobCount = (n: number, t: T) => (n === 1 ? t("companies.oneJob") : t("companies.jobs", { n }));
 
-export function CompaniesSerious({ companies, shown, found, query, onQuery, open, onOpen, searching }: {
+export function CompaniesView({ companies, shown, found, query, onQuery, open, onOpen, searching }: {
   companies: Company[]; shown: Company[]; found: Found[]; query: string; onQuery: (q: string) => void; open: string; onOpen: (key: string) => void; searching: boolean;
 }) {
   const { s, t, lang } = useApp();
@@ -126,9 +126,9 @@ export function CompaniesSerious({ companies, shown, found, query, onQuery, open
         <div>
           <p className="s-label">{today}</p>
           <h1>{title}</h1>
-          {jobs > 0 && <p className="cp-sub">{jobs === 1 ? t("serious.companies.subOne") : t("serious.companies.sub", { n: jobs })}{companies.length > 1 && <> {t("serious.companies.order")}</>}</p>}
+          {jobs > 0 && <p className="cp-sub">{jobs === 1 ? t("navira.companies.subOne") : t("navira.companies.sub", { n: jobs })}{companies.length > 1 && <> {t("navira.companies.order")}</>}</p>}
         </div>
-        {jobs > 0 && <div className="cp-total"><span>{t("serious.companies.allJobs")}</span><b key={jobs}>{jobs}</b></div>}
+        {jobs > 0 && <div className="cp-total"><span>{t("navira.companies.allJobs")}</span><b key={jobs}>{jobs}</b></div>}
       </section>
       {companies.length > 0 && <Search query={query} onQuery={onQuery} />}
       {!companies.length ? <NoneYet searching={searching} />
@@ -162,18 +162,18 @@ function List({ shown, fresh, leaving, back, onOpen }: { shown: Company[]; fresh
   return (
     <div className="cp-list">
       <div className="cp-cols" aria-hidden="true">
-        <span>{t("serious.companies.cols.fit")}</span><span>{t("serious.companies.cols.company")}</span><span>{t("serious.companies.cols.where")}</span><span>{t("serious.companies.cols.jobs")}</span><span />
+        <span>{t("navira.companies.cols.fit")}</span><span>{t("navira.companies.cols.company")}</span><span>{t("navira.companies.cols.where")}</span><span>{t("navira.companies.cols.jobs")}</span><span />
       </div>
       <div className="cp-rows" ref={body}>
         {shown.map((c, i) => {
-          const sub = c.unnamed ? t("serious.companies.unnamedNote") : [industryOf(c, lang), c.best ? "" : t("serious.companies.noScore")].filter(Boolean).join(" · ");
+          const sub = c.unnamed ? t("navira.companies.unnamedNote") : [industryOf(c, lang), c.best ? "" : t("navira.companies.noScore")].filter(Boolean).join(" · ");
           return (
             <button key={c.key} type="button" data-k={c.key} data-key={c.key} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}
               className={`cp-row ${c.unnamed ? "unnamed" : ""} ${leaving === c.key || back === c.key ? "on" : ""}`} onClick={(e) => onOpen(c.key, e.currentTarget)}>
               {c.best && c.top && !c.unnamed ? <Score job={c.top} fresh={fresh.has(c.top.key)} /> : <span className="cp-none" aria-hidden="true" />}
               <span className="cp-who">
                 {/* In a line of the page's direction, so an English name sits at the page's side too. */}
-                <span className="cp-name">{c.unnamed ? t("serious.saved.unnamed") : <bdi>{c.name}</bdi>}</span>
+                <span className="cp-name">{c.unnamed ? t("navira.saved.unnamed") : <bdi>{c.name}</bdi>}</span>
                 {sub && <span className="cp-ind">{sub}</span>}
               </span>
               <span className="cp-where"><bdi>{placesOf(c, lang).slice(0, 3).join(", ")}</bdi></span>
@@ -203,7 +203,7 @@ function CompanyOpen({ company, fresh, marks, band, leaving, onBack }: {
         <div className="cp-band-row">
           {company.best && company.top && !company.unnamed ? <Score job={company.top} fresh={fresh.has(company.top.key)} /> : <span className="cp-none" aria-hidden="true" />}
           <div className="cp-band-who">
-            <h1 id="cp-name" className={company.unnamed ? "unnamed" : ""}>{company.unnamed ? t("serious.saved.unnamed") : <bdi>{company.name}</bdi>}</h1>
+            <h1 id="cp-name" className={company.unnamed ? "unnamed" : ""}>{company.unnamed ? t("navira.saved.unnamed") : <bdi>{company.name}</bdi>}</h1>
             {(industry || places.length > 0) && (
               <div className="cp-tags">
                 {industry && <span>{industry}</span>}
@@ -241,17 +241,17 @@ function NoneYet({ searching }: { searching: boolean }) {
         <span className="cp-lead"><FlowerLoader size={46} className={busy ? "" : "cp-still"} /></span>
         <div key={busy ? "busy" : "idle"} className="cp-etext">
           <h2>{t(busy ? "jobs.smartRunningTitle" : "jobs.foundEmptyTitle")}</h2>
-          <p>{busy ? t("serious.companies.runningText") : t("jobs.foundEmpty")}</p>
+          <p>{busy ? t("navira.companies.runningText") : t("jobs.foundEmpty")}</p>
         </div>
         <div key={busy ? "busy-side" : "idle-side"} className="cp-side">
-          {busy ? <span className="cp-mono">{t("serious.companies.runningSide")}</span> : <>
-            <span className="cp-ai">{t("serious.companies.aiTag", { ai })}</span>
+          {busy ? <span className="cp-mono">{t("navira.companies.runningSide")}</span> : <>
+            <span className="cp-ai">{t("navira.companies.aiTag", { ai })}</span>
             <button type="button" className="s-next cp-go" onClick={go}>{t("jobs.runSmart")}{ARROW}</button>
             <span className="cp-note">{t("jobs.aiQuota", { ai })}</span>
           </>}
         </div>
       </div>
-      {error && <small className="error-line" role="alert" data-kind={t("serious.parts.kind.search")}>{error}</small>}
+      {error && <small className="error-line" role="alert" data-kind={t("navira.parts.kind.search")}>{error}</small>}
     </div>
   );
 }
@@ -265,10 +265,10 @@ function NoMatch({ query, onClear }: { query: string; onClear: () => void }) {
         <span className="cp-lead"><b>0</b></span>
         <div className="cp-etext">
           <h2>{t("companies.none")}</h2>
-          <p>{t("serious.companies.searched")} <bdi>{query}</bdi></p>
+          <p>{t("navira.companies.searched")} <bdi>{query}</bdi></p>
         </div>
         <div className="cp-side">
-          <button type="button" className="cp-back cp-clear" onClick={onClear}>{ARROW}<span>{t("serious.companies.clear")}</span></button>
+          <button type="button" className="cp-back cp-clear" onClick={onClear}>{ARROW}<span>{t("navira.companies.clear")}</span></button>
         </div>
       </div>
     </div>

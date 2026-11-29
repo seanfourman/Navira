@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<!-- Navira's flower as a mask for the serious design's small loading marks (serious.css, "the flower that loads").
+<!-- Navira's flower as a mask for the site's small loading marks (navira.css, "the flower that loads").
      A file of its own: the page's content policy refuses a picture written into the style sheet. -->
 <path transform="translate(50.00 44.00) rotate(0) scale(1.45)" d="M0 0C-6.5-4-7.5-15 0-24C7.5-15 6.5-4 0 0Z"/>
 <path transform="translate(54.24 45.76) rotate(45) scale(1.05)" d="M0 0C-6.5-4-7.5-15 0-24C7.5-15 6.5-4 0 0Z"/>

@@ -12,7 +12,7 @@ import { LOOT, ROOMS, treasure, type Loot, type Room, type Treasure } from "../l
 import { MAKERS, useFirstAi } from "./chat";
 import { openJob, sendOpen } from "./job";
 import { areaName, AreasEditor, marketLabel, MarketsEditor } from "./settings";
-import { SavedSerious } from "./saved-serious";
+import { SavedView } from "./saved-view";
 
 // score is the AI's, when the user asked for one; auto the automatic one (match.ts), by the job's posting, or by its title
 // alone while its posting isn't read (autoBasis).
@@ -105,7 +105,7 @@ export const pipFound = (jobs: Record<string, any>[]) => {
     .sort((a, b) => (shownScore(b) ?? -1) - (shownScore(a) ?? -1) || String(b.date).localeCompare(String(a.date)));
 };
 
-// How long the where sheet takes to slide back out to its side (wsh-out in serious-parts.css).
+// How long the where sheet takes to slide back out to its side (wsh-out in navira-parts.css).
 const SHEET_OUT_MS = 260;
 // Where to search, changed right on the jobs page rather than on the settings screen (Sean's pick of 2026-11-28,
 // "טבלת דירוג מהצד"): a tall sheet that slides in from the page's side over the paper laid on the page, its title large
@@ -144,7 +144,7 @@ function WhereDialog({ onClose }: { onClose: () => void }) {
       <div className="wsh-sheet">
         <header className="wsh-head">
           <div className="wsh-top">
-            <span className="wsh-kicker">{t("serious.parts.where.kicker")}</span>
+            <span className="wsh-kicker">{t("navira.parts.where.kicker")}</span>
             <SaveNote state={saving} all />
             <button type="button" className="wsh-close" aria-label={t("common.close")} onClick={close}><Icon name="close" /></button>
           </div>
@@ -163,9 +163,9 @@ function WhereDialog({ onClose }: { onClose: () => void }) {
           <ThinBar target={body} />
         </div>
         <footer className="wsh-foot">
-          <span className="wsh-foot-note">{t("serious.parts.where.note")}</span>
+          <span className="wsh-foot-note">{t("navira.parts.where.note")}</span>
           <button type="button" className="s-next wsh-back" onClick={close}>
-            {t("serious.parts.where.back")}<svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H32 M24 2 L32 9 L24 16" /></svg>
+            {t("navira.parts.where.back")}<svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H32 M24 2 L32 9 L24 16" /></svg>
           </button>
         </footer>
       </div>
@@ -186,7 +186,7 @@ function WhereDialog({ onClose }: { onClose: () => void }) {
 // a link to show those too. The search is kept in the search object above, so its results are kept between visits.
 type Drop = "" | "market" | "days" | "mode" | "areas";
 // How long a cell's choices take to roll back up, and each extra role to fold away and the wait between them; they
-// match sj-drop-out and sj-pop-out in serious.css.
+// match sj-drop-out and sj-pop-out in navira.css.
 const DROP_OUT_MS = 220;
 const ROLE_OUT_MS = 300;
 const ROLE_OUT_STEP = 70;
@@ -298,7 +298,7 @@ export function Jobs() {
 
   // The settings' cells: what each is called, its choices, and the one picked.
   const cells: { key: Exclude<Drop, "">; label: string; options: [string, string][] }[] = noMarket ? [] : [
-    ...(markets.length > 1 ? [{ key: "market" as const, label: t("serious.jobs.market"), options: [["all", t("jobs.allMarkets")], ...markets.map((m: any): [string, string] => [m.code, marketLabel(m, lang, t)])] as [string, string][] }] : []),
+    ...(markets.length > 1 ? [{ key: "market" as const, label: t("navira.jobs.market"), options: [["all", t("jobs.allMarkets")], ...markets.map((m: any): [string, string] => [m.code, marketLabel(m, lang, t)])] as [string, string][] }] : []),
     { key: "days", label: t("jobs.posted"), options: ["1", "7", "14", "30"].map((v): [string, string] => [v, t(`jobs.days.d${v}`)]) },
     { key: "mode", label: t("jobs.mode"), options: ["any", "remote", "hybrid", "onsite"].map((v): [string, string] => [v, t(`modes.${v}`)]) },
     ...(myAreas.length ? [{ key: "areas" as const, label: t("jobs.areaFilter"), options: ["relevant", "listed", "all"].map((v): [string, string] => [v, t(`jobs.areas.${v}`)]) }] : []),
@@ -336,7 +336,7 @@ export function Jobs() {
         <div className="sj-hero-main">
           <p className="s-label">{today}</p>
           <h1>{t("jobs.prompt")}</h1>
-          <p className="s-hero-text">{t("serious.jobs.text")}</p>
+          <p className="s-hero-text">{t("navira.jobs.text")}</p>
         </div>
         {/* The smart search, as the home page's next step; pressed, it asks right there. */}
         <div className="sj-smart" aria-live="polite">
@@ -350,11 +350,11 @@ export function Jobs() {
               </div>
             </div>
           ) : (
-            <button key="go" type="button" className="s-next" onClick={() => setAsking(true)}>{t("serious.jobs.smartGo")}{arrow}</button>
+            <button key="go" type="button" className="s-next" onClick={() => setAsking(true)}>{t("navira.jobs.smartGo")}{arrow}</button>
           )}
           {startError
-            ? <p className="sj-smart-note error-line" role="alert" data-kind={t("serious.parts.kind.search")}>{startError}</p>
-            : <p className="sj-smart-note">{t(roles.length === 1 ? "serious.jobs.smartOne" : "serious.jobs.smartMany", { n: roles.length, ai })}</p>}
+            ? <p className="sj-smart-note error-line" role="alert" data-kind={t("navira.parts.kind.search")}>{startError}</p>
+            : <p className="sj-smart-note">{t(roles.length === 1 ? "navira.jobs.smartOne" : "navira.jobs.smartMany", { n: roles.length, ai })}</p>}
         </div>
       </section>
 
@@ -363,9 +363,9 @@ export function Jobs() {
         <label className="s-next-label" htmlFor={input}>{t("jobs.query")}</label>
         <div className="sj-line">
           <Icon name="jobs" />
-          <input id={input} type="search" value={q} placeholder={t("serious.jobs.hint")} dir={q ? "auto" : undefined} disabled={noMarket}
+          <input id={input} type="search" value={q} placeholder={t("navira.jobs.hint")} dir={q ? "auto" : undefined} disabled={noMarket}
             onChange={(e) => { setQ(e.target.value); search.q = e.target.value; }} />
-          <button type="submit" className="s-pill on sj-go" disabled={!q.trim() || search.busy || noMarket}><Icon name="jobs" />{t("serious.jobs.go")}</button>
+          <button type="submit" className="s-pill on sj-go" disabled={!q.trim() || search.busy || noMarket}><Icon name="jobs" />{t("navira.jobs.go")}</button>
         </div>
       </form>
 
@@ -373,7 +373,7 @@ export function Jobs() {
         <p className="sj-note">{t("jobs.needMarket")} <a href="/settings">{t("jobs.toSettings")}</a></p>
       ) : roles.length > 0 && (
         <div className="sj-roles">
-          <span className="s-next-label">{t("serious.jobs.myRoles")}</span>
+          <span className="s-next-label">{t("navira.jobs.myRoles")}</span>
           <div className="s-tabs" ref={rolesRow}>
             {(roles.slice(0, FEW) as Role[]).map((role) => roleButton(role))}
             {rolesOpen !== "" && extra.map((role, i) => roleButton(role, `sj-role-extra ${rolesOpen === "closing" ? "out" : ""}`,
@@ -381,7 +381,7 @@ export function Jobs() {
             {extra.length > 0 && (
               <button ref={toggleRef} type="button" className="s-pill sj-roles-toggle" aria-expanded={rolesOpen === "open"} onClick={toggleRoles}>
                 <span key={rolesOpen === "open" ? "less" : "more"} className="sj-toggle-mark"><Icon name={rolesOpen === "open" ? "minus" : "plus"} /></span>
-                {rolesOpen === "open" ? t("serious.jobs.fewerRoles") : t("jobs.moreRoles", { n: extra.length })}
+                {rolesOpen === "open" ? t("navira.jobs.fewerRoles") : t("jobs.moreRoles", { n: extra.length })}
               </button>
             )}
           </div>
@@ -392,7 +392,7 @@ export function Jobs() {
       {!noMarket && (
         <div className="sj-strip" ref={strip} style={{ "--cells": cells.length } as React.CSSProperties}>
           <button type="button" className="sj-cell sj-where" onClick={() => { setDrop(""); setWhereOpen(true); }}>
-            <span className="s-next-label">{t("serious.jobs.where")}</span>
+            <span className="s-next-label">{t("navira.jobs.where")}</span>
             <b dir="auto">{where.join(", ")}</b>
             {excluded.length > 0 && <small>{t("jobs.hidden", { names: excluded.join(", ") })}</small>}
             <span className="sj-change">{t("jobs.change")}<Icon name="onward" /></span>
@@ -423,7 +423,7 @@ export function Jobs() {
 
       {search.busy && (
         <div className="sj-busy">
-          <FlowerLoader size={46} label={t("serious.jobs.searching", { q: search.q ?? "" })} />
+          <FlowerLoader size={46} label={t("navira.jobs.searching", { q: search.q ?? "" })} />
         </div>
       )}
 
@@ -432,7 +432,7 @@ export function Jobs() {
           <div className="s-sec">
             <div className="sj-sec-head">
               <h2>{t("jobs.count", { n: shown.length })}</h2>
-              {search.q && <span className="s-hero-text">{t("serious.jobs.for", { q: search.q })}</span>}
+              {search.q && <span className="s-hero-text">{t("navira.jobs.for", { q: search.q })}</span>}
             </div>
             {search.failed.length > 0 && <p className="sj-failed"><Icon name="warn" />{t("jobs.failed", { list: search.failed.join(", ") })}</p>}
           </div>
@@ -442,14 +442,14 @@ export function Jobs() {
               <div ref={at.end} className="more-end" aria-hidden="true" />
             </div>
           ) : (
-            <p className="s-empty">{t("serious.jobs.none")}</p>
+            <p className="s-empty">{t("navira.jobs.none")}</p>
           )}
           <div className="s-road sj-end">
-            <div><b>{shown.length ? "✓" : "0"}</b><span>{t(shown.length ? "serious.jobs.endAll" : "serious.jobs.endNone")}</span></div>
-            <div><b>{shown.length}</b><span>{t("serious.jobs.inList")}</span></div>
+            <div><b>{shown.length ? "✓" : "0"}</b><span>{t(shown.length ? "navira.jobs.endAll" : "navira.jobs.endNone")}</span></div>
+            <div><b>{shown.length}</b><span>{t("navira.jobs.inList")}</span></div>
             <div>
-              <b>{hidden}</b><span>{t("serious.jobs.hiddenByArea")}</span>
-              {hidden > 0 && <button type="button" className="sj-change" onClick={() => set("areas")("all")}>{t("serious.jobs.showHidden")}<Icon name="onward" /></button>}
+              <b>{hidden}</b><span>{t("navira.jobs.hiddenByArea")}</span>
+              {hidden > 0 && <button type="button" className="sj-change" onClick={() => set("areas")("all")}>{t("navira.jobs.showHidden")}<Icon name="onward" /></button>}
             </div>
           </div>
         </div>
@@ -671,7 +671,7 @@ export function useRankOne() {
   return { busy, rank };
 }
 
-// My jobs (views/saved-serious.tsx): the three lists, all the jobs found, the jobs the user saved and the collected
+// My jobs (views/saved-view.tsx): the three lists, all the jobs found, the jobs the user saved and the collected
 // jobs, the open list's filters and its rows, on the state kept here. The open list is the page's own, not the
 // address's (which stays /saved): all the jobs found, unless an address from a link names another, and changed only
 // by the page, so saving or removing a job never switches it.
@@ -693,5 +693,5 @@ export function SavedJobs() {
   const shown = list === "found" ? foundShown(found, loot, f).length : filterMine(mine, f).length;
   const haul = useMemo(() => new Set(ROOMS.flatMap((r) => loot.rooms[r].map((j) => j.key))).size, [loot]);
   useLayoutEffect(() => { if (location.pathname !== "/saved") history.replaceState(null, "", "/saved"); }, []);
-  return <SavedSerious tab={tab} onTab={setTab} room={room} onRoom={setRoom} f={f} onChange={change} onClear={clear} filters={filters} found={found} loot={loot} haul={haul} shown={shown} />;
+  return <SavedView tab={tab} onTab={setTab} room={room} onRoom={setRoom} f={f} onChange={change} onClear={clear} filters={filters} found={found} loot={loot} haul={haul} shown={shown} />;
 }

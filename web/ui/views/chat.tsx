@@ -8,7 +8,7 @@ import { api, goTo, HEBREW, Icon, langDir, Markdown, ThinBar, useGoSlot, Words }
 import { grounded, takeOff, useLanding } from "../launch";
 import { Select } from "../select";
 import { useVoiceTyping, VoiceLights, VoiceTypingButton } from "../voice";
-import { type Chip, CHOICE_TONES, ChoiceDrawing, Settle, TitleChips, Turning, useClosing, useSideList } from "./chat-serious";
+import { type Chip, CHOICE_TONES, ChoiceDrawing, Settle, TitleChips, Turning, useClosing, useSideList } from "./chat-parts";
 import { shortTitle } from "../job-title";
 import { AskButton } from "../ask";
 import { findCouncils } from "../council";
@@ -101,7 +101,7 @@ function useMenuLevel(): [{ now: MenuLevel; way: "" | "deeper" | "back" }, (next
 }
 // A level's rows, together, so that each level comes in from the side in the place of the last, at the menu's own
 // width (Sean 2026-11-28, the chat menus board, option o1: "כל שלב נכנס מהצד במקום הקודם, באותו גודל";
-// serious-chat.css, .tm-level).
+// navira-chat.css, .tm-level).
 const MenuRows = ({ level, children }: { level: { now: MenuLevel; way: string }; children: React.ReactNode }) => (
   <div key={level.now} className={`tm-level${level.way ? ` ${level.way}` : ""}`}>{children}</div>
 );
@@ -136,7 +136,7 @@ function ThreadMenu({ thread, projects, title, onRename, onDelete }: {
           <hr />
           <AskButton
             className="danger" data-keep="" strike={title} onGo={onDelete}
-            ask={{ question: t("serious.ask.thread.q"), what: friendlyTitle(thread.title, t), note: t("serious.ask.thread.note"), go: t("serious.ask.thread.go"), icon: "trash", danger: true }}
+            ask={{ question: t("navira.ask.thread.q"), what: friendlyTitle(thread.title, t), note: t("navira.ask.thread.note"), go: t("navira.ask.thread.go"), icon: "trash", danger: true }}
           ><Icon name="trash" />{t("chat.delete")}</AskButton>
         </> : level.now === "projects" ? <>
           <button type="button" className="tm-back" data-keep="" onClick={() => go("main")}><Icon name="back" />{t("chat.back")}</button>
@@ -257,7 +257,7 @@ function ProjectRow({ project, threads, open, onToggle, current, projects, onPic
               <hr />
               <AskButton
                 className="danger" data-keep="" strike={titleEl} onGo={drop}
-                ask={{ question: t("serious.ask.project.q"), what: project.name, note: t("serious.ask.project.note"), go: t("serious.ask.project.go"), icon: "trash", danger: true }}
+                ask={{ question: t("navira.ask.project.q"), what: project.name, note: t("navira.ask.project.note"), go: t("navira.ask.project.go"), icon: "trash", danger: true }}
               ><Icon name="trash" />{t("chat.delete")}</AskButton>
             </MenuRows>
           </PopMenu>
@@ -415,7 +415,9 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
         <div ref={head} className="sch-head-row">
           <h2 className="sch-head-title">{t("chat.list")}</h2>
           <button ref={finder} type="button" className="sch-round" aria-label={t("chat.search")} onClick={openSearch} tabIndex={searching ? -1 : undefined}><Icon name="find" /></button>
-          <button type="button" className="sch-round" aria-label={t("chat.hideList")} onClick={onHide} tabIndex={searching ? -1 : undefined}><Icon name={side} /></button>
+          {/* At the window's edge its place is kept empty: the page's own button stands there, still as the list goes. */}
+          {atEdge ? <span className="sch-round sch-spot" aria-hidden="true" />
+            : <button type="button" className="sch-round" aria-label={t("chat.hideList")} onClick={onHide} tabIndex={searching ? -1 : undefined}><Icon name={side} /></button>}
           {searching && searchField}
         </div>
       </div>
@@ -484,7 +486,7 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
         <button type="button" className="threads-archive" onClick={() => setShelf("archive")}>
           <Icon name="archive" />
           {/* The count apart, small, at the row's end. */}
-          <span>{t("serious.chat.archive")}</span><span className="sch-count">{archived.length}</span>
+          <span>{t("navira.chat.archive")}</span><span className="sch-count">{archived.length}</span>
         </button>
       )}
     </nav>
@@ -531,7 +533,7 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
       return;
     }
     // Grown or shrunk smoothly rather than at a jump (Sean 2026-11-29: "אנימציה של גדילה וקטינה... כשכותבים הרבה"):
-    // set from where it stands to the height the twin finds, which its transition runs to (serious-chat.css). It
+    // set from where it stands to the height the twin finds, which its transition runs to (navira-chat.css). It
     // scrolls only once it is as tall as it gets, so no bar shows while it grows.
     let ghost = twin.current;
     if (!ghost) {
@@ -575,7 +577,7 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
         .catch((e) => done({ error: t(e?.code === "upload_type" ? "chat.upload.type" : e?.code === "upload_size" ? "chat.upload.size" : "chat.upload.failed", { name: file.name, max }) }));
     }
   };
-  // Taken off, an attachment shrinks away before it is gone (serious-chat.css, .attached.leaving); it no longer counts
+  // Taken off, an attachment shrinks away before it is gone (navira-chat.css, .attached.leaving); it no longer counts
   // from the moment its × is pressed.
   const [leaving, setLeaving] = useState<string[]>([]);
   const drop = (key: string) => {
@@ -643,7 +645,7 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
             {stopping
               ? <button type="button" className="seek-go stop" aria-label={t("chat.stop")} onClick={onStop}><Icon name="stop" /></button>
               : <button type="submit" className="seek-go" aria-label={t("chat.send")} aria-hidden={!ready} tabIndex={ready ? undefined : -1} disabled={!ready}>
-                {/* Its frame draws itself round it, then its green fills it, then the arrow comes (serious-chat.css). */}
+                {/* Its frame draws itself round it, then its green fills it, then the arrow comes (navira-chat.css). */}
                 <svg className="go-frame" viewBox="0 0 40 40" aria-hidden="true"><rect x="0.75" y="0.75" width="38.5" height="38.5" pathLength="1" /></svg>
                 <span className="go-fill" aria-hidden="true" />
                 <Icon name="send" />
@@ -662,7 +664,7 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
 // notes there (Sean's pick of three sketches, 2026-11-12), with the access's shield.
 function FullWarn() {
   const { t } = useApp();
-  return <><b>{t("serious.chat.fullWarnLead")}</b> {t("chat.access.fullWarn")}</>;
+  return <><b>{t("navira.chat.fullWarnLead")}</b> {t("chat.access.fullWarn")}</>;
 }
 
 // How much the conversation may do without asking (policy.ts): a round button with the access's icon, opening
@@ -790,7 +792,7 @@ function EffortSlider({ value, mine, onChange }: { value: string; mine?: string;
 function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort: string; onModel: (m: string) => void; onEffort: (e: string) => void }) {
   const { s, t } = useApp();
   const [open, setOpen] = useState(false);
-  // The panel leaves as it came (serious-chat.css, .model-panel.closing).
+  // The panel leaves as it came (navira-chat.css, .model-panel.closing).
   const [shown, closing] = useClosing(open, 160);
   const box = useRef<HTMLDivElement>(null);
   const panel = useId();
@@ -858,7 +860,7 @@ function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort
 }
 
 // A conversation's title in its two parts where it has them, "kind: what" ("הגשה למשרה: linkedin.com"), so the kind
-// can be set as a small label over the rest (serious.css); read as one line, it is the same.
+// can be set as a small label over the rest (navira.css); read as one line, it is the same.
 function TitleParts({ title }: { title: string }) {
   const at = title.indexOf(": ");
   if (at < 1) return <span className="chat-title-main">{title}</span>;
@@ -879,7 +881,7 @@ function Hello() {
   const { s, t } = useApp();
   const [pick] = useState(() => ({ part: partOfDay(new Date().getHours()), at: Math.random() }));
   const name = String(s.settings.displayName ?? "").trim();
-  const lines = [...t(`serious.chat.hello.${pick.part}`), ...t("serious.chat.hello.any")].filter((line: string) => name || !line.includes("{name}"));
+  const lines = [...t(`navira.chat.hello.${pick.part}`), ...t("navira.chat.hello.any")].filter((line: string) => name || !line.includes("{name}"));
   const [before, after] = String(lines[Math.floor(pick.at * lines.length)]).split("{name}");
   return <h1>{before}{after !== undefined && <><bdi>{name}</bdi>{after}</>}</h1>;
 }
@@ -932,11 +934,15 @@ function NewConversation({ onList }: { onList: () => void }) {
   // closes a dashed line round itself (styles.css, .chat-temp-wave).
   const page = useRef<HTMLDivElement>(null);
   const [wave, setWave] = useState<{ n: number; on: boolean; x: number; y: number; hw: number; hh: number; far: number } | null>(null);
+  // The corner the wave is drawn from: the page's own box less the room it keeps for a scrollbar at both its sides, and
+  // moved with its scroll, so the squares leave and land on the button exactly (Sean 2026-11-29: they came back 15
+  // pixels beside it).
+  const origin = useRef<HTMLSpanElement>(null);
   const flip = (on: boolean, from: HTMLElement) => {
     setTemporary(on);
-    const box = page.current?.getBoundingClientRect(), at = from.getBoundingClientRect();
-    if (!box) return;
-    const x = at.left + at.width / 2 - box.left, y = at.top + at.height / 2 - box.top;
+    const box = page.current?.getBoundingClientRect(), o = origin.current?.getBoundingClientRect(), at = from.getBoundingClientRect();
+    if (!box || !o) return;
+    const x = at.left + at.width / 2 - o.left, y = at.top + at.height / 2 - o.top;
     setWave((w) => ({ n: (w?.n ?? 0) + 1, on, x, y, hw: at.width / 2, hh: at.height / 2, far: Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) }));
   };
   const input = useRef<HTMLTextAreaElement>(null);
@@ -961,6 +967,7 @@ function NewConversation({ onList }: { onList: () => void }) {
   };
   return (
     <div ref={page} className={`chat-new${temporary ? " temporary" : ""}`}>
+      <span ref={origin} className="chat-new-origin" aria-hidden="true" />
       {wave && (
         <svg key={wave.n} className={`chat-temp-wave ${wave.on ? "out" : "in"}`} aria-hidden="true" style={{ "--far": `${wave.far}px`, "--cx": `${wave.x}px`, "--cy": `${wave.y}px`, "--hw": `${wave.hw}px`, "--hh": `${wave.hh}px` } as React.CSSProperties}
           onAnimationEnd={(e) => { if (e.target === e.currentTarget.lastElementChild && e.animationName.endsWith("fade")) setWave(null); }}>
@@ -976,7 +983,7 @@ function NewConversation({ onList }: { onList: () => void }) {
           <div className="chat-new-face temp" aria-hidden={!temporary}><h1>{t("chat.temporary.title")}</h1><p className="chat-temp-note">{t("chat.temporary.note")}</p></div>
         </div>
         <Composer
-          text={text} setText={setText} onSend={(files) => { go(text.trim(), files)?.catch(() => {}); }} placeholder={t("serious.chat.newPlaceholder")} input={input} autoFocus temporary={temporary}
+          text={text} setText={setText} onSend={(files) => { go(text.trim(), files)?.catch(() => {}); }} placeholder={t("navira.chat.newPlaceholder")} input={input} autoFocus temporary={temporary}
           tools={plain ? null : <>{!codex && <ModelMenu model={model} effort={effort} onModel={setModel} onEffort={setEffort} />}<AccessPicker value={access} onChange={setAccess} /></>}
           warn={plain ? "" : <FullWarn />} warnOn={access === "full"} hint={codex ? t("chat.ai.codex", MAKERS[first]) : plain ? t("chat.ai.plain", MAKERS[first]) : ""}
         />
@@ -1257,7 +1264,7 @@ type Shown = { n: number; k: number; light: string };
 const shownNow = (n: number, k: number): Shown => ({ n, k, light: `${-(performance.now() % 1800)}ms` });
 function WorkWord({ className }: { className: string }) {
   const { t } = useApp();
-  const words: string[] = t("serious.chat.musing");
+  const words: string[] = t("navira.chat.musing");
   // The word shown and, for the moment they cross, the one leaving (Sean's pick of four sketches: the old word blurs
   // away as the new one sharpens in its place).
   const [shown, setShown] = useState<{ now: Shown; gone?: Shown }>(() => ({ now: shownNow(0, dealWord(words.length)) }));
@@ -1326,7 +1333,7 @@ function ToolSteps({ tools, results, working, musing = false, took, aside = NONE
               ? <WorkWord className="steps-now" />
               : <><strong>{top === 1 ? t("chat.step") : t("chat.steps", { n: top })}</strong>{took ? <span>, {duration(took)}</span> : null}</>}
         </span>
-        {now && <span className="steps-count">{t("serious.chat.stepN", { n: tools.indexOf(now) + 1 })}</span>}
+        {now && <span className="steps-count">{t("navira.chat.stepN", { n: tools.indexOf(now) + 1 })}</span>}
         {failed && !lit && <Icon name="warn" />}
         <Icon name="down" />
       </button>
@@ -1444,16 +1451,16 @@ function LinkedFiles({ docs, sent }: { docs: Doc[]; sent: Sent[] }) {
   return (
     <div className="sch-chip sch-linked" ref={box}>
       <button type="button" className={`sl-btn${open ? " open" : ""}`} aria-expanded={open} aria-controls={menu} onClick={() => setOpen(!open)}>
-        {n === 1 ? t("serious.chat.linkedOne") : t("serious.chat.linked", { n })}<Icon name="down" />
+        {n === 1 ? t("navira.chat.linkedOne") : t("navira.chat.linked", { n })}<Icon name="down" />
       </button>
       {shown && (
-        <div className={`sl-panel${closing ? " closing" : ""}`} id={menu} role="dialog" aria-label={t("serious.chat.linkedTitle")}>
-          {docs.length > 0 && <p className="model-panel-title">{t("serious.chat.linkedMade")}</p>}
+        <div className={`sl-panel${closing ? " closing" : ""}`} id={menu} role="dialog" aria-label={t("navira.chat.linkedTitle")}>
+          {docs.length > 0 && <p className="model-panel-title">{t("navira.chat.linkedMade")}</p>}
           {docs.map((d) => {
             const href = `/file?path=${encodeURIComponent(d.path)}`;
             return row(d.path, d.name, t(`chat.doc.${docKind(d.path, d.name)}`), href, `${href}&download=1`);
           })}
-          {sent.length > 0 && <p className="model-panel-title">{t("serious.chat.linkedSent")}</p>}
+          {sent.length > 0 && <p className="model-panel-title">{t("navira.chat.linkedSent")}</p>}
           {sent.map((f) => row(f.id, f.name, sizeText(f.size), `/api/uploads/${f.id}`, `/api/uploads/${f.id}`))}
         </div>
       )}
@@ -1546,7 +1553,7 @@ function AgentLogin({ code }: { code: "claude_login" | "openai_login" | "no_agen
   );
 }
 
-// The marks under the title, and the words of the one that says how it stands (serious.chat.status).
+// The marks under the title, and the words of the one that says how it stands (navira.chat.status).
 const STATUS_CHIPS: Record<string, string> = { waiting: "wait", running: "run", error: "stop" };
 
 export function Conversation({ id, onList, bare = false }: { id: string; onList?: () => void; bare?: boolean }) {
@@ -1733,7 +1740,7 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
     ...(engine ? [{ key: "engine", text: engine, name: true }] : []),
     ...(session?.createdAt && !session.temporary ? [{ key: "when", text: startedAt(session.createdAt, lang, t) }] : []),
     ...(files.length || sent.length ? [{ key: "linked", text: "", node: <LinkedFiles docs={files} sent={sent} /> }] : []),
-    ...(STATUS_CHIPS[status] ? [{ key: status, text: t(`serious.chat.status.${status}`), dot: STATUS_CHIPS[status] }] : []),
+    ...(STATUS_CHIPS[status] ? [{ key: status, text: t(`navira.chat.status.${status}`), dot: STATUS_CHIPS[status] }] : []),
   ];
 
   return (
@@ -1766,7 +1773,7 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
             {!live && status === "running" && (stopping || items[items.length - 1]?.kind !== "tools") && (
               <div className="working-line">
                 <Turning size={18} />
-                {stopping ? <span className="typing-text">{t("serious.chat.stopping")}</span> : <WorkWord className="typing-text" />}
+                {stopping ? <span className="typing-text">{t("navira.chat.stopping")}</span> : <WorkWord className="typing-text" />}
               </div>
             )}
             {/* The conversation done, its helpers not: how many are still at work in the background, and what each is
@@ -1785,7 +1792,7 @@ export function Conversation({ id, onList, bare = false }: { id: string; onList?
         <ThinBar target={log} marks=".msg-user" />
       </div>
       <Composer
-        text={text} setText={setText} onSend={send} onStop={stop} working={working || background.length > 0} placeholder={t("serious.chat.message")} temporary={Boolean(session?.temporary)}
+        text={text} setText={setText} onSend={send} onStop={stop} working={working || background.length > 0} placeholder={t("navira.chat.message")} temporary={Boolean(session?.temporary)}
         tools={plain ? null : <AccessPicker value={access} onChange={changeAccess} />}
         warn={plain ? "" : <FullWarn />} warnOn={access === "full"}
       />
@@ -1843,12 +1850,14 @@ export function Chat({ id }: { id: string }) {
         {!loaded ? null
           : id === "new" || !s.sessions.length ? <NewConversation onList={open} />
           : exists ? <Conversation key={id} id={id} onList={open} />
-          : <div className="empty">{t("serious.chat.notFound")}</div>}
+          : <div className="empty">{t("navira.chat.notFound")}</div>}
       </div>
       <Threads id={id} onPick={() => setLists(false)} onHide={hide} atEdge={edge} />
-      {/* Shut in a wide window, the button that opens it again stands at the window's left, where the list was, in one
-          place whatever the page under it (a new conversation's page keeps room for a scrollbar at both its sides). */}
-      {edge && shut && <button type="button" className="chat-lists sch-open" aria-label={t("chat.openList")} onClick={open}><Icon name={document.documentElement.dir === "rtl" ? "panel-left" : "panel-right"} /></button>}
+      {/* In a wide window one button closes the list to the side and opens it again, standing still in the list's head
+          while the list slides out from under it and back (Sean 2026-11-29: "תשאיר אותו במקום"); the head keeps its
+          place empty (Threads, sch-spot). Over the page while the list is shut, where a new conversation's page keeps
+          room for a scrollbar at both its sides. */}
+      {edge && <button type="button" className="sch-round sch-toggle" aria-label={t(shut ? "chat.openList" : "chat.hideList")} aria-expanded={!shut} onClick={shut ? open : hide}><Icon name={document.documentElement.dir === "rtl" ? "panel-left" : "panel-right"} /></button>}
       {lists && <button type="button" className="threads-shade" aria-label={t("chat.closeList")} onClick={() => setLists(false)} />}
     </div>
   );

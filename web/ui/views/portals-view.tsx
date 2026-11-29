@@ -6,7 +6,7 @@
 // with how it is covered, its last check, a link to open it and its switch. On the employers' shelf the list of
 // industries both chooses where to search (the circle) and moves between them (the row), under the setting for
 // employers outside high-tech. At the foot, always there, the user's own portals and the form to add one. Its look is
-// public/serious-portals.css.
+// public/navira-portals.css.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { SaveNote, useAutoSave } from "../autosave";
@@ -24,7 +24,7 @@ type Status = { kind: string; tone: string; text: React.ReactNode };
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // How long what is going takes to fade before what comes takes its place, and an own portal to fold away; they match
-// .out and spo-collapse in serious-portals.css.
+// .out and spo-collapse in navira-portals.css.
 const OUT_MS = 180;
 const REMOVE_MS = 320;
 const COVERS: Cover[] = ["search", "read", "web", "channel", "link"];
@@ -35,7 +35,7 @@ const IN_INDUSTRY = new Map(INDUSTRIES.map((i) => [i.id as string, PORTALS.filte
 const LOW_TECH = new Set(PORTALS.filter((p) => p.kind === "employer" && p.lowTech).map((p) => p.industry as string));
 
 // The line drawings in the cells, loose strokes in a 200 by 200 box, as the home page's: a board with lines, a stack of
-// layers, a building and two bubbles (the home page's own, with its move, serious.css).
+// layers, a building and two bubbles (the home page's own, with its move, navira.css).
 const DRAW = {
   board: ["M40 44 C80 41 120 41 160 44 C162 84 162 124 160 164 C120 167 80 167 40 164 C38 124 38 84 40 44 Z", "M64 78 L136 78", "M64 104 L136 104", "M64 130 L110 130"],
   layers: ["M100 36 C124 48 146 60 170 72 C146 84 124 96 100 108 C76 96 54 84 30 72 C54 60 76 48 100 36 Z", "M30 104 C54 116 76 128 100 140 C124 128 146 116 170 104", "M30 136 C54 148 76 160 100 172 C124 160 146 148 170 136"],
@@ -103,20 +103,20 @@ function checkStatus(check: Check | undefined, t: T): Status {
   const when = days === 0 ? t("portals.today") : days === 1 ? t("portals.yesterday") : t("portals.daysAgo", { n: days });
   if (check.error) return { kind: "failed", tone: "bad", text: t("portals.failed", { when }) };
   if (!check.found) return { kind: "none", tone: "", text: t("portals.none", { when }) };
-  const line = check.found === 1 ? t("serious.portals.foundOne", { when }) : t("portals.found", { when, found: check.found });
+  const line = check.found === 1 ? t("navira.portals.foundOne", { when }) : t("portals.found", { when, found: check.found });
   if (!check.kept) return { kind: "found", tone: "", text: line };
-  return { kind: "kept", tone: "", text: <>{line}, <b>{check.kept === 1 ? t("serious.portals.newOne") : t("serious.portals.newMany", { n: check.kept })}</b></> };
+  return { kind: "kept", tone: "", text: <>{line}, <b>{check.kept === 1 ? t("navira.portals.newOne") : t("navira.portals.newMany", { n: check.kept })}</b></> };
 }
 
 // The last check of any place, for the line under the heading: today or yesterday with its hour, or how long ago.
 function lastCheck(checks: Record<string, Check>, t: T, lang: string) {
   const at = Object.values(checks).reduce((max, c) => Math.max(max, Date.parse(c.checked) || 0), 0);
-  if (!at) return t("serious.portals.lastNever");
+  if (!at) return t("navira.portals.lastNever");
   const then = new Date(at), now = new Date();
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(now) - day(then)) / 86_400_000);
   const time = then.toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
-  return days <= 0 ? t("serious.portals.lastToday", { time }) : days === 1 ? t("serious.portals.lastYesterday", { time }) : t("serious.portals.lastDays", { n: days });
+  return days <= 0 ? t("navira.portals.lastToday", { time }) : days === 1 ? t("navira.portals.lastYesterday", { time }) : t("navira.portals.lastDays", { n: days });
 }
 
 // A name in a line of the page's direction: one with letters of the page's own script as it is, any other inside
@@ -138,7 +138,7 @@ function shortUrl(url: string) {
 // The industry the employers' shelf shows first: the first one chosen, or high-tech.
 const firstView = (d: any) => INDUSTRIES.find((i) => (d?.industries ?? []).includes(i.id))?.id ?? "hightech";
 
-export function PortalsSerious() {
+export function PortalsView() {
   const { s, t, lang, refresh, loaded, err, say } = useApp();
   const [draft, setDraft] = useState<any>(() => (loaded ? structuredClone(s.settings) : null));
   const [checks, setChecks] = useState<Record<string, Check>>({});
@@ -180,7 +180,7 @@ export function PortalsSerious() {
   const [extra, setExtra] = useState<{ view: string | null; n: number }>({ view: null, n: 0 });
   const shownCount = Math.min(viewList.length, at.shown + (extra.view === shownView ? extra.n : 0) * EMPLOYERS_STEP);
 
-  if (!draft) return <div className="spo"><div className="spo-hero"><h1>{t("serious.portals.title")}</h1></div></div>;
+  if (!draft) return <div className="spo"><div className="spo-hero"><h1>{t("navira.portals.title")}</h1></div></div>;
 
   const update: Update = (fn) => setDraft((d: any) => { const next = structuredClone(d); fn(next); return next; });
   const picks = { industries: draft.industries ?? [], lowTech: draft.lowTech !== false, portals: draft.portals ?? { off: [], mine: [] } };
@@ -209,13 +209,13 @@ export function PortalsSerious() {
   // where it is.
   const status = (p: Portal): Status => {
     if (p.how !== "link" && off.includes(p.id)) {
-      return { kind: "off", tone: "", text: t(p.how === "read" || p.channel ? "serious.portals.offRead" : p.how === "search" ? "serious.portals.offSearch" : "serious.portals.offWeb") };
+      return { kind: "off", tone: "", text: t(p.how === "read" || p.channel ? "navira.portals.offRead" : p.how === "search" ? "navira.portals.offSearch" : "navira.portals.offWeb") };
     }
-    if (p.lowTech && !picks.lowTech) return { kind: "low", tone: "why", text: t("serious.portals.whyLowTech") };
+    if (p.lowTech && !picks.lowTech) return { kind: "low", tone: "why", text: t("navira.portals.whyLowTech") };
     if (p.kind === "employer" && picks.industries.length && !picks.industries.includes(p.industry)) return { kind: "industry", tone: "why", text: t("portals.notIndustry") };
     if (p.note) return { kind: "note", tone: "", text: p.note[lang] };
     if (p.how === "read") return checkStatus(checks[p.id], t);
-    if (p.how === "link") return { kind: "link", tone: "", text: t(p.kind === "community" ? "serious.portals.groupOnly" : "serious.portals.linkOnly") };
+    if (p.how === "link") return { kind: "link", tone: "", text: t(p.kind === "community" ? "navira.portals.groupOnly" : "navira.portals.linkOnly") };
     return { kind: "site", tone: "site", text: <bdi dir="ltr">{p.site ?? shortUrl(p.url)}</bdi> };
   };
   // A place as a tile: its name and switch, how it is covered, its line, and the link to open it. One the system
@@ -229,7 +229,7 @@ export function PortalsSerious() {
           <span className="spo-co">{named(name(p), lang)}</span>
           {p.how !== "link" && <Toggle small on={!off.includes(p.id)} label={t("portals.follow", { name: name(p) })} onClick={toggle(p.id)} />}
         </div>
-        <span className={`spo-how ${cover}`}>{t(`serious.portals.how.${cover}`)}</span>
+        <span className={`spo-how ${cover}`}>{t(`navira.portals.how.${cover}`)}</span>
         <span key={st.kind} className={`spo-st ${st.tone}`}>{st.text}</span>
         <External url={p.url} className="spo-open">{t("portals.open")}{OUT}</External>
       </li>
@@ -280,13 +280,13 @@ export function PortalsSerious() {
   // The four doors.
   const byCover = (list: Portal[], c: Cover) => list.filter((p) => coverOf(p) === c).length;
   const boardsOff = boards.filter((p) => !portalOn(p, picks)).length;
-  const boardsMeta = `${t("serious.portals.boardsMeta", { search: byCover(boards, "search"), read: byCover(boards, "read"), web: byCover(boards, "web"), link: byCover(boards, "link") })}${boardsOff ? ` ${boardsOff === 1 ? t("serious.portals.offOne") : t("serious.portals.offMany", { n: boardsOff })}` : ""}`;
-  const [beforeNames, afterNames] = String(t("serious.portals.platformsMeta", { names: "\u0000" })).split("\u0000");
+  const boardsMeta = `${t("navira.portals.boardsMeta", { search: byCover(boards, "search"), read: byCover(boards, "read"), web: byCover(boards, "web"), link: byCover(boards, "link") })}${boardsOff ? ` ${boardsOff === 1 ? t("navira.portals.offOne") : t("navira.portals.offMany", { n: boardsOff })}` : ""}`;
+  const [beforeNames, afterNames] = String(t("navira.portals.platformsMeta", { names: "\u0000" })).split("\u0000");
   const chosen = picks.industries.length;
-  const employersMeta = `${chosen ? t("serious.portals.indChosen", { n: INDUSTRIES.length, chosen }) : t("serious.portals.indAll", { n: INDUSTRIES.length })}${found.length ? `, ${t("serious.portals.foundMore", { n: found.length })}` : ""}.`;
-  const communityMeta = t("serious.portals.communityMeta", { channels: byCover(community, "channel"), posts: byCover(community, "web"), groups: byCover(community, "link") });
+  const employersMeta = `${chosen ? t("navira.portals.indChosen", { n: INDUSTRIES.length, chosen }) : t("navira.portals.indAll", { n: INDUSTRIES.length })}${found.length ? `, ${t("navira.portals.foundMore", { n: found.length })}` : ""}.`;
+  const communityMeta = t("navira.portals.communityMeta", { channels: byCover(community, "channel"), posts: byCover(community, "web"), groups: byCover(community, "link") });
   const doors: { id: Group; tone: string; drawing: keyof typeof DRAW; label: string; big: number; title: string; meta: React.ReactNode; metaKey: string }[] = [
-    { id: "boards", tone: "s-black", drawing: "board", label: t("portals.boards"), big: boards.length, title: t("serious.portals.boardsTitle"), meta: boardsMeta, metaKey: boardsMeta },
+    { id: "boards", tone: "s-black", drawing: "board", label: t("portals.boards"), big: boards.length, title: t("navira.portals.boardsTitle"), meta: boardsMeta, metaKey: boardsMeta },
     { id: "platforms", tone: "s-yellow light", drawing: "layers", label: t("portals.platforms"), big: platforms.length, title: t("portals.platforms"),
       meta: <>{beforeNames}<bdi>{platforms.slice(0, 3).map((p) => p.en).join(", ")}</bdi>{afterNames}</>, metaKey: "platforms" },
     { id: "employers", tone: "s-blue", drawing: "building", label: t("portals.employers"), big: employerCount, title: t("portals.employers"), meta: employersMeta, metaKey: employersMeta },
@@ -306,12 +306,12 @@ export function PortalsSerious() {
     return (
       <div className="spo-shelf spo-plain">
         <aside className="spo-idx">
-          <span className="spo-kicker">{t("serious.portals.legend")}</span>
+          <span className="spo-kicker">{t("navira.portals.legend")}</span>
           <ul className="spo-legend">
             {COVERS.filter((c) => byCover(list, c)).map((c) => (
               <li key={c}>
-                <span className="spo-legend-top"><span className={`spo-how ${c}`}>{t(`serious.portals.how.${c}`)}</span><span className="spo-n">{byCover(list, c)}</span></span>
-                <span className="spo-legend-note">{t(`serious.portals.howNote.${c}`)}</span>
+                <span className="spo-legend-top"><span className={`spo-how ${c}`}>{t(`navira.portals.how.${c}`)}</span><span className="spo-n">{byCover(list, c)}</span></span>
+                <span className="spo-legend-note">{t(`navira.portals.howNote.${c}`)}</span>
               </li>
             ))}
           </ul>
@@ -326,21 +326,21 @@ export function PortalsSerious() {
   const readNow = (id: string) => (none || picks.industries.includes(id)) && (picks.lowTech || !LOW_TECH.has(id));
   const industryLabel = (id: string) => {
     const n = IN_INDUSTRY.get(id)?.length ?? 0;
-    if (!picks.lowTech && LOW_TECH.has(id)) return { tone: "why", text: t("serious.portals.notRead", { n }) };
-    if (picks.industries.includes(id)) return { tone: "search", text: t("serious.portals.chosen", { n }) };
-    if (none) return { tone: "search", text: t("serious.portals.searched", { n }) };
-    return { tone: "link", text: t("serious.portals.notChosen", { n }) };
+    if (!picks.lowTech && LOW_TECH.has(id)) return { tone: "why", text: t("navira.portals.notRead", { n }) };
+    if (picks.industries.includes(id)) return { tone: "search", text: t("navira.portals.chosen", { n }) };
+    if (none) return { tone: "search", text: t("navira.portals.searched", { n }) };
+    return { tone: "link", text: t("navira.portals.notChosen", { n }) };
   };
   const pickIndustry = (id: string) => update((d) => {
     const now: string[] = d.industries ?? [];
     d.industries = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
   });
-  const lowTechLine = !picks.lowTech ? t("serious.portals.lowTechOff") : none ? t("serious.portals.lowTechOnAll") : t("serious.portals.lowTechOnSome");
+  const lowTechLine = !picks.lowTech ? t("navira.portals.lowTechOff") : none ? t("navira.portals.lowTechOnAll") : t("navira.portals.lowTechOnSome");
   const head = shownView === "all"
-    ? { title: t("serious.portals.allEmployers"), label: { tone: "read", text: t("serious.portals.employers", { n: employerCount }) }, note: t("serious.portals.allNote") }
+    ? { title: t("navira.portals.allEmployers"), label: { tone: "read", text: t("navira.portals.employers", { n: employerCount }) }, note: t("navira.portals.allNote") }
     : shownView === DISCOVERED
-      ? { title: t("portals.discovered"), label: { tone: "read", text: t("serious.portals.companies", { n: found.length }) }, note: t("portals.discoveredNote") }
-      : shownView ? { title: industryName(shownView), label: industryLabel(shownView), note: t(`serious.portals.ind.${shownView}`) } : null;
+      ? { title: t("portals.discovered"), label: { tone: "read", text: t("navira.portals.companies", { n: found.length }) }, note: t("portals.discoveredNote") }
+      : shownView ? { title: industryName(shownView), label: industryLabel(shownView), note: t(`navira.portals.ind.${shownView}`) } : null;
   const left = viewList.length - shownCount;
   const employersShelf = (
     <>
@@ -348,7 +348,7 @@ export function PortalsSerious() {
         <div>
           <div className="spo-warn-box">
             <Draw kind="building" />
-            <p><b>{t("portals.lowTechIsOff")}</b><span>{t("serious.portals.warnSub")}</span></p>
+            <p><b>{t("portals.lowTechIsOff")}</b><span>{t("navira.portals.warnSub")}</span></p>
             <button type="button" className="s-pill spo-ink" tabIndex={picks.lowTech ? -1 : 0} onClick={() => update((d) => { d.lowTech = true; })}>{t("portals.turnOn")}</button>
           </div>
         </div>
@@ -360,21 +360,21 @@ export function PortalsSerious() {
               <span className="s-label">{t("settings.lowTech")}</span>
               <Toggle on={picks.lowTech} label={t("settings.lowTech")} onClick={() => update((d) => { d.lowTech = !picks.lowTech; })} />
             </div>
-            <span key={lowTechLine} className="spo-st">{t("serious.portals.lowTechShort")} {lowTechLine}</span>
+            <span key={lowTechLine} className="spo-st">{t("navira.portals.lowTechShort")} {lowTechLine}</span>
           </div>
-          <span className="spo-kicker spo-idx-k">{t("serious.portals.industriesKicker")}</span>
+          <span className="spo-kicker spo-idx-k">{t("navira.portals.industriesKicker")}</span>
           <ul className="spo-inds">
             <li className={`spo-ind all ${view === "all" ? "view" : ""}`}>
-              <button type="button" className="spo-tick" aria-pressed={none} aria-label={t("serious.portals.searchAll")} onClick={() => update((d) => { d.industries = []; })}>{TICK}</button>
+              <button type="button" className="spo-tick" aria-pressed={none} aria-label={t("navira.portals.searchAll")} onClick={() => update((d) => { d.industries = []; })}>{TICK}</button>
               <button type="button" className="spo-ind-view" aria-current={view === "all" ? "true" : undefined} onClick={() => setView("all")}>
-                <span>{t("serious.portals.allEmployers")}</span><span className="spo-n">{employerCount}</span>
+                <span>{t("navira.portals.allEmployers")}</span><span className="spo-n">{employerCount}</span>
               </button>
             </li>
             {INDUSTRIES.map((i) => {
               const on = picks.industries.includes(i.id);
               return (
                 <li key={i.id} className={`spo-ind ${view === i.id ? "view" : ""} ${readNow(i.id) ? "" : "dim"}`}>
-                  <button type="button" className={`spo-tick ${none ? "implied" : ""}`} aria-pressed={on} aria-label={t("serious.portals.searchIn", { name: i[lang] })} onClick={() => pickIndustry(i.id)}>{TICK}</button>
+                  <button type="button" className={`spo-tick ${none ? "implied" : ""}`} aria-pressed={on} aria-label={t("navira.portals.searchIn", { name: i[lang] })} onClick={() => pickIndustry(i.id)}>{TICK}</button>
                   <button type="button" className="spo-ind-view" aria-current={view === i.id ? "true" : undefined} onClick={() => setView(i.id)}>
                     <span>{i[lang]}</span><span className="spo-n">{IN_INDUSTRY.get(i.id)!.length}</span>
                   </button>
@@ -390,7 +390,7 @@ export function PortalsSerious() {
               </li>
             )}
           </ul>
-          <p className="spo-st spo-idx-note">{t("serious.portals.idxNote")}</p>
+          <p className="spo-st spo-idx-note">{t("navira.portals.idxNote")}</p>
         </aside>
         <div className="spo-main" ref={main.ref}>
           {head && (
@@ -409,7 +409,7 @@ export function PortalsSerious() {
                     <div key={g} className="spo-grp-wrap">
                       <div className="spo-grp">
                         <span className="s-label">{g === DISCOVERED ? t("portals.discovered") : industryName(g)}</span>
-                        <span className="spo-kicker">{t(g === DISCOVERED ? "serious.portals.companies" : "serious.portals.employers", { n: all })}</span>
+                        <span className="spo-kicker">{t(g === DISCOVERED ? "navira.portals.companies" : "navira.portals.employers", { n: all })}</span>
                       </div>
                       {g === DISCOVERED && <p className="spo-text spo-grp-note">{t("portals.discoveredNote")}</p>}
                       <ul className="spo-tiles">{here.map(([, p, i]) => tile(p, i))}</ul>
@@ -422,7 +422,7 @@ export function PortalsSerious() {
               {left > 0 && (
                 <div className="spo-more">
                   <button type="button" className="s-next" onClick={() => setExtra({ view: shownView, n: (extra.view === shownView ? extra.n : 0) + 1 })}>
-                    {shownView === "all" || shownView === DISCOVERED ? t("serious.portals.more", { n: left }) : t("serious.portals.moreIn", { n: left, name: industryName(shownView!) })}{ARROW}
+                    {shownView === "all" || shownView === DISCOVERED ? t("navira.portals.more", { n: left }) : t("navira.portals.moreIn", { n: left, name: industryName(shownView!) })}{ARROW}
                   </button>
                 </div>
               )}
@@ -440,21 +440,21 @@ export function PortalsSerious() {
         <div className="spo-hero-top">
           <p className="s-label">{today}</p>
           {typeof saving === "object" ? <SaveNote state={saving} /> : (
-            <span className={`spo-saved ${saving}`}><svg key={saves} viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" pathLength={1} /></svg>{t("serious.portals.saved")}</span>
+            <span className={`spo-saved ${saving}`}><svg key={saves} viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" pathLength={1} /></svg>{t("navira.portals.saved")}</span>
           )}
         </div>
-        <h1>{t("serious.portals.title")}</h1>
+        <h1>{t("navira.portals.title")}</h1>
         <div className="spo-hero-row">
           <p className="s-hero-text">
-            {[t("serious.portals.summaryRead", counts), t("serious.portals.summaryWeb", { web: counts.web, last: lastCheck(checks, t, lang) })].map((line: string) => <span key={line}>{line}</span>)}
+            {[t("navira.portals.summaryRead", counts), t("navira.portals.summaryWeb", { web: counts.web, last: lastCheck(checks, t, lang) })].map((line: string) => <span key={line}>{line}</span>)}
           </p>
           <div className="spo-check" aria-live="polite">
-            <p className="s-next-label">{t("serious.portals.checkLabel")}</p>
+            <p className="s-next-label">{t("navira.portals.checkLabel")}</p>
             {/* The label over it says it happens on every daily run too (today's note under the button). */}
             <div className="spo-check-slot" ref={pending.ref}>
               {pending.shown ? (
                 <div key="busy" className={`spo-busy ${pending.leaving ? "out" : ""}`} role="status">
-                  <FlowerLoader size={34} label={t("serious.portals.checking")} />
+                  <FlowerLoader size={34} label={t("navira.portals.checking")} />
                 </div>
               ) : (
                 <button key="go" type="button" className={`s-next spo-go ${pending.leaving ? "out" : ""}`} disabled={busy} onClick={check}>{t("portals.check")}{ARROW}</button>
@@ -464,7 +464,7 @@ export function PortalsSerious() {
         </div>
       </section>
 
-      <div className="s-cells spo-cells" role="tablist" aria-label={t("serious.portals.doors")}>
+      <div className="s-cells spo-cells" role="tablist" aria-label={t("navira.portals.doors")}>
         {doors.map((d) => {
           const sel = group === d.id;
           return (
@@ -473,7 +473,7 @@ export function PortalsSerious() {
                 <Draw kind={d.drawing} />
                 <div className="s-cell-top">
                   <span className="s-label s-tag" style={{ color: "inherit" }}><span className="s-tag-mark" aria-hidden="true">{OUT}</span>{d.label}</span>
-                  <span className="s-go">{sel ? t("serious.portals.shownBelow") : t("serious.portals.open")}</span>
+                  <span className="s-go">{sel ? t("navira.portals.shownBelow") : t("navira.portals.open")}</span>
                 </div>
                 <div>
                   <span className="spo-big">{d.big}</span>
@@ -490,7 +490,7 @@ export function PortalsSerious() {
       <div id="spo-shelf" role="tabpanel" className="spo-shelf-wrap" ref={shelf.ref}>
         <div key={shelf.shown} className={`spo-shelf-in ${shelf.leaving ? "out" : ""}`}>
           <div className="spo-shelf-head">
-            <div><span className="spo-kicker">{t("serious.portals.shelfKicker")}</span><h2>{open.title}<span className="spo-cnt">{open.count}</span></h2></div>
+            <div><span className="spo-kicker">{t("navira.portals.shelfKicker")}</span><h2>{open.title}<span className="spo-cnt">{open.count}</span></h2></div>
             <p className="spo-text">{open.note}</p>
           </div>
           {shelf.shown === "employers" ? employersShelf : plainShelf(open.list)}
@@ -498,16 +498,16 @@ export function PortalsSerious() {
       </div>
 
       <div className="spo-shelf-head spo-mine-head">
-        <div><span className="spo-kicker">{t("serious.portals.mineKicker")}</span><h2>{t("portals.mine")}<span key={mine.length} className="spo-cnt spo-cnt-new">{mine.length}</span></h2></div>
+        <div><span className="spo-kicker">{t("navira.portals.mineKicker")}</span><h2>{t("portals.mine")}<span key={mine.length} className="spo-cnt spo-cnt-new">{mine.length}</span></h2></div>
         <p className="spo-text">{t("portals.mineNote")}</p>
       </div>
       <div className="spo-mine">
         <div>
-          <span className="s-label">{t("serious.portals.addLabel")}</span>
-          <p className="spo-text">{t("serious.portals.addText")}</p>
+          <span className="s-label">{t("navira.portals.addLabel")}</span>
+          <p className="spo-text">{t("navira.portals.addText")}</p>
           <ul className="spo-kinds-ex">
             {(["page", "group", "link"] as const).map((k) => (
-              <li key={k}><span className={`spo-how ${k === "page" ? "read" : "link"}`}>{t(`portals.kinds.${k}`)}</span><span>{t(`serious.portals.kindNote.${k}`)}</span></li>
+              <li key={k}><span className={`spo-how ${k === "page" ? "read" : "link"}`}>{t(`portals.kinds.${k}`)}</span><span>{t(`navira.portals.kindNote.${k}`)}</span></li>
             ))}
           </ul>
         </div>
@@ -515,14 +515,14 @@ export function PortalsSerious() {
           <ul className="spo-mrows">
             {mine.map((p, i) => {
               const page = p.kind === "page";
-              const st: Status = page ? (off.includes(p.id) ? { kind: "off", tone: "", text: t("serious.portals.offRead") } : checkStatus(checks[p.id], t)) : { kind: p.kind, tone: "", text: t(`portals.kinds.${p.kind}`) };
+              const st: Status = page ? (off.includes(p.id) ? { kind: "off", tone: "", text: t("navira.portals.offRead") } : checkStatus(checks[p.id], t)) : { kind: p.kind, tone: "", text: t(`portals.kinds.${p.kind}`) };
               return (
                 <li key={p.id} className={`spo-mrow ${removing.includes(p.id) ? "out" : ""} ${page && off.includes(p.id) ? "off" : ""}`} style={{ "--k": Math.min(i, 8) } as React.CSSProperties}>
                   <span>
                     <span className="spo-nm">{named(p.name, lang)}</span>
                     <span key={st.kind} className={`spo-st ${st.tone}`}>{st.text}</span>
                   </span>
-                  <span className={`spo-how ${page ? "read" : "link"}`}>{t(page ? "serious.portals.how.page" : "serious.portals.how.link")}</span>
+                  <span className={`spo-how ${page ? "read" : "link"}`}>{t(page ? "navira.portals.how.page" : "navira.portals.how.link")}</span>
                   <span><External url={p.url} className="spo-open">{t("portals.open")}{OUT}</External></span>
                   {page ? <Toggle on={!off.includes(p.id)} label={t("portals.follow", { name: p.name })} onClick={toggle(p.id)} /> : <span />}
                   <button type="button" className="spo-x" aria-label={t("portals.remove", { name: p.name })} disabled={removing.includes(p.id)} onClick={() => remove(p.id)}>
@@ -532,7 +532,7 @@ export function PortalsSerious() {
               );
             })}
           </ul>
-          {!mine.length && <p className="spo-empty">{t("serious.portals.mineEmpty")}</p>}
+          {!mine.length && <p className="spo-empty">{t("navira.portals.mineEmpty")}</p>}
           <form className="spo-add" onSubmit={add} noValidate>
             <label className="spo-field">
               <span className="spo-lab">{t("portals.name")}</span>
@@ -542,7 +542,7 @@ export function PortalsSerious() {
               <span className="spo-lab">{t("portals.url")}</span>
               <input type="url" dir="ltr" className={`spo-input ${badUrl ? "err" : ""}`} placeholder="https://" aria-invalid={badUrl} value={adding.url}
                 onChange={(e) => { setAdding({ ...adding, url: e.target.value }); setBadUrl(false); }} />
-              <span key={tries} className={`spo-helper ${badUrl ? "err" : ""}`} role={badUrl ? "alert" : undefined}><WithLink text={t("serious.portals.urlHelp")} /></span>
+              <span key={tries} className={`spo-helper ${badUrl ? "err" : ""}`} role={badUrl ? "alert" : undefined}><WithLink text={t("navira.portals.urlHelp")} /></span>
             </label>
             <div className="spo-add-foot">
               <div className="spo-kinds" role="radiogroup" aria-label={t("portals.kind")}>

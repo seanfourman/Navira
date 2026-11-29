@@ -1,6 +1,6 @@
-// The words for its chat page (ui/serious-text.ts): t("serious.chat.<key>"). Hebrew is impersonal, with
+// The words for its chat page (ui/page-text.ts): t("navira.chat.<key>"). Hebrew is impersonal, with
 // no maqaf and no dashes; English says the same.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

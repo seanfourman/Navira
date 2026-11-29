@@ -73,8 +73,8 @@ describe("the two languages", () => {
   });
 
   test("fill in values, and keep the same placeholders", () => {
-    expect(translate("en", "serious.waitMany", { n: 3 })).toBe("3 conversations are waiting for your answer");
-    expect(translate("he", "serious.waitMany", { n: 3 })).toBe("3 שיחות מחכות לתשובה שלך");
+    expect(translate("en", "navira.waitMany", { n: 3 })).toBe("3 conversations are waiting for your answer");
+    expect(translate("he", "navira.waitMany", { n: 3 })).toBe("3 שיחות מחכות לתשובה שלך");
     const holes = (s: unknown) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     for (const key of paths(DICTS.he).filter((p) => p.endsWith(":string")).map((p) => p.split(":")[0])) {
       expect(holes(translate("en", key))).toEqual(holes(translate("he", key)));
@@ -140,7 +140,7 @@ describe("the interface", () => {
     const html = readFileSync(path.join(import.meta.dir, "public", "index.html"), "utf8");
     expect(html).toContain("<title>Navira</title>");
     expect(html).toContain('<link rel="icon" href="/navira.svg">');
-    expect(html).toContain('data-look="serious"');
+    expect(html).toContain('data-look="navira"');
     expect(html).toMatch(/<div id="boot" class="boot"[^>]*><\/div>/);
   });
 

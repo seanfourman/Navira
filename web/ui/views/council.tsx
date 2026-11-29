@@ -8,7 +8,7 @@
 // comes moves the CV on to the next station, so the verdicts play along the track one after another, a beat apart,
 // even when several come together. What was there when the track first showed (a conversation opened again) stands at
 // rest, never replayed. Which steps it stands for and how they stand is ui/council.ts; its look is
-// public/serious-council.css.
+// public/navira-council.css.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app";
 import { type Council, SEAT_KEYS, type Slot } from "../council";
@@ -92,7 +92,7 @@ const Counted = ({ text }: { text: string }) => <>{text.split(/(\d+)/).map((part
 
 export function CouncilTrack({ council, working }: { council: Council; working: boolean }) {
   const { t } = useApp();
-  const T = (key: string, params?: Record<string, string | number>) => t(`serious.chat.council.${key}`, params) as string;
+  const T = (key: string, params?: Record<string, string | number>) => t(`navira.chat.council.${key}`, params) as string;
   const { slots, fix, again } = council;
   const n = slots.length;
   const [view, setView] = useState(() => restView(council));

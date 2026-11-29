@@ -1,9 +1,15 @@
 /* Navira: the portfolio page (Sean 2026-11-28, the remaining pages board: portfolio option ה, "כמו האתר עצמו";
-   views/portfolio-serious.tsx). It looks like the portfolio site it builds: an ink band with the owner's name large,
+   views/portfolio-view.tsx). It looks like the portfolio site it builds: an ink band with the owner's name large,
    then a mosaic of the projects' pictures with their names written on them, what was written about each under it.
    Every class here is this page's own (pfs-). */
 
-.pfs { --pfs-mint: #6fdcb3; --pfs-red: #ff9a8f; --pfs-soft: #d9d6cf; --pfs-ease: cubic-bezier(0.2, 0.8, 0.3, 1); }
+.pfs { --pfs-mint: #6fdcb3; --pfs-mint-hi: #9de9cc; --pfs-red: #ff9a8f; --pfs-soft: #d9d6cf; --pfs-ease: cubic-bezier(0.2, 0.8, 0.3, 1); }
+/* In the dark the ink band turns to paper, so the lighter green and red written on it turn to the darker ones of the
+   light theme, and the soft rule between the left-out projects to a dark one. */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="navira"]:not([data-theme="light"]) .pfs { --pfs-mint: #007354; --pfs-mint-hi: #005a42; --pfs-red: #ba080d; --pfs-soft: #353431; }
+}
+:root[data-look="navira"][data-theme="dark"] .pfs { --pfs-mint: #007354; --pfs-mint-hi: #005a42; --pfs-red: #ba080d; --pfs-soft: #353431; }
 
 /* ---------- the page's small marks ---------- */
 .pfs-ic { flex: none; width: 16px; height: 16px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.25s ease, rotate 0.4s ease; }
@@ -28,8 +34,8 @@
 /* ---------- the ink band ---------- */
 .pfs-band { padding: 64px var(--s-gutter) 40px; background: var(--ink); color: var(--bg); }
 .pfs-band-in { max-width: var(--s-max); margin-inline: auto; }
-.pfs-top { display: flex; justify-content: space-between; gap: 24px; margin: 0; color: rgb(251 247 240 / 70%); font: 400 13px/1.3 var(--s-mono); letter-spacing: 0.06em; }
-.pfs-band .fl { color: rgb(251 247 240 / 72%); }
+.pfs-top { display: flex; justify-content: space-between; gap: 24px; margin: 0; color: color-mix(in srgb, var(--bg) 70%, transparent); font: 400 13px/1.3 var(--s-mono); letter-spacing: 0.06em; }
+.pfs-band .fl { color: color-mix(in srgb, var(--bg) 72%, transparent); }
 .pfs-wait { padding: 44px 0 4px; animation: pfs-in 0.4s ease 0.6s backwards; }
 
 /* The owner's name very large in the headings' letters, as wide as the band allows for its length (--n, its letters),
@@ -37,27 +43,27 @@
 .pfs-who { margin-top: 36px; }
 .pfs-who h1 { margin: 0; color: var(--bg); font-size: min(150px, calc((min(100vw, var(--s-max) + 2 * var(--s-gutter)) - 2 * var(--s-gutter)) / (var(--n, 9) * 0.6))); line-height: 0.95; letter-spacing: -0.03em; }
 .pfs-who .s-mark.go path { animation-delay: 0.35s; }
-.pfs-who p { margin: 22px 0 0; color: rgb(251 247 240 / 78%); font: 400 26px/1.35 var(--s-head); text-wrap: pretty; }
+.pfs-who p { margin: 22px 0 0; color: color-mix(in srgb, var(--bg) 78%, transparent); font: 400 26px/1.35 var(--s-head); text-wrap: pretty; }
 
 /* No portfolio, or the first one being built: the state as a large thin heading, what it means under it. */
 .pfs-state { display: flex; align-items: center; gap: 22px; margin: 40px 0 0; color: var(--bg); font: 300 64px/1.1 var(--s-head); letter-spacing: -0.01em; text-wrap: balance; }
 .pfs-state .pfs-dot { width: 14px; height: 14px; box-shadow: 0 0 0 7px rgb(250 178 58 / 25%); }
-.pfs-text { max-width: 640px; margin: 20px 0 0; color: rgb(251 247 240 / 72%); font: 400 17px/1.6 var(--s-sans); text-wrap: pretty; }
+.pfs-text { max-width: 640px; margin: 20px 0 0; color: color-mix(in srgb, var(--bg) 72%, transparent); font: 400 17px/1.6 var(--s-sans); text-wrap: pretty; }
 
 /* The tools along the band's foot, over a faint rule: the square buttons at one side, the AI at the other. */
-.pfs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid rgb(251 247 240 / 25%); }
+.pfs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent); }
 .pfs-tools-swap { flex: 1 1 auto; }
 .pfs-pills { display: flex; flex-wrap: wrap; gap: 10px; }
-.pfs-band .s-pill { border-color: rgb(251 247 240 / 45%); color: var(--bg); }
+.pfs-band .s-pill { border-color: color-mix(in srgb, var(--bg) 45%, transparent); color: var(--bg); }
 .pfs-band .s-pill:is(:hover, :focus-visible) { border-color: var(--bg); background: var(--bg); color: var(--ink); }
 .pfs-band .s-pill:hover .pfs-ic-plus { rotate: 90deg; }
 .pfs-band .s-pill:hover .pfs-ic-site { rotate: -20deg; }
 .pfs-ai-swap { flex: none; margin-inline-start: auto; }
 .pfs-ai { display: flex; align-items: center; gap: 18px; }
-.pfs-note { max-width: 280px; color: rgb(251 247 240 / 60%); font: 400 13px/1.5 var(--s-sans); text-wrap: pretty; }
+.pfs-note { max-width: 280px; color: color-mix(in srgb, var(--bg) 60%, transparent); font: 400 13px/1.5 var(--s-sans); text-wrap: pretty; }
 /* The green link with an arrow, in a lighter green on the ink; the flower before its words, the arrow after them. */
 .pfs .pfs-next { gap: 10px; color: var(--pfs-mint); font-size: 18px; text-decoration: none; }
-.pfs .pfs-next:hover { color: #9de9cc; }
+.pfs .pfs-next:hover { color: var(--pfs-mint-hi); }
 .pfs .pfs-next .pfs-arrow { width: 22px; height: 12px; }
 .pfs .pfs-next .pfs-fl { width: 20px; height: 20px; }
 .pfs .pfs-next:is(:hover, :focus-visible) .pfs-fl { rotate: 90deg; }
@@ -71,7 +77,7 @@
 .pfs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
 .pfs-band .pfs-build .pfs-fl { width: 20px; height: 20px; }
 .pfs-band .pfs-build:is(:hover, :focus-visible) .pfs-fl { rotate: 90deg; }
-.pfs-or { margin: 0; color: rgb(251 247 240 / 72%); font: 400 15px/1.5 var(--s-sans); }
+.pfs-or { margin: 0; color: color-mix(in srgb, var(--bg) 72%, transparent); font: 400 15px/1.5 var(--s-sans); }
 .pfs-link { margin: 0; padding: 0 0 2px; border: 0; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1px; color: var(--bg); font: inherit; cursor: pointer; transition: color 0.2s ease; }
 .pfs-link:is(:hover, :focus-visible) { color: var(--pfs-mint); }
 
@@ -79,20 +85,20 @@
    green go button that rolls in from under it once something is typed (and back out when it is cleared). */
 .pfs-add { width: min(620px, 100%); }
 .pfs-add-line { position: relative; display: flex; align-items: center; gap: 10px; min-height: 54px; }
-.pfs-add-line::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: rgb(251 247 240 / 60%); transform-origin: right; animation: pfs-rule 0.5s var(--pfs-ease) both; }
+.pfs-add-line::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--bg) 60%, transparent); transform-origin: right; animation: pfs-rule 0.5s var(--pfs-ease) both; }
 .pfs-add-line:dir(ltr)::after { transform-origin: left; }
 @keyframes pfs-rule { from { scale: 0 1; } }
 .pfs-add input, .pfs-add input:hover, .pfs-add input:focus { flex: 1; min-width: 0; height: 52px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--bg); font: 400 17px/1.3 var(--s-sans); direction: ltr; text-align: left; caret-color: var(--pfs-mint); }
 .pfs-add:dir(rtl) input { text-align: right; }
 .pfs-x, .pfs-go { display: grid; place-items: center; flex: none; width: var(--s-ctl); height: var(--s-ctl); margin: 0; padding: 0; border-radius: 0; cursor: pointer; }
 /* Square, filling with the paper under the pointer as the band's other buttons do (Sean 2026-11-28: "עם גרסה מרובעת"). */
-.pfs-x { border: 1px solid rgb(251 247 240 / 40%); background: none; color: var(--bg); transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
+.pfs-x { border: 1px solid color-mix(in srgb, var(--bg) 40%, transparent); background: none; color: var(--bg); transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, rotate 0.3s ease; }
 .pfs-x:is(:hover, :focus-visible) { border-color: var(--bg); background: var(--bg); color: var(--ink); rotate: 90deg; }
 .pfs-go { border: 0; background: var(--primary); color: #fff; opacity: 0; translate: 24px 0; rotate: 180deg; pointer-events: none; transition: opacity 0.3s ease, translate 0.5s var(--pfs-ease), rotate 0.5s var(--pfs-ease), scale 0.2s ease, background-color 0.2s ease; }
 .pfs-add:dir(ltr) .pfs-go { translate: -24px 0; }
 .pfs-add.typing .pfs-go { opacity: 1; translate: 0 0; rotate: 0deg; pointer-events: auto; }
 .pfs-add.typing .pfs-go:hover { scale: 1.08; background: var(--primary-edge); }
-.pfs-add-hint { margin: 8px 0 0; color: rgb(251 247 240 / 50%); font: 400 12px/1.3 var(--s-mono); letter-spacing: 0.04em; }
+.pfs-add-hint { margin: 8px 0 0; color: color-mix(in srgb, var(--bg) 50%, transparent); font: 400 12px/1.3 var(--s-mono); letter-spacing: 0.04em; }
 
 /* What failed: a light red line with its mark, on the ink. */
 .pfs-errs { display: grid; gap: 8px; margin-top: 18px; }
@@ -115,13 +121,13 @@
 /* A project's picture: the real one, or a flat colour with a white line drawing or the initial. */
 .pfs-tile { position: relative; isolation: isolate; height: 540px; overflow: hidden; color: #fff; }
 .pfs-small .pfs-tile { height: 300px; }
-.pfs-black { background: #1b1917; }
+.pfs-black { background: var(--s-black); color: var(--s-black-on); }
 .pfs-blue { background: #1f8ac4; }
-.pfs-yellow { background: #fab23a; color: var(--ink); }
+.pfs-yellow { background: #fab23a; color: #1b1917; }
 .pfs-green { background: #007354; }
 .pfs-orange { background: #f5571c; }
 .pfs-pink { background: #e8599e; }
-.pfs-tile.pic { background: var(--ink); }
+.pfs-tile.pic { background: #1b1917; }
 .pfs-media { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .pfs-media :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 0.8s var(--pfs-ease); }
 .pfs-tile:is(:hover, :focus-within) .pfs-media :is(img, video) { scale: 1.035; }
@@ -153,7 +159,7 @@
 /* A video's button at the picture's top end corner, and how far it has played along its foot. */
 .pfs-play { position: absolute; z-index: 3; top: 20px; inset-inline-end: 20px; display: grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 75%); border-radius: 0; background: rgb(27 25 23 / 45%); color: #fff; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, scale 0.25s ease; }
 .pfs-small .pfs-play { width: var(--s-ctl-sm); height: var(--s-ctl-sm); }
-.pfs-play:is(:hover, :focus-visible) { background: #fff; color: var(--ink); scale: 1.06; }
+.pfs-play:is(:hover, :focus-visible) { background: #fff; color: #1b1917; scale: 1.06; }
 .pfs-play-mark { display: grid; animation: pfs-turn-in 0.3s var(--pfs-ease) both; }
 @keyframes pfs-turn-in { from { opacity: 0; scale: 0.5; rotate: -90deg; } }
 .pfs-prog { position: absolute; z-index: 3; inset-inline: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / 22%); }
@@ -166,12 +172,17 @@
 .pfs-tile:is(:hover, :focus-within) .pfs-hov { opacity: 1; translate: 0 0; }
 @media (hover: none) { .pfs-hov, .pfs-tile.pic::before { opacity: 1; translate: none; } }
 .pfs-rd { position: relative; display: grid; place-items: center; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: 0; padding: 0; border: 1px solid rgb(255 255 255 / 60%); border-radius: 0; background: none; color: #fff; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
-.pfs-rd:is(:hover, :focus-visible) { border-color: #fff; background: #fff; color: var(--ink); }
+.pfs-rd:is(:hover, :focus-visible) { border-color: #fff; background: #fff; color: #1b1917; }
 .pfs-rd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pfs-rd:active { scale: 0.92; }
-.pfs-yellow .pfs-rd { border-color: rgb(27 25 23 / 50%); color: var(--ink); }
-.pfs-yellow .pfs-rd:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--ink); color: #fab23a; }
-.pfs-yellow .pfs-rd:focus-visible { outline-color: var(--ink); }
+.pfs-yellow .pfs-rd { border-color: rgb(27 25 23 / 50%); color: #1b1917; }
+.pfs-yellow .pfs-rd:is(:hover, :focus-visible) { border-color: #1b1917; background: #1b1917; color: #fab23a; }
+.pfs-yellow .pfs-rd:focus-visible { outline-color: #1b1917; }
+/* The black one's buttons in the colour of its words, so they follow it into the dark, where it turns to the light ink
+   with dark words (navira.css). */
+.pfs-black .pfs-rd { border-color: color-mix(in srgb, var(--s-black-on) 60%, transparent); color: var(--s-black-on); }
+.pfs-black .pfs-rd:is(:hover, :focus-visible) { border-color: var(--s-black-on); background: var(--s-black-on); color: var(--s-black); }
+.pfs-black .pfs-rd:focus-visible { outline-color: var(--s-black-on); }
 .pfs-rd.ai::before { content: ""; position: absolute; top: -2px; inset-inline-end: -2px; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: conic-gradient(var(--sky-1), var(--sky-2), var(--sky-3), var(--sky-4), var(--sky-5), var(--sky-6), var(--primary), var(--sky-1)); transition: rotate 0.5s var(--pfs-ease); }
 .pfs-rd.ai:hover::before { rotate: 180deg; }
 .pfs-rd:hover .pfs-ic-code { translate: 0 -2px; }
@@ -179,7 +190,7 @@
 .pfs-rd:hover .pfs-ic-play { translate: 2px 0; }
 .pfs-rd:hover :is(.pfs-ic-doc, .pfs-ic-film) { rotate: -8deg; }
 .pfs-tip { position: absolute; top: calc(100% + 8px); inset-inline-start: 0; padding: 6px 11px; border-radius: 0; background: var(--bg); color: var(--ink); font: 400 12px/1 var(--s-sans); white-space: nowrap; opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity 0.18s ease, translate 0.25s var(--pfs-ease); }
-.pfs-yellow .pfs-tip { background: var(--ink); color: var(--bg); }
+.pfs-yellow .pfs-tip { background: #1b1917; color: #fbf7f0; }
 .pfs-rd:is(:hover, :focus-visible) .pfs-tip { opacity: 1; translate: 0 0; }
 
 /* ---------- what was written about each, under its picture ---------- */

@@ -1,7 +1,7 @@
 // The words for the small parts and popups picked on 2026-11-28 (the popups and parts boards in
 // user/mockups/navira-redesign): the where window, the dropdown list, the labels over buttons, the scrollbars and the
-// short messages: t("serious.parts.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says the same.
-import type { PageText } from "../serious-text";
+// short messages: t("navira.parts.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says the same.
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

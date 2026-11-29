@@ -1,6 +1,6 @@
 // The settings' shared parts: the countries, ratings and daily run's times they are kept in, the markets and areas
 // editors of the jobs page's where window and the introduction, the introduction's AI card, the daily run's state and
-// the settings as a draft that saves itself. The page itself is views/settings-serious.tsx: every setting written as a
+// the settings as a draft that saves itself. The page itself is views/settings-view.tsx: every setting written as a
 // sentence.
 import React, { useEffect, useId, useState } from "react";
 import { useApp } from "../app";
@@ -8,7 +8,7 @@ import { AREA_NAMES_EN, type Lang } from "../i18n";
 import { api, Btn, Icon } from "../kit";
 import { useAutoSave } from "../autosave";
 import { Select } from "../select";
-import { SettingsSerious } from "./settings-serious";
+import { SettingsView } from "./settings-view";
 
 
 export const COUNTRY_CODES = "AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NZ OM PA PE PG PH PK PL PR PS PT PY QA RO RS RU RW SA SC SD SE SG SI SK SL SN SO SR SV SY SZ TD TG TH TJ TM TN TR TT TW TZ UA UG US UY UZ VE VN YE ZA ZM ZW".split(" ");
@@ -71,7 +71,7 @@ export function MarketsEditor({ draft, update, title, quiet = false }: { draft: 
             </span>
           ))}
         </div>
-      ) : !quiet && <p className="error-line" role="alert" data-kind={t("serious.parts.kind.places")}>{t("settings.noMarket")}</p>}
+      ) : !quiet && <p className="error-line" role="alert" data-kind={t("navira.parts.kind.places")}>{t("settings.noMarket")}</p>}
       {full ? <p className="note" role="status">{t("settings.marketsFull", { n: MAX_MARKETS })}</p> : (
         <div className="add-row">
           <button type="button" className="add-go" aria-label={t("common.add")} disabled={!country} onClick={add}>{plus}</button>
@@ -289,4 +289,4 @@ export function useSettingsDraft() {
   return { draft, saving, update, set, setAuto };
 }
 
-export const Settings = SettingsSerious;
+export const Settings = SettingsView;

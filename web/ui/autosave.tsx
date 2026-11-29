@@ -52,7 +52,7 @@ export function useAutoSave<T>(value: T, save: (value: T) => Promise<unknown>, {
 // Saving shows nothing while it goes well; only a save that failed says so, in red, until the next try. all: it says
 // how it goes the whole time, that all is saved or that it saves (the where sheet's head on the search page).
 // The words stand between two short uprights, as the corner notice's do, green with a tick drawn before
-// them, or red with a cross when the save failed (Sean's pick of 2026-11-28, "המסגרת של הפינה", serious-parts.css);
+// them, or red with a cross when the save failed (Sean's pick of 2026-11-28, "המסגרת של הפינה", navira-parts.css);
 // while it saves, the same note dims, and the tick draws itself again once it is saved.
 export function SaveNote({ state, all = false }: { state: SaveState; all?: boolean }) {
   const { t, err } = useApp();
@@ -65,5 +65,5 @@ export function SaveNote({ state, all = false }: { state: SaveState; all?: boole
     </svg>
   );
   if (failed) return <span className="save-note bad" role="alert">{mark}{t("common.saveFailed", { error: err(failed.error) })}</span>;
-  return <span className={`save-note ${tone}`} role="status">{mark}{t(state === "saving" ? "serious.parts.saving" : "serious.parts.saved")}</span>;
+  return <span className={`save-note ${tone}`} role="status">{mark}{t(state === "saving" ? "navira.parts.saving" : "navira.parts.saved")}</span>;
 }

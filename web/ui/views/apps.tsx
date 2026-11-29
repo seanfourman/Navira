@@ -1,10 +1,10 @@
 import React from "react";
 import { useApp } from "../app";
-import { AppsSerious } from "./apps-serious";
+import { AppsView } from "./apps-view";
 import { TRANSCRIPT_FILE } from "./settings";
 
 // The applications' shared parts: the statuses, the line said when one changes, the documents' links, and how many
-// rows show at a time. The page itself is views/apps-serious.tsx.
+// rows show at a time. The page itself is views/apps-view.tsx.
 
 export const STATUSES = ["drafted", "applied", "interview", "offer", "hired", "rejected", "no_response", "offer_declined", "withdrawn"];
 export const normal = (status: unknown) => String(status ?? "").toLowerCase().replace(" ", "_");
@@ -75,4 +75,4 @@ export function TranscriptLinks({ cvFile }: { cvFile: unknown }) {
 // screen (ui/more.tsx).
 export const APPS_STEP = 25;
 
-export const Apps = AppsSerious;
+export const Apps = AppsView;

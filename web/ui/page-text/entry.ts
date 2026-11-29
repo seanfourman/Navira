@@ -1,6 +1,6 @@
 // The words for the entry screens picked on 2026-11-28 (the entry board in user/mockups/navira-redesign):
-// t("serious.entry.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says the same.
-import type { PageText } from "../serious-text";
+// t("navira.entry.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says the same.
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

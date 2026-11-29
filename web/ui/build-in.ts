@@ -124,7 +124,7 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   const shut = rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
 
   // The green stroke under the page's word in the menu sweeps in only once its word has come, as it sweeps on going
-  // from page to page (serious.css, .s-hl): drawn in a colour of its own, it stood there before the words (Sean
+  // from page to page (navira.css, .s-hl): drawn in a colour of its own, it stood there before the words (Sean
   // 2026-11-29: "המרקר צריך לעשות את האנימציה שלו רק אחרי שהטקסט כבר מופיע").
   header?.querySelectorAll<SVGElement>('.s-nav > a[aria-current="page"] .s-hl').forEach((hl) => {
     hl.animate([{ clipPath: shut }, { clipPath: "inset(0 0 0 0)" }], { duration: 500, delay: WORDS_AT + 450, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" });
@@ -145,9 +145,11 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   // rising a little into its place as it comes, words inside a line fading in with it (Sean 2026-11-27: the big
   // heading only popped in, its own rise having run while it was still unseen). A block that already stands moved
   // (a translate of its own) only fades, so it never jumps back at the end.
+  // The colour fades in from clear to whatever the word's colour is at each moment, never to the one it had as it
+  // started (the second keyframe names no colour), so a word that changes colour on its way in (a row under the
+  // pointer turning white) changes at once rather than once its entrance ends (Sean 2026-11-29).
   [...(header ? wordy(header) : []), ...(body ? wordy(body) : [])].forEach((el, i) => {
     const style = getComputedStyle(el);
-    const colour = style.color;
     // A translate seen now that comes from the element's own entrance (a CSS animation, which ends where it stands)
     // doesn't count as standing moved. A box with a frame or a ground of its own (a button, a tag) stays where it
     // stands and only its words fade in, so the box never moves (Sean 2026-11-29: the new conversation's box came in
@@ -155,7 +157,7 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
     const boxed = (parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
     const rise = !boxed && style.display !== "inline" && (style.translate === "none" || el.getAnimations().length > 0);
     const timing = { delay: WORDS_AT + Math.min(i, 24) * 12, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" as const };
-    if (rise) el.animate([{ color: "transparent", translate: "0 14px" }, { color: colour, translate: "0 0" }], { ...timing, duration: 700 });
-    else el.animate([{ color: "transparent" }, { color: colour }], { ...timing, duration: 500 });
+    if (rise) el.animate([{ color: "transparent", translate: "0 14px" }, { translate: "0 0" }], { ...timing, duration: 700 });
+    else el.animate([{ color: "transparent" }, {}], { ...timing, duration: 500 });
   });
 }

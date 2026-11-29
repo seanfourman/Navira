@@ -8,7 +8,7 @@
 // writes the short line with this file and the chat (views/council.tsx) reads both kinds with it.
 
 export const SEATS = ["The Gate", "The Hiring Manager", "The Rival", "The CEO", "The Recruiter", "The Teammate", "The Interrogator"];
-// Each seat's key in the words (serious.chat.council.seats).
+// Each seat's key in the words (navira.chat.council.seats).
 export const SEAT_KEYS: Record<string, string> = {
   "The Gate": "gate", "The Hiring Manager": "manager", "The Rival": "rival", "The CEO": "ceo", "The Recruiter": "recruiter", "The Teammate": "teammate", "The Interrogator": "interrogator",
 };

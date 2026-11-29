@@ -40,7 +40,7 @@ const PILE_TONE: Record<string, string> = { gold: "s-black", gems: "s-yellow", h
 const ROOM_PILE: Record<Room, Loot> = { gold: "gold", tech: "hightech", low: "lowtech" };
 // An area's order in its column: the preferred first.
 const TIER_ORDER: Record<string, number> = { near: 0, ok: 1, edge: 2, unknown: 3 };
-// How long a filter's choices take to roll back up (sv-drop-out in serious-saved.css).
+// How long a filter's choices take to roll back up (sv-drop-out in navira-saved.css).
 const DROP_OUT_MS = 200;
 const ARROW = <svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7 H24 M18 1.5 L24.5 7 L18 12.5" /></svg>;
 
@@ -90,14 +90,14 @@ export function useGlide(order: string, sig: string) {
 }
 
 // Where a job was found, in its column: a job site by its name, else an employer's own site, or another.
-const sourceName = (source: string, t: T) => SOURCE_NAMES[source] ?? t(`serious.saved.src.${source === "careers" ? "careers" : "other"}`);
+const sourceName = (source: string, t: T) => SOURCE_NAMES[source] ?? t(`navira.saved.src.${source === "careers" ? "careers" : "other"}`);
 // The day a job was saved, here, from the moment the server kept (saved.ts).
 const localDay = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-CA");
 };
 
-export function SavedSerious({ tab, onTab, room, onRoom, f, onChange, onClear, filters, found, loot, haul, shown }: {
+export function SavedView({ tab, onTab, room, onRoom, f, onChange, onClear, filters, found, loot, haul, shown }: {
   tab: SavedTab; onTab: (t: SavedTab) => void; room: Room; onRoom: (r: Room) => void; f: Filters; onChange: (f: Filters) => void; onClear: () => void;
   filters: Filter[]; found: Found[]; loot: Treasure<Found>; haul: number; shown: number;
 }) {
@@ -208,7 +208,7 @@ function Tools({ tab, filters, f, onChange, onClear, shown, total, haul, sorted 
   const used = filters.filter((x) => f[x.key] !== base[x.key]);
   const narrowed = used.some((x) => x.key !== "sort") || Boolean(f.q.trim());
   const pile = filters.find((x) => x.key === "loot");
-  const count = narrowed ? t("jobs.filters.left", { n: shown, all: total }) : total === 1 ? t("serious.saved.countOne") : t("serious.saved.count", { n: total });
+  const count = narrowed ? t("jobs.filters.left", { n: shown, all: total }) : total === 1 ? t("navira.saved.countOne") : t("navira.saved.count", { n: total });
   const clearing = used.length > 0 || Boolean(f.q) || sorted;
   return (
     <>
@@ -274,7 +274,7 @@ function PileWord({ filter, value, on, drop, onPick, total, haul }: { filter: Fi
   const [hover, setHover] = useState("");
   const open = drop.open === "loot";
   const piles = filter.options.filter(([v]) => v !== "all");
-  const name = (id: string) => (id === "all" ? t("serious.saved.all") : t(`serious.saved.piles.${id}.name`));
+  const name = (id: string) => (id === "all" ? t("navira.saved.all") : t(`navira.saved.piles.${id}.name`));
   const noted = hover && hover !== "all" ? hover : value !== "all" ? value : piles[0]?.[0] ?? "";
   const items: [string, number][] = [["all", total], ...piles.map(([v, , n]): [string, number] => [v, n ?? 0])];
   const word = useRef<HTMLButtonElement>(null);
@@ -286,7 +286,7 @@ function PileWord({ filter, value, on, drop, onPick, total, haul }: { filter: Fi
       </button>
       {drop.showing("loot") && (
         <div className={`sv-drop sv-drop-wide ${open ? "" : "closing"}`} role="radiogroup" aria-label={filter.label} onPointerLeave={() => setHover("")}>
-          <p className="sv-drop-head"><span>{filter.label}</span><span>{t("serious.saved.lootHead", { n: haul, k: piles.length })}</span></p>
+          <p className="sv-drop-head"><span>{filter.label}</span><span>{t("navira.saved.lootHead", { n: haul, k: piles.length })}</span></p>
           <div className="sv-drop-list">
             {items.map(([v, n], k) => (
               <button key={v} type="button" role="radio" aria-checked={v === value} className="sv-it" style={{ "--k": k } as React.CSSProperties}
@@ -297,7 +297,7 @@ function PileWord({ filter, value, on, drop, onPick, total, haul }: { filter: Fi
               </button>
             ))}
           </div>
-          {noted && <p key={noted} className="sv-drop-note"><b>{name(noted)}</b>{t(`serious.saved.piles.${noted}.note`)}</p>}
+          {noted && <p key={noted} className="sv-drop-note"><b>{name(noted)}</b>{t(`navira.saved.piles.${noted}.note`)}</p>}
         </div>
       )}
     </div>
@@ -309,9 +309,9 @@ function Legend() {
   const { t } = useApp();
   return (
     <div className="sv-legend">
-      <span className="ai">{t("serious.saved.legend.ai")}</span>
-      <span className="auto">{t("serious.saved.legend.auto")}</span>
-      <span className="title">{t("serious.saved.legend.title")}</span>
+      <span className="ai">{t("navira.saved.legend.ai")}</span>
+      <span className="auto">{t("navira.saved.legend.auto")}</span>
+      <span className="title">{t("navira.saved.legend.title")}</span>
     </div>
   );
 }
@@ -327,7 +327,7 @@ function Head({ tab, sort }: { tab: SavedTab; sort: Sort }) {
     const on = sort.col === c;
     return (
       <span className="sv-th can">
-        <button type="button" className={`sv-sort ${on ? "on" : ""} ${on && sort.up ? "up" : ""}`} aria-pressed={on} aria-label={t("serious.saved.sortBy", { col: label })} onClick={() => sort.by(c)}>
+        <button type="button" className={`sv-sort ${on ? "on" : ""} ${on && sort.up ? "up" : ""}`} aria-pressed={on} aria-label={t("navira.saved.sortBy", { col: label })} onClick={() => sort.by(c)}>
           {label}
           <svg key={on ? "on" : "off"} className="sv-sort-mark" viewBox="0 0 20 20" aria-hidden="true">
             <path d={on ? "M10 4v12M6 12l4 4 4-4" : "M7 4v12M4 13l3 3 3-3M13 16V4M10 7l3-3 3 3"} />
@@ -339,13 +339,13 @@ function Head({ tab, sort }: { tab: SavedTab; sort: Sort }) {
   const mine = tab === "mine";
   return (
     <div className="sv-thead">
-      {mine ? <span className="sv-th" /> : cell("score", t("serious.saved.cols.score"))}
-      {cell(null, t("serious.saved.cols.job"))}
-      {cell("company", t("serious.saved.cols.company"))}
-      {cell("area", t("serious.saved.cols.area"))}
-      {cell("posted", t("serious.saved.cols.posted"))}
-      {mine ? cell("saved", t("serious.saved.cols.saved")) : cell("source", t("serious.saved.cols.source"))}
-      <span className="sv-th"><span className="sv-hide">{t("serious.saved.cols.acts")}</span></span>
+      {mine ? <span className="sv-th" /> : cell("score", t("navira.saved.cols.score"))}
+      {cell(null, t("navira.saved.cols.job"))}
+      {cell("company", t("navira.saved.cols.company"))}
+      {cell("area", t("navira.saved.cols.area"))}
+      {cell("posted", t("navira.saved.cols.posted"))}
+      {mine ? cell("saved", t("navira.saved.cols.saved")) : cell("source", t("navira.saved.cols.source"))}
+      <span className="sv-th"><span className="sv-hide">{t("navira.saved.cols.acts")}</span></span>
     </div>
   );
 }
@@ -369,7 +369,7 @@ export function Score({ job, fresh }: { job: Found; fresh: boolean }) {
   const out = Boolean(job.veto);
   return (
     <span className={`sv-score ${kind} ${out ? "out" : bandOf(score)} ${fresh ? "fresh" : ""}`} role="img" aria-label={`${t("jobs.score", { n: score })}, ${t(`jobs.scoreKind.${kind}`)}`}>
-      <b>{score}</b><i>{t(`serious.saved.kind.${kind}`)}</i>
+      <b>{score}</b><i>{t(`navira.saved.kind.${kind}`)}</i>
     </span>
   );
 }
@@ -378,7 +378,7 @@ export function Score({ job, fresh }: { job: Found; fresh: boolean }) {
 // the pointer's tooltip.
 function CoName({ name }: { name: string }) {
   const { t } = useApp();
-  if (unnamed(name)) return <span className="sv-co-name unnamed" title={name?.trim() || undefined}>{t("serious.saved.unnamed")}</span>;
+  if (unnamed(name)) return <span className="sv-co-name unnamed" title={name?.trim() || undefined}>{t("navira.saved.unnamed")}</span>;
   return <bdi className="sv-co-name">{name}</bdi>;
 }
 
@@ -435,8 +435,8 @@ export function FoundRow({ job, index, fresh = false, rankOne, marks }: { job: F
   const days = daysTo(job.deadline);
   const showTier = Boolean(job.tier) && !(job.tier === "unknown" && !s.settings.areas?.length);
   const flags: React.ReactNode[] = [];
-  if (marks?.includes("gold")) flags.push(<span key="gold" className="sv-flag pick">{t("serious.saved.flags.gold")}</span>);
-  if (marks?.includes("gems")) flags.push(<span key="gems" className="sv-flag gem">{t("serious.saved.flags.gems")}</span>);
+  if (marks?.includes("gold")) flags.push(<span key="gold" className="sv-flag pick">{t("navira.saved.flags.gold")}</span>);
+  if (marks?.includes("gems")) flags.push(<span key="gems" className="sv-flag gem">{t("navira.saved.flags.gems")}</span>);
   if (job.status === "unreachable") flags.push(<span key="reach" className="sv-flag warn">{t("jobs.flags.unreachable")}</span>);
   if (job.veto && (job.gate === "location" || job.gate === "language" || job.gate === "senior")) flags.push(<span key="gate" className="sv-flag bad">{t(`jobs.flags.${job.gate}`)}</span>);
   if (job.veto && job.gate === "years") flags.push(<span key="gate" className="sv-flag bad">{typeof job.years === "number" ? t("jobs.flags.years", { n: job.years }) : t("jobs.flags.yearsSome")}</span>);
@@ -458,7 +458,7 @@ export function FoundRow({ job, index, fresh = false, rankOne, marks }: { job: F
 function More({ n }: { n: number }) {
   const { t } = useApp();
   if (n <= 0) return null;
-  return <p className="sv-end">{n === 1 ? t("serious.saved.moreOne") : t("serious.saved.more", { n })}</p>;
+  return <p className="sv-end">{n === 1 ? t("navira.saved.moreOne") : t("navira.saved.more", { n })}</p>;
 }
 
 // The found list: by score, in groups by how well each fits, best first (or the other way round), each under its name
@@ -495,7 +495,7 @@ function FoundTable({ f, onClear, found, loot, sort }: { f: Filters; onClear: ()
           return (
             <section key={g} aria-label={grouped ? t(`jobs.groups.${g}`) : undefined}>
               {grouped && <Band i={first} title={t(`jobs.groups.${g}`)} n={l.length} />}
-              {pile && <Band i={first} title={t(`serious.saved.piles.${pile}.name`)} n={l.length} note={t(`serious.saved.piles.${pile}.note`)} />}
+              {pile && <Band i={first} title={t(`navira.saved.piles.${pile}.name`)} n={l.length} note={t(`navira.saved.piles.${pile}.note`)} />}
               {mine.map(([, job]) => <FoundRow key={job.key} job={job} index={rising(index++)} fresh={fresh.has(job.key)} rankOne={rankOne} marks={loot.marks.get(job.key)} />)}
             </section>
           );
@@ -566,17 +566,17 @@ function LootTable({ loot, room, onRoom, sort }: { loot: Treasure<Found>; room: 
   };
   return (
     <>
-      <div className="sv-tools sv-rooms" role="tablist" aria-label={t("serious.saved.rooms")} onKeyDown={keys}>
+      <div className="sv-tools sv-rooms" role="tablist" aria-label={t("navira.saved.rooms")} onKeyDown={keys}>
         {ROOMS.map((r) => (
           <button key={r} type="button" role="tab" id={`sv-room-${r}`} aria-controls="sv-room" aria-selected={room === r} tabIndex={room === r ? 0 : -1}
             className={`sv-w sv-room ${room === r ? "on" : ""}`} onClick={() => onRoom(r)}>
-            <span className={`sv-sq ${PILE_TONE[ROOM_PILE[r]]}`} />{t(`serious.saved.piles.${ROOM_PILE[r]}.name`)}<span className="sv-n">{loot.rooms[r].length}</span>
+            <span className={`sv-sq ${PILE_TONE[ROOM_PILE[r]]}`} />{t(`navira.saved.piles.${ROOM_PILE[r]}.name`)}<span className="sv-n">{loot.rooms[r].length}</span>
           </button>
         ))}
       </div>
       <div className="sv-status">
         <div className="sv-status-l">
-          <span key={jobs.length} className="sv-count">{jobs.length === 1 ? t("serious.saved.countOne") : t("serious.saved.count", { n: jobs.length })}</span>
+          <span key={jobs.length} className="sv-count">{jobs.length === 1 ? t("navira.saved.countOne") : t("navira.saved.count", { n: jobs.length })}</span>
         </div>
         {jobs.length > 0 && <Legend />}
       </div>
@@ -584,13 +584,13 @@ function LootTable({ loot, room, onRoom, sort }: { loot: Treasure<Found>; room: 
         {jobs.length > 0 ? <>
           <Head tab="loot" sort={sort} />
           <div key={sig} className="sv-body" ref={body}>
-            <Band i={0} title={t(`serious.saved.piles.${pile}.name`)} n={jobs.length} note={t(`serious.saved.piles.${pile}.note`)} />
+            <Band i={0} title={t(`navira.saved.piles.${pile}.name`)} n={jobs.length} note={t(`navira.saved.piles.${pile}.note`)} />
             {jobs.slice(0, at.shown).map((job, i) => (
               <FoundRow key={job.key} job={job} index={rising(i)} rankOne={rankOne} marks={room === "gold" ? undefined : loot.marks.get(job.key)} />
             ))}
           </div>
           <More n={jobs.length - Math.min(jobs.length, at.shown)} />
-        </> : <p className="sv-none">{t("serious.saved.roomEmpty")}</p>}
+        </> : <p className="sv-none">{t("navira.saved.roomEmpty")}</p>}
         <div ref={at.end} className="more-end" aria-hidden="true" />
       </section>
     </>
@@ -615,10 +615,10 @@ function FoundNone() {
   return (
     <div className="sv-empty" aria-live="polite">
       <h2 key={busy ? "busy" : "idle"}>{t(busy ? "jobs.smartRunningTitle" : "jobs.foundEmptyTitle")}</h2>
-      <p>{busy ? t("serious.saved.emptyRunning") : t("jobs.foundEmpty")}</p>
+      <p>{busy ? t("navira.saved.emptyRunning") : t("jobs.foundEmpty")}</p>
       {busy ? <FlowerLoader size={46} /> : <button type="button" className="s-next" onClick={go}>{t("jobs.runSmart")}{ARROW}</button>}
       {!busy && <small>{t("jobs.aiQuota", { ai })}</small>}
-      {error && <small className="error-line" role="alert" data-kind={t("serious.parts.kind.search")}>{error}</small>}
+      {error && <small className="error-line" role="alert" data-kind={t("navira.parts.kind.search")}>{error}</small>}
     </div>
   );
 }
@@ -629,8 +629,8 @@ function MineNone() {
   return (
     <div className="sv-empty">
       <h2>{t("jobs.mineEmptyTitle")}</h2>
-      <p>{t("serious.saved.mineEmpty")}</p>
-      <a className="s-next" href="/jobs">{t("serious.saved.toJobs")}{ARROW}</a>
+      <p>{t("navira.saved.mineEmpty")}</p>
+      <a className="s-next" href="/jobs">{t("navira.saved.toJobs")}{ARROW}</a>
     </div>
   );
 }
@@ -641,7 +641,7 @@ function NoneLeft({ onClear }: { onClear: () => void }) {
   return (
     <div className="sv-empty sv-empty-small">
       <h2>{t("jobs.filters.noneTitle")}</h2>
-      <p>{t("serious.saved.noneText")}</p>
+      <p>{t("navira.saved.noneText")}</p>
       <button type="button" className="s-next" onClick={onClear}>{t("jobs.filters.clear")}{ARROW}</button>
     </div>
   );

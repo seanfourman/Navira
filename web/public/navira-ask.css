@@ -50,8 +50,9 @@
 :root .ask-bubble .ask-acts > .ask-pill:active { scale: 0.97; }
 :root .ask-bubble .ask-acts > .ask-go { border-color: var(--ask-go); background: var(--ask-go); color: #fff; }
 :root .ask-bubble .ask-acts > .ask-go:hover { border-color: var(--primary-edge, var(--ask-go)); background: var(--primary-edge, var(--ask-go)); color: #fff; }
-:root .ask-bubble.danger .ask-acts > .ask-go { border-color: var(--bad); background: var(--bad); }
-:root .ask-bubble.danger .ask-acts > .ask-go:hover { border-color: color-mix(in srgb, var(--bad) 82%, #000); background: color-mix(in srgb, var(--bad) 82%, #000); }
+/* The red turns light in the dark, so the words on it take the black cell's, white here and dark there. */
+:root .ask-bubble.danger .ask-acts > .ask-go { border-color: var(--bad); background: var(--bad); color: var(--s-black-on, #fff); }
+:root .ask-bubble.danger .ask-acts > .ask-go:hover { border-color: color-mix(in srgb, var(--bad) 82%, #000); background: color-mix(in srgb, var(--bad) 82%, #000); color: var(--s-black-on, #fff); }
 :root .ask-bubble .ask-acts > .ask-go:focus-visible { outline-color: var(--ink); }
 :root .ask-bubble .ask-acts > .ask-no { border-color: var(--ink); }
 :root .ask-bubble .ask-acts > .ask-no:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -59,7 +60,7 @@
 :root .ask-bubble .ask-acts > .ask-no:focus { outline-color: var(--ink); }
 
 /* A button that asked stays outlined while it asks, as the board's "run now" does. */
-:root[data-look="serious"] .s-pill[aria-haspopup="dialog"][aria-expanded="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
+:root[data-look="navira"] .s-pill[aria-haspopup="dialog"][aria-expanded="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* What it would remove, struck through in red while it asks, the line drawing in. */
 [data-ask-struck] {

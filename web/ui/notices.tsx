@@ -2,7 +2,7 @@
 // user/mockups/navira-redesign/pages): the bell in the header (notif-bell, option א's square bell with its count, its
 // panel as option ג's with option ב's line at an unread row's side), the band that unrolls from the header when a new
 // job is told while the site is on screen (notif-toast, option ב, without its close and with "פתיחה" and "שמירה"), and
-// what the page of new jobs at /new reads (views/new-serious.tsx). Their look is public/serious-notif.css.
+// what the page of new jobs at /new reads (views/new-jobs.tsx). Their look is public/navira-notif.css.
 //
 // The jobs come from the server's list of what was told (alerts-told.ts, /api/alerts/told), asked every 20 seconds
 // while the page is on screen and at once when it comes back into sight. A job the page didn't know comes down in the
@@ -176,17 +176,17 @@ function bandDone(key: string) {
 // How long ago a job was told: now, minutes, hours, yesterday, days.
 export function agoText(at: number, t: T, now = Date.now()) {
   const min = Math.floor((now - at) / 60_000);
-  if (min < 1) return t("serious.notif.ago.now");
-  if (min < 2) return t("serious.notif.ago.minute");
-  if (min < 60) return t("serious.notif.ago.minutes", { n: min });
+  if (min < 1) return t("navira.notif.ago.now");
+  if (min < 2) return t("navira.notif.ago.minute");
+  if (min < 60) return t("navira.notif.ago.minutes", { n: min });
   const hours = Math.floor(min / 60);
-  if (hours < 2) return t("serious.notif.ago.hour");
-  if (hours < 3) return t("serious.notif.ago.twoHours");
-  if (hours < 24) return t("serious.notif.ago.hours", { n: hours });
+  if (hours < 2) return t("navira.notif.ago.hour");
+  if (hours < 3) return t("navira.notif.ago.twoHours");
+  if (hours < 24) return t("navira.notif.ago.hours", { n: hours });
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   const days = Math.ceil((day.getTime() - at) / 86_400_000);
-  return days <= 1 ? t("serious.notif.ago.yesterday") : t("serious.notif.ago.days", { n: days });
+  return days <= 1 ? t("navira.notif.ago.yesterday") : t("navira.notif.ago.days", { n: days });
 }
 
 // A job's company and place, as its rows show them.
@@ -269,7 +269,7 @@ export function Bell() {
     // Opened with the keys: the focus goes into it.
     if (next && e.detail === 0) requestAnimationFrame(() => pan.current?.querySelector<HTMLElement>("button:not(:disabled), a")?.focus({ preventScroll: true }));
   };
-  const label = count === 0 ? t("serious.notif.bell") : count === 1 ? t("serious.notif.bellOne") : t("serious.notif.bellNew", { n: count });
+  const label = count === 0 ? t("navira.notif.bell") : count === 1 ? t("navira.notif.bellOne") : t("navira.notif.bellNew", { n: count });
   return (
     <>
       <button ref={btn} type="button" className={`snb-ctl${view === "new" ? " here" : ""}`} aria-label={label} aria-expanded={open} aria-controls={id} onClick={toggle}>
@@ -322,21 +322,21 @@ function Panel({ id, open, panel, onClose }: { id: string; open: boolean; panel:
   const [sweep, readAll] = useSweep();
   const jobs = shownJobs(st);
   const count = jobs.filter((j) => isNew(j, st.told)).length;
-  const head = !jobs.length ? t("serious.notif.headNone") : count === 0 ? t("serious.notif.headRead") : count === 1 ? t("serious.notif.headOne") : t("serious.notif.headMany", { n: count });
+  const head = !jobs.length ? t("navira.notif.headNone") : count === 0 ? t("navira.notif.headRead") : count === 1 ? t("navira.notif.headOne") : t("navira.notif.headMany", { n: count });
   const off = st.told.alerts && !st.told.alerts.enabled;
   return (
-    <div ref={panel} id={id} className={`snb-pan${open ? " open" : ""}`} role="dialog" aria-label={t("serious.notif.bell")} aria-hidden={!open} data-no-build="" {...{ inert: open ? undefined : "" }}>
+    <div ref={panel} id={id} className={`snb-pan${open ? " open" : ""}`} role="dialog" aria-label={t("navira.notif.bell")} aria-hidden={!open} data-no-build="" {...{ inert: open ? undefined : "" }}>
       <div className="snb-ph">
         <h4 key={head} className="snb-head">{head}</h4>
-        <button type="button" className="snb-all" disabled={count === 0} onClick={readAll}>{t("serious.notif.readAll")}</button>
+        <button type="button" className="snb-all" disabled={count === 0} onClick={readAll}>{t("navira.notif.readAll")}</button>
       </div>
       <ul className={`snb-list${sweep ? " sweep" : ""}`}>
         {jobs.slice(0, PANEL_ROWS + 1).map((j, i) => (
           <PanelRow key={j.id} j={j} i={i} unread={isNew(j, st.told)} gone={i >= PANEL_ROWS} fresh={drawn.current} t={t} lang={lang} onOpen={onClose} />
         ))}
       </ul>
-      {!jobs.length && <p className="snb-empty">{t(off ? "serious.notif.emptyOff" : "serious.notif.empty")}</p>}
-      <a className="snb-foot" href="/new" onClick={onClose}>{t("serious.notif.toPage")}{ARROW}</a>
+      {!jobs.length && <p className="snb-empty">{t(off ? "navira.notif.emptyOff" : "navira.notif.empty")}</p>}
+      <a className="snb-foot" href="/new" onClick={onClose}>{t("navira.notif.toPage")}{ARROW}</a>
     </div>
   );
 }
@@ -446,25 +446,25 @@ export function LiveBand() {
   const place = one ? placeOf(one, lang) : "";
   const names = shown && !one ? [...new Set(shown.jobs.map((j) => j.company).filter(Boolean))] : [];
   return (
-    <div className={`snt${phase === "in" ? " show" : ""}`} role="status" aria-label={t("serious.notif.band")} data-no-build="" {...{ inert: phase === "in" ? undefined : "" }}
+    <div className={`snt${phase === "in" ? " show" : ""}`} role="status" aria-label={t("navira.notif.band")} data-no-build="" {...{ inert: phase === "in" ? undefined : "" }}
       onPointerEnter={() => { hold.current.pointer = true; }} onPointerLeave={() => { hold.current.pointer = false; }}
       onFocus={() => { hold.current.focus = true; }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) hold.current.focus = false; }}>
       {shown && (
         <>
-          <span className="snt-tag"><i className="snt-live" aria-hidden="true" /><span className="snt-tag-w">{t(one ? "serious.notif.tag" : "serious.notif.tagMany")}</span></span>
-          <span className="snt-t" dir={one ? "auto" : undefined}>{one ? titleOf(one) : t("serious.notif.many", { n: shown.jobs.length })}</span>
+          <span className="snt-tag"><i className="snt-live" aria-hidden="true" /><span className="snt-tag-w">{t(one ? "navira.notif.tag" : "navira.notif.tagMany")}</span></span>
+          <span className="snt-t" dir={one ? "auto" : undefined}>{one ? titleOf(one) : t("navira.notif.many", { n: shown.jobs.length })}</span>
           {one ? (
             <span className="snt-m"><bdi>{one.company}</bdi>{place && <> · <bdi>{place}</bdi></>}</span>
           ) : (
-            <span className="snt-m"><bdi>{names.slice(0, 2).join(", ")}</bdi>{names.length > 2 && <> {t("serious.notif.more", { n: names.length - 2 })}</>}</span>
+            <span className="snt-m"><bdi>{names.slice(0, 2).join(", ")}</bdi>{names.length > 2 && <> {t("navira.notif.more", { n: names.length - 2 })}</>}</span>
           )}
-          {one && <span className="snt-g" data-g={one.group}>{t(`serious.notif.groups.${one.group}`)}</span>}
-          <span className="snt-ago">{t("serious.notif.ago.now")}</span>
+          {one && <span className="snt-g" data-g={one.group}>{t(`navira.notif.groups.${one.group}`)}</span>}
+          <span className="snt-ago">{t("navira.notif.ago.now")}</span>
           <span className="snt-gap" />
-          <button type="button" className="snt-b op" onClick={open}>{t("serious.notif.open")}</button>
+          <button type="button" className="snt-b op" onClick={open}>{t("navira.notif.open")}</button>
           {one && (
             <button type="button" className={`snt-b sv${saved ? " done" : ""}`} aria-pressed={saved} onClick={save}>
-              {CHECK}<span key={String(saved)} className="snt-sw">{t(saved ? "serious.notif.saved" : "serious.notif.save")}</span>
+              {CHECK}<span key={String(saved)} className="snt-sw">{t(saved ? "navira.notif.saved" : "navira.notif.save")}</span>
             </button>
           )}
         </>

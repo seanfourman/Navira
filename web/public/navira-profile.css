@@ -1,9 +1,17 @@
 /* Navira's profile page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign, option o5 "a
-   poster and a timeline"; views/profile-serious.tsx). Loaded after serious.css; its rules are this page's own, every
+   poster and a timeline"; views/profile-view.tsx). Loaded after navira.css; its rules are this page's own, every
    class starting spf-. */
 
-.spf { --spf-soft: #d9d6cf; --spf-ease: cubic-bezier(0.2, 0.8, 0.3, 1); --spf-spring: cubic-bezier(0.3, 1.5, 0.5, 1); --spf-yellow: #fab23a;
+.spf { --spf-soft: #d9d6cf; --spf-ease: cubic-bezier(0.2, 0.8, 0.3, 1); --spf-spring: cubic-bezier(0.3, 1.5, 0.5, 1); --spf-yellow: #fab23a; --spf-yellow-hi: #ffcf73;
   max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); color: var(--ink); }
+/* In the dark: the soft rule a dark one, and as the band turns to paper there, the yellow written on it the light
+   theme's amber. The yellow ring round a bar keeps its yellow on the dark. */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="navira"]:not([data-theme="light"]) .spf { --spf-soft: #353431; }
+  :root[data-look="navira"]:not([data-theme="light"]) .spf-band { --spf-yellow: #b06300; --spf-yellow-hi: #8d4f00; }
+}
+:root[data-look="navira"][data-theme="dark"] .spf { --spf-soft: #353431; }
+:root[data-look="navira"][data-theme="dark"] .spf-band { --spf-yellow: #b06300; --spf-yellow-hi: #8d4f00; }
 .spf-kicker { margin: 0; font: 400 12px/1.3 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
 .spf-part, .spf-hero, .spf-col { scroll-margin-top: calc(var(--s-head-h) + 12px); }
 .spf .s-pill.spf-sm { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
@@ -79,13 +87,13 @@
 
 /* ---------- the band: black across the window ---------- */
 .spf-band { --warn: var(--spf-yellow); display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; gap: 56px; margin-top: 48px; padding: 56px 0 60px; background: var(--ink); color: var(--bg); box-shadow: 0 0 0 100vmax var(--ink); clip-path: inset(0 -100vmax); }
-.spf-band .spf-kicker { color: rgb(251 247 240 / 70%); }
+.spf-band .spf-kicker { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .spf-big { margin: 20px 0 0; font: 300 170px/0.82 var(--s-head); font-variant-numeric: tabular-nums; }
-.spf-sum { margin: 22px 0 0; color: rgb(251 247 240 / 72%); font: 400 15px/1.5 var(--s-sans); }
+.spf-sum { margin: 22px 0 0; color: color-mix(in srgb, var(--bg) 72%, transparent); font: 400 15px/1.5 var(--s-sans); }
 .spf-bgr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
-.spf-bgr > div { min-width: 0; padding: 2px 22px 20px; border-inline-start: 1px solid rgb(251 247 240 / 22%); animation: s-rise 0.5s var(--spf-ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
-.spf-bgr > div:nth-child(n + 4) { padding-top: 20px; border-top: 1px solid rgb(251 247 240 / 22%); }
-.spf-gh { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: rgb(251 247 240 / 70%); font: 400 13px/1.3 var(--s-mono); text-align: start; cursor: pointer; transition: color 0.2s ease; }
+.spf-bgr > div { min-width: 0; padding: 2px 22px 20px; border-inline-start: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); animation: s-rise 0.5s var(--spf-ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.spf-bgr > div:nth-child(n + 4) { padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); }
+.spf-gh { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--bg) 70%, transparent); font: 400 13px/1.3 var(--s-mono); text-align: start; cursor: pointer; transition: color 0.2s ease; }
 .spf-gh:hover { color: var(--bg); }
 .spf-gh .icon { width: 15px; height: 15px; stroke-width: 1.6; transition: rotate 0.3s var(--spf-ease); }
 /* Its arrow white on the ink, though its words stay quieter (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
@@ -103,14 +111,14 @@
 .spf-fix { margin: 0; margin-inline-start: auto; padding: 0; border: 0; background: none; color: var(--spf-yellow); font: 500 15px/1.35 var(--s-sans); cursor: pointer; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; transition: opacity 0.25s ease, background-size 0.3s var(--spf-ease); }
 .spf-fix:hover { background-size: 100% 1px; }
 .spf-fix.gone { opacity: 0; pointer-events: none; }
-.spf-foldnote { margin: 0; padding-top: 10px; color: rgb(251 247 240 / 55%); font: 400 14px/1.4 var(--s-sans); }
+.spf-foldnote { margin: 0; padding-top: 10px; color: color-mix(in srgb, var(--bg) 55%, transparent); font: 400 14px/1.4 var(--s-sans); }
 .spf-bacts { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
 .spf-band .s-next { gap: 10px; color: var(--spf-yellow); font-size: 18px; }
 .spf-band .s-next svg { width: 22px; height: 12px; }
-.spf-band .s-next:hover { color: #ffcf73; }
-.spf-band .s-pill { border-color: rgb(251 247 240 / 45%); color: var(--bg); }
+.spf-band .s-next:hover { color: var(--spf-yellow-hi); }
+.spf-band .s-pill { border-color: color-mix(in srgb, var(--bg) 45%, transparent); color: var(--bg); }
 .spf-band .s-pill:hover { border-color: var(--bg); background: var(--bg); color: var(--ink); }
-.spf-band .s-pill.on { border-color: var(--s-bright); background: var(--s-bright); color: var(--ink); }
+.spf-band .s-pill.on { border-color: var(--s-bright); background: var(--s-bright); color: #1b1917; }
 
 /* ---------- a section's head ---------- */
 .spf-acts { display: flex; align-items: center; gap: 16px; }
@@ -141,8 +149,8 @@
 .spf-bar:focus-visible { outline: 2px solid var(--primary); outline-offset: 5px; }
 .spf-bar.study { border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
 .spf-bar.study:hover { background: var(--paper); }
-.spf-t0 { background: #007354; } .spf-t1 { background: #fab23a; color: var(--ink); } .spf-t2 { background: #1f8ac4; }
-.spf-t3 { background: #1b1917; } .spf-t4 { background: #f5571c; } .spf-t5 { background: #e8599e; }
+.spf-t0 { background: #007354; } .spf-t1 { background: #fab23a; color: #1b1917; } .spf-t2 { background: #1f8ac4; }
+.spf-t3 { background: var(--s-black); color: var(--s-black-on); } .spf-t4 { background: #f5571c; } .spf-t5 { background: #e8599e; }
 .spf-flag { position: absolute; top: var(--top); inset-inline-start: calc(var(--at) + 8px); display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 3px 10px; border: 1px dashed var(--warn); border-radius: 0; background: var(--bg); color: var(--warn); font: 400 12px/1.4 var(--s-sans); white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease; animation: s-rise 0.5s var(--spf-ease) 0.6s both; }
 .spf-flag .icon { width: 12px; height: 12px; stroke-width: 2; transition: rotate 0.3s var(--spf-spring); }
 .spf-flag:hover { background: var(--warn-soft); }
@@ -162,7 +170,8 @@
 .spf-detail.free::before { opacity: 0; }
 .spf-detail-grid { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 64px; padding-bottom: 36px; }
 .spf-ini { display: inline-grid; place-items: center; width: var(--s-ini); height: var(--s-ini); color: #fff; font: 400 20px/1 var(--s-head); }
-.spf-ini.spf-t1 { color: var(--ink); }
+.spf-ini.spf-t1 { color: #1b1917; }
+.spf-ini.spf-t3 { color: var(--s-black-on); }
 .spf-cap { display: inline-grid; place-items: center; flex: none; width: var(--s-ini); height: var(--s-ini); border: 1px solid var(--ink); border-radius: 0; transition: background-color 0.2s ease, color 0.2s ease; }
 .spf-cap .icon { width: 20px; height: 20px; stroke-width: 1.5; }
 .spf-dt { margin: 18px 0 0; font: 400 38px/1.15 var(--s-head); letter-spacing: -0.01em; overflow-wrap: anywhere; }
@@ -205,10 +214,10 @@
 .spf-menu.closing { pointer-events: none; animation: spf-rollup 0.2s cubic-bezier(0.5, 0, 0.75, 0) both; }
 @keyframes spf-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes spf-rollup { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
-.spf-menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 18px; border: 0; border-top: 1px solid rgb(251 247 240 / 16%); background: none; color: inherit; font: 400 15px/1.2 var(--s-sans); text-align: start; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease; }
+.spf-menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 18px; border: 0; border-top: 1px solid color-mix(in srgb, var(--bg) 16%, transparent); background: none; color: inherit; font: 400 15px/1.2 var(--s-sans); text-align: start; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease; }
 .spf-menu button:first-child { border-top: 0; }
-.spf-menu button:hover { background: rgb(251 247 240 / 10%); }
-.spf-menu .icon { width: 16px; height: 16px; color: var(--s-bright); }
+.spf-menu button:hover { background: color-mix(in srgb, var(--bg) 10%, transparent); }
+.spf-menu .icon { width: 16px; height: 16px; color: var(--s-ink-green); }
 
 /* ---------- the skills as lines of words ---------- */
 .spf-type { border-top: 1px solid var(--line); }
@@ -276,23 +285,23 @@ button.spf-w.on { text-decoration-color: transparent; }
 
 /* ---------- a part's text being edited in its place (PartEditor), and the whole file (DocumentCard) ---------- */
 .spf-editor { padding-top: 6px; }
-:root[data-look="serious"] .spf .prof-editor { display: grid; gap: 14px; margin-top: 14px; }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .code-box { margin: 0; padding: 16px 18px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); font: 400 13px/1.75 var(--s-mono); outline: none; transition: box-shadow 0.2s ease; }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .code-box:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-bright) 28%, transparent); }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn { min-height: var(--s-ctl-sm); padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 13px/1 var(--s-sans); filter: none; transform: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); filter: none; }
-:root[data-look="serious"] .spf :is(.prof-editor, .spf-doc) .btn:active { scale: 0.97; transform: none; }
-:root[data-look="serious"] .spf .save-note { font: 400 13px/1.3 var(--s-mono); }
-:root[data-look="serious"] .spf-doc { padding-top: 96px; }
-:root[data-look="serious"] .spf-doc .card { padding: 32px 0 0; border: 0; border-top: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none; }
-:root[data-look="serious"] .spf-doc .md { font: 400 16px/1.65 var(--s-sans); }
-:root[data-look="serious"] .spf-doc .md :is(h1, h2, h3) { font-family: var(--s-head); font-weight: 300; }
-:root[data-look="serious"] .spf-doc .md h1 { font-size: 40px; }
-:root[data-look="serious"] .spf-doc .md h2 { margin-top: 40px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 28px; }
-:root[data-look="serious"] .spf-doc .md h3 { margin-top: 22px; font-size: 21px; }
-:root[data-look="serious"] .spf-doc .md h4 { margin-top: 22px; font: 500 17px/1.4 var(--s-sans); }
-:root[data-look="serious"] .spf-doc .md table { border-collapse: collapse; }
-:root[data-look="serious"] .spf-doc .tablebox { border-radius: 0; }
+:root[data-look="navira"] .spf .prof-editor { display: grid; gap: 14px; margin-top: 14px; }
+:root[data-look="navira"] .spf :is(.prof-editor, .spf-doc) .code-box { margin: 0; padding: 16px 18px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); font: 400 13px/1.75 var(--s-mono); outline: none; transition: box-shadow 0.2s ease; }
+:root[data-look="navira"] .spf :is(.prof-editor, .spf-doc) .code-box:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-bright) 28%, transparent); }
+:root[data-look="navira"] .spf :is(.prof-editor, .spf-doc) .btn { min-height: var(--s-ctl-sm); padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: 400 13px/1 var(--s-sans); filter: none; transform: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+:root[data-look="navira"] .spf :is(.prof-editor, .spf-doc) .btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); filter: none; }
+:root[data-look="navira"] .spf :is(.prof-editor, .spf-doc) .btn:active { scale: 0.97; transform: none; }
+:root[data-look="navira"] .spf .save-note { font: 400 13px/1.3 var(--s-mono); }
+:root[data-look="navira"] .spf-doc { padding-top: 96px; }
+:root[data-look="navira"] .spf-doc .card { padding: 32px 0 0; border: 0; border-top: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none; }
+:root[data-look="navira"] .spf-doc .md { font: 400 16px/1.65 var(--s-sans); }
+:root[data-look="navira"] .spf-doc .md :is(h1, h2, h3) { font-family: var(--s-head); font-weight: 300; }
+:root[data-look="navira"] .spf-doc .md h1 { font-size: 40px; }
+:root[data-look="navira"] .spf-doc .md h2 { margin-top: 40px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 28px; }
+:root[data-look="navira"] .spf-doc .md h3 { margin-top: 22px; font-size: 21px; }
+:root[data-look="navira"] .spf-doc .md h4 { margin-top: 22px; font: 500 17px/1.4 var(--s-sans); }
+:root[data-look="navira"] .spf-doc .md table { border-collapse: collapse; }
+:root[data-look="navira"] .spf-doc .tablebox { border-radius: 0; }
 
 /* ---------- while it loads ---------- */
 /* Shown only once the wait has lasted a moment, so a quick load never flashes the flower. */
@@ -310,7 +319,7 @@ button.spf-w.on { text-decoration-color: transparent; }
   .spf-f4 > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .spf-band { grid-template-columns: minmax(0, 1fr) auto; gap: 40px; }
   .spf-bgr { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .spf-bgr > div:nth-child(n + 3) { padding-top: 20px; border-top: 1px solid rgb(251 247 240 / 22%); }
+  .spf-bgr > div:nth-child(n + 3) { padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); }
   .spf-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .spf-tl-scroll { overflow-x: auto; scrollbar-width: thin; }
   .spf-tl { min-width: 900px; }
@@ -333,7 +342,7 @@ button.spf-w.on { text-decoration-color: transparent; }
   .spf-band { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 40px 44px; }
   .spf-bgr { grid-column: auto; grid-row: auto; grid-template-columns: minmax(0, 1fr); }
   .spf-bgr > div { padding-inline: 0; border-inline-start: 0; }
-  .spf-bgr > div + div { padding-top: 20px; border-top: 1px solid rgb(251 247 240 / 22%); }
+  .spf-bgr > div + div { padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); }
   .spf-bacts { align-items: flex-start; }
   .spf-big { font-size: 120px; }
   .spf-legend .spf-hint { margin-inline-start: 0; }

@@ -1,6 +1,6 @@
 // The home page (Sean 2026-11-26, from the mockups he approved): the next step as one very large
 // sentence with a company's name underlined by hand, four small cells in flat colours with a drawing each, the best jobs as rows
-// between thin rules, and the way so far as one row of numbers. Its look is in public/serious.css.
+// between thin rules, and the way so far as one row of numbers. Its look is in public/navira.css.
 import React, { useEffect, useState } from "react";
 import { friendlyTitle, useApp, type AppState } from "../app";
 import { HOME_DAYS, homeJobs, homeJobsFrom } from "../home-jobs";
@@ -73,8 +73,8 @@ const DRAWINGS = {
   briefcase: ["M38 74 C80 71 124 71 164 74 C165 102 166 130 166 158 C122 161 80 161 36 158 C37 130 37 102 38 74 Z", "M78 72 L80 52 C94 50 108 50 122 52 L124 72", "M38 108 C80 113 122 113 164 108", "M92 106 L92 122 L110 122 L110 106"],
   plane: ["M22 106 C70 84 126 58 176 34 C160 80 142 126 124 170 C114 152 104 134 96 116 Z", "M96 116 C122 88 150 60 176 34", "M96 116 L92 152 L112 136", "M16 152 C34 146 52 150 70 136"],
 };
-// The drawing named, for the move it makes under the pointer (serious.css).
-// Each stroke measured as 1, for the plane's trail to be taken in and drawn out (serious.css). The briefcase has a page behind it, hidden above the cell until it drops in, and its body is filled with the cell's colour so the page goes in behind
+// The drawing named, for the move it makes under the pointer (navira.css).
+// Each stroke measured as 1, for the plane's trail to be taken in and drawn out (navira.css). The briefcase has a page behind it, hidden above the cell until it drops in, and its body is filled with the cell's colour so the page goes in behind
 // its front.
 const PAGE = ["M74 26 L128 26 L128 98 L74 98 Z", "M86 44 L116 44", "M86 58 L116 58", "M86 72 L106 72"];
 const Drawing = ({ kind }: { kind: keyof typeof DRAWINGS }) => (
@@ -129,22 +129,22 @@ function Cell({ href, run, tone, drawing, label, go, title, titleDir, big, meta 
 const QUIET_DAYS = 14;
 function waitingCell(s: AppState, t: ReturnType<typeof useApp>["t"], start: (prompt: string) => void) {
   const waiting = s.sessions.filter((x) => x.status === "waiting" && !x.auto);
-  if (waiting.length) return { href: `/chat/${waiting[0].id}`, label: t("serious.waitLabel"), title: waiting.length === 1 ? t("serious.waitOne") : t("serious.waitMany", { n: waiting.length }), meta: waiting.map((x) => x.title).slice(0, 2).join(", ") };
+  if (waiting.length) return { href: `/chat/${waiting[0].id}`, label: t("navira.waitLabel"), title: waiting.length === 1 ? t("navira.waitOne") : t("navira.waitMany", { n: waiting.length }), meta: waiting.map((x) => x.title).slice(0, 2).join(", ") };
   const since = Date.now() - QUIET_DAYS * 86_400_000;
   const quiet = s.applications.filter((a) => {
     const sent = Date.parse(String(a.date ?? ""));
     return String(a.status ?? "").toLowerCase() === "applied" && !Number.isNaN(sent) && sent <= since;
   });
-  if (quiet.length) return { href: "/apps", run: () => start("/outcome followup"), label: t("serious.noReplyLabel"), title: quiet.length === 1 ? t("serious.noReplyOne") : t("serious.noReplyMany", { n: quiet.length }), meta: t("serious.noReplyMeta") };
+  if (quiet.length) return { href: "/apps", run: () => start("/outcome followup"), label: t("navira.noReplyLabel"), title: quiet.length === 1 ? t("navira.noReplyOne") : t("navira.noReplyMany", { n: quiet.length }), meta: t("navira.noReplyMeta") };
   const applied = new Set(s.applications.map((a) => plainUrl(String(a.source ?? ""))).filter(Boolean));
   const unsent = s.saved.filter((j) => !applied.has(plainUrl(j.url)));
-  if (unsent.length) return { href: "/saved/mine", label: t("serious.savedLabel"), title: unsent.length === 1 ? t("serious.savedOne") : t("serious.savedMany", { n: unsent.length }), meta: unsent.slice(0, 2).map((j, i) => <React.Fragment key={j.url}>{i ? ", " : ""}<bdi>{shortTitle(j.title, j)}</bdi></React.Fragment>) };
+  if (unsent.length) return { href: "/saved/mine", label: t("navira.savedLabel"), title: unsent.length === 1 ? t("navira.savedOne") : t("navira.savedMany", { n: unsent.length }), meta: unsent.slice(0, 2).map((j, i) => <React.Fragment key={j.url}>{i ? ", " : ""}<bdi>{shortTitle(j.title, j)}</bdi></React.Fragment>) };
   const last = s.sessions.filter((x) => !x.auto && !x.temporary && !x.archived).sort((a, b) => b.createdAt - a.createdAt)[0];
-  if (last) return { href: `/chat/${last.id}`, label: t("serious.lastLabel"), title: <bdi>{friendlyTitle(last.title, t)}</bdi>, meta: t("serious.lastMeta") };
-  return { href: "/chat/new", label: t("serious.waitLabel"), title: t("serious.waitNone"), meta: t("serious.waitNoneMeta") };
+  if (last) return { href: `/chat/${last.id}`, label: t("navira.lastLabel"), title: <bdi>{friendlyTitle(last.title, t)}</bdi>, meta: t("navira.lastMeta") };
+  return { href: "/chat/new", label: t("navira.waitLabel"), title: t("navira.waitNone"), meta: t("navira.waitNoneMeta") };
 }
 
-export function HomeSerious() {
+export function HomeView() {
   const { s, t, lang, start, refresh, shown } = useApp();
   // Whether the page was still behind the loading screen when it was made: the site opening on it.
   const [boot] = useState(() => !shown);
@@ -183,14 +183,14 @@ export function HomeSerious() {
     <div className="s-home">
       <section className="s-hero">
         <p className="s-label">{today}</p>
-        {/* Its entrance is its own (serious.css .s-hero h1), so the page's build (build-in.ts) leaves it alone. */}
+        {/* Its entrance is its own (navira.css .s-hero h1), so the page's build (build-in.ts) leaves it alone. */}
         <h1 key={next.title} dir="auto" data-no-build=""><Marked text={next.title} names={names} go={shown} boot={boot} /></h1>
         <div className="s-hero-row">
           <p className="s-hero-text" dir="auto">
             {next.text.split(/(?<=[.!?])\s+/).map((line: string, i: number) => <span key={i}>{line}</span>)}
           </p>
           <div className="s-next-wrap">
-            <p className="s-next-label">{t("serious.nextLabel")}</p>
+            <p className="s-next-label">{t("navira.nextLabel")}</p>
             <button type="button" className="s-next" onClick={next.run}>
               {next.label}
               <svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7 H24 M18 1.5 L24.5 7 L18 12.5" /></svg>
@@ -200,13 +200,13 @@ export function HomeSerious() {
       </section>
 
       <div className="s-cells">
-        <Cell href="/saved/found" tone="s-black" drawing="sparkle" label={t("serious.freshLabel")} go={t("serious.open")}
-          title={fresh ? t("serious.freshTitle", { n: fresh }) : t("serious.freshNone")} meta={t("serious.freshMeta")} />
-        <Cell href={wait.href} run={wait.run} tone="s-yellow light" drawing="chat" label={wait.label} go={t("serious.open")} title={wait.title} meta={wait.meta} />
-        <Cell href={best && jobId(best.url) ? `/job/${jobId(best.url)}` : "/jobs"} tone="s-blue" drawing="briefcase" label={best ? t("serious.bestLabel", { n: firmScore(best)! }) : t("serious.bestNoneLabel")} go={t("serious.open")}
-          title={best ? <bdi>{shortTitle(best.title, best)}</bdi> : t("serious.bestNone")} titleDir={best && !/[\u0590-\u05FF]/.test(shortTitle(best.title, best)) ? "ltr" : undefined} meta={best ? `${best.company}${best.location ? `, ${placeShown(best.location, lang)}` : ""}` : t("serious.bestNoneMeta")} />
-        <Cell href="/apps" tone="s-green" drawing="plane" label={t("serious.appsLabel")} go={t("serious.open")}
-          big={st.sent} meta={t("serious.appsMeta", { interview: st.interview, offer: st.offer })} />
+        <Cell href="/saved/found" tone="s-black" drawing="sparkle" label={t("navira.freshLabel")} go={t("navira.open")}
+          title={fresh ? t("navira.freshTitle", { n: fresh }) : t("navira.freshNone")} meta={t("navira.freshMeta")} />
+        <Cell href={wait.href} run={wait.run} tone="s-yellow light" drawing="chat" label={wait.label} go={t("navira.open")} title={wait.title} meta={wait.meta} />
+        <Cell href={best && jobId(best.url) ? `/job/${jobId(best.url)}` : "/jobs"} tone="s-blue" drawing="briefcase" label={best ? t("navira.bestLabel", { n: firmScore(best)! }) : t("navira.bestNoneLabel")} go={t("navira.open")}
+          title={best ? <bdi>{shortTitle(best.title, best)}</bdi> : t("navira.bestNone")} titleDir={best && !/[\u0590-\u05FF]/.test(shortTitle(best.title, best)) ? "ltr" : undefined} meta={best ? `${best.company}${best.location ? `, ${placeShown(best.location, lang)}` : ""}` : t("navira.bestNoneMeta")} />
+        <Cell href="/apps" tone="s-green" drawing="plane" label={t("navira.appsLabel")} go={t("navira.open")}
+          big={st.sent} meta={t("navira.appsMeta", { interview: st.interview, offer: st.offer })} />
       </div>
 
       <div className="s-sec">
@@ -242,7 +242,7 @@ export function HomeSerious() {
       </div>
 
       {/* The way so far: on a phone, a plain row of the stages; wider, the hills at the page's end (HillsJourney). */}
-      <div className="s-sec hj-fallback"><h2>{t("serious.journey")}</h2></div>
+      <div className="s-sec hj-fallback"><h2>{t("navira.journey")}</h2></div>
       <ol className="s-road hj-fallback" aria-label={t("home.journey")}>
         {stages.map((stage, i) => (
           <li key={i} className={i === current ? "now" : stage.reached ? "" : "todo"} aria-current={i === current ? "step" : undefined}>
@@ -254,7 +254,7 @@ export function HomeSerious() {
         ))}
       </ol>
     </div>
-    <HillsJourney title={t("serious.journey")} label={t("home.journey")} stages={stages} counts={counts} current={current} />
+    <HillsJourney title={t("navira.journey")} label={t("home.journey")} stages={stages} counts={counts} current={current} />
     </>
   );
 }

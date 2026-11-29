@@ -10,11 +10,11 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "reac
 import { useApp } from "../app";
 import { FlowerLoader } from "../flower-loader";
 import { MAKERS, useFirstAi } from "./chat";
-import { Turning } from "./chat-serious";
+import { Turning } from "./chat-parts";
 import {
   ASK, BUILDING, cardDir, initialOf, media, onComputer, openSite, pictureOf, projectLinks, README_TONE, uiDir, usePortfolio, useReel, useWorking,
 } from "./portfolio";
-import words from "../serious-text/portfolio";
+import words from "../page-text/portfolio";
 import type { Portfolio, PortfolioProject } from "../../portfolio";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -38,7 +38,7 @@ const ICONS: Record<string, string> = {
 };
 const Ic = ({ name }: { name: string }) => <svg className={`pfs-ic pfs-ic-${name}`} viewBox="0 0 20 20" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 const ARROW = <svg className="pfs-arrow" viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7 H24 M18 1.5 L24.5 7 L18 12.5" /></svg>;
-// The line under the owner's name, drawn by hand (.s-mark in serious.css).
+// The line under the owner's name, drawn by hand (.s-mark in navira.css).
 const LINE = "M2 6 C 30 3, 70 8, 98 4";
 
 // The AI's mark on what sets it to work: Navira's flower standing still, its eight leaves in the AI's colours (the
@@ -257,7 +257,7 @@ function Busy({ id, label, name }: { id: string; label: string; name: string }) 
   const { t, lang } = useApp();
   return (
     <a className="pfs-act busy" href={`/chat/${id}`} dir={uiDir(lang)} aria-label={`${t("pip.toChat")}: ${label}, ${name}`}>
-      <Turning size={18} /><span className="pfs-what">{t("serious.portfolio.atWork", { what: label })} ·</span>{t("pip.toChat")}
+      <Turning size={18} /><span className="pfs-what">{t("navira.portfolio.atWork", { what: label })} ·</span>{t("pip.toChat")}
     </a>
   );
 }
@@ -398,8 +398,8 @@ function Errors({ site, read }: { site: string; read: string }) {
   if (!site && !read) return null;
   return (
     <div className="pfs-errs">
-      {site && <p className="pfs-err" role="alert"><Ic name="alert" />{t("serious.portfolio.siteFailed", { e: site })}</p>}
-      {read && <p className="pfs-err" role="alert"><Ic name="alert" />{t("serious.portfolio.readFailed", { e: read })}</p>}
+      {site && <p className="pfs-err" role="alert"><Ic name="alert" />{t("navira.portfolio.siteFailed", { e: site })}</p>}
+      {read && <p className="pfs-err" role="alert"><Ic name="alert" />{t("navira.portfolio.readFailed", { e: read })}</p>}
     </div>
   );
 }
@@ -413,8 +413,8 @@ function Working({ session }: { session: { id: string; status: string } }) {
     <div className="pfs-ai at-work">
       {waiting ? <span className="pfs-dot" aria-hidden="true" /> : <FlowerLoader size={26} />}
       <div className="pfs-ai-words">
-        <b>{t(waiting ? "serious.portfolio.waiting" : "serious.portfolio.building")}</b>
-        <span className="pfs-note">{t(waiting ? "serious.portfolio.waitingNote" : "serious.portfolio.buildingNote")}</span>
+        <b>{t(waiting ? "navira.portfolio.waiting" : "navira.portfolio.building")}</b>
+        <span className="pfs-note">{t(waiting ? "navira.portfolio.waitingNote" : "navira.portfolio.buildingNote")}</span>
       </div>
       <a className="s-next pfs-next" href={`/chat/${session.id}`}>{t("pip.toChat")}{ARROW}</a>
     </div>
@@ -430,10 +430,10 @@ function LeftOut({ skipped }: { skipped: Portfolio["skipped"] }) {
   return (
     <section className={`pfs-out ${open ? "open" : ""}`}>
       <p className="pfs-quiet">
-        <span>{skipped.length === 1 ? t("serious.portfolio.leftOne") : t("serious.portfolio.left", { n: skipped.length })}</span>
+        <span>{skipped.length === 1 ? t("navira.portfolio.leftOne") : t("navira.portfolio.left", { n: skipped.length })}</span>
         <bdi className="pfs-names">{skipped.map((x) => x.name).join(", ")}</bdi>
         <button type="button" className="pfs-why-btn" aria-expanded={open} aria-controls={list} onClick={() => setOpen(!open)}>
-          {t("serious.portfolio.why")}<Ic name="down" />
+          {t("navira.portfolio.why")}<Ic name="down" />
         </button>
       </p>
       <div id={list} className="pfs-why" aria-hidden={!open}>
@@ -455,7 +455,7 @@ function LeftOut({ skipped }: { skipped: Portfolio["skipped"] }) {
 // only that shows); with none, what building one does, its button and adding a single project; while the first one is
 // built, the flower at work and the way to its conversation. Under it the mosaic, the Featured projects large and the
 // rest small, and those left out.
-export function PortfolioSerious() {
+export function PortfolioView() {
   const { s, t, lang, start, err } = useApp();
   const ai = MAKERS[useFirstAi()].name;
   const session = s.sessions.find((x) => BUILDING.test(x.title) && (x.status === "running" || x.status === "waiting"));
@@ -482,7 +482,7 @@ export function PortfolioSerious() {
   const day = updated && !Number.isNaN(updated.getTime())
     ? updated.toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "long", ...(updated.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) })
     : "";
-  const count = projects.length === 1 ? t("serious.portfolio.countOne") : t("serious.portfolio.count", { n: projects.length });
+  const count = projects.length === 1 ? t("navira.portfolio.countOne") : t("navira.portfolio.count", { n: projects.length });
 
   let body: React.ReactNode = null;
   if (kind === "loading") body = <div className="pfs-wait"><FlowerLoader size={40} label={t("common.loading")} /></div>;
@@ -490,14 +490,14 @@ export function PortfolioSerious() {
   else if (kind === "empty") {
     body = <>
       <h1 className="pfs-state">{t("portfolio.emptyTitle")}</h1>
-      <p className="pfs-text">{t("serious.portfolio.empty")}</p>
+      <p className="pfs-text">{t("navira.portfolio.empty")}</p>
       <div className="pfs-tools">
         <Swap id={adding ? "add" : "build"} className="pfs-tools-swap">
           {adding ? <AddLine onClose={closeAdd} /> : (
             <div className="pfs-start">
               <div className="pfs-row">
                 <button type="button" className="s-pill pfs-build" onClick={() => start(ASK.build)}><AiFlower />{t("portfolio.build")}</button>
-                <span className="pfs-note">{t("serious.portfolio.quota", { ai })}</span>
+                <span className="pfs-note">{t("navira.portfolio.quota", { ai })}</span>
               </div>
               <p className="pfs-or">{t("portfolio.or")} <button ref={opener} type="button" className="pfs-link" onClick={() => setAdding(true)}>{t("portfolio.addOne")}</button></p>
             </div>
@@ -511,10 +511,10 @@ export function PortfolioSerious() {
     body = <>
       <h1 className="pfs-state">
         {waiting ? <span className="pfs-dot" aria-hidden="true" /> : <FlowerLoader size={64} />}
-        <span>{t(waiting ? "serious.portfolio.waiting" : "serious.portfolio.building")}</span>
+        <span>{t(waiting ? "navira.portfolio.waiting" : "navira.portfolio.building")}</span>
       </h1>
       <p className="pfs-text">
-        {t(waiting ? "serious.portfolio.waitingNote" : "serious.portfolio.buildingNote")}
+        {t(waiting ? "navira.portfolio.waitingNote" : "navira.portfolio.buildingNote")}
         {state?.scanned && <> {t("portfolio.scanned", { n: state.scanned.count })}</>}
       </p>
       <div className="pfs-tools"><a className="s-next pfs-next" href={`/chat/${session.id}`}>{t("pip.toChat")}{ARROW}</a></div>
@@ -544,7 +544,7 @@ export function PortfolioSerious() {
         <Swap id={session ? session.status : "idle"} className="pfs-ai-swap">
           {session ? <Working session={session} /> : (
             <div className="pfs-ai">
-              <span className="pfs-note">{t("portfolio.updateNote")} {t("serious.portfolio.quota", { ai })}</span>
+              <span className="pfs-note">{t("portfolio.updateNote")} {t("navira.portfolio.quota", { ai })}</span>
               <button type="button" className="s-next pfs-next" onClick={() => start(ASK.build)}><AiFlower />{t("portfolio.update")}{ARROW}</button>
             </div>
           )}
@@ -560,7 +560,7 @@ export function PortfolioSerious() {
         <div className="pfs-band-in">
           <p className="pfs-top">
             <span>{portfolio ? `${t("portfolio.title")} · ${count}` : t("portfolio.title")}</span>
-            {day && <span>{t("serious.portfolio.updated", { date: day })}</span>}
+            {day && <span>{t("navira.portfolio.updated", { date: day })}</span>}
           </p>
           <Swap id={kind} quick="loading" className="pfs-body">{body}</Swap>
         </div>

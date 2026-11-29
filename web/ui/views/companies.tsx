@@ -1,11 +1,11 @@
 // Companies hiring now (Sean 2026-11-12, after Sequoia's jobs board and JobSpace's companies): the jobs found, by
 // company, with each company's industry and own jobs page when it is among the employers read (portals.ts), and a
-// search by name; the page itself is views/companies-serious.tsx. All read from the jobs found: no AI.
+// search by name; the page itself is views/companies-view.tsx. All read from the jobs found: no AI.
 import React, { useMemo, useState } from "react";
 import { useApp } from "../app";
 import { unnamed } from "../employer";
 import { type Found, pipFound, scoreKind, type ScoreKind, shownScore } from "./jobs";
-import { CompaniesSerious } from "./companies-serious";
+import { CompaniesView } from "./companies-view";
 import { PORTALS, type Portal } from "../../portals";
 
 // top: the job its best score is from. unnamed: the one entry for the jobs whose posting doesn't name its employer.
@@ -48,6 +48,6 @@ export function Companies() {
   const searching = s.sessions.some((x) => x.title === "/job-scraper" && x.status === "running");
   const q = plain(query);
   // The unnamed entry is found by the word it shows.
-  const shown = q ? companies.filter((c) => plain(c.unnamed ? t("serious.saved.unnamed") : c.name).includes(q)) : companies;
-  return <CompaniesSerious companies={companies} shown={shown} found={found} query={query} onQuery={setQuery} open={open} onOpen={setOpen} searching={searching} />;
+  const shown = q ? companies.filter((c) => plain(c.unnamed ? t("navira.saved.unnamed") : c.name).includes(q)) : companies;
+  return <CompaniesView companies={companies} shown={shown} found={found} query={query} onQuery={setQuery} open={open} onOpen={setOpen} searching={searching} />;
 }

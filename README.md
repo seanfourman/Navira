@@ -370,8 +370,8 @@ Or skip all of this and take the installer from
 ### 1. Get it
 
 ```bash
-git clone https://github.com/seanfourman/PIPeline.git
-cd PIPeline
+git clone https://github.com/seanfourman/Navira.git
+cd Navira
 ```
 
 ### 2. Run it

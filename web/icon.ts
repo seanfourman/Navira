@@ -29,7 +29,7 @@ export class Picture {
   }
 }
 
-// The site's ink and paper (public/serious.css --ink and --bg).
+// The site's ink and paper (public/navira.css --ink and --bg).
 export const INK = colour("#1b1917");
 export const PAPER = colour("#fbf7f0");
 // The tab's flower is the site's bright green (--s-bright), which shows on a dark tab bar as well as a light one.

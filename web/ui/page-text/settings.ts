@@ -1,8 +1,8 @@
-// The words for its settings page (ui/serious-text.ts): t("serious.settings.<key>"). Hebrew is impersonal, with
-// no maqaf and no dashes; English says the same. The page writes every setting as a sentence (views/settings-serious.tsx):
+// The words for its settings page (ui/page-text.ts): t("navira.settings.<key>"). Hebrew is impersonal, with
+// no maqaf and no dashes; English says the same. The page writes every setting as a sentence (views/settings-view.tsx):
 // a {name} in a sentence is where its green word, its list or its switch goes, and a Hebrew letter joined to one ("ב",
 // "ו") is joined to that word.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {
@@ -101,7 +101,7 @@ const text: PageText = {
 
     lookSay: "להציג את השם {name}, בשפה {lang}, במצב {theme}.",
     addName: "שם",
-    displaySide: "השפה ומצב התצוגה משתנים מיד, ונשמרים בדפדפן הזה.", soonSide: "אנגלית ומצב כהה בקרוב.",
+    displaySide: "השפה ומצב התצוגה משתנים מיד, ונשמרים בדפדפן הזה.", soonSide: "אנגלית בקרוב.",
 
     end: "כל מילה נשמרת ברגע שמשנים אותה.", toHome: "לדף הבית",
   },
@@ -201,7 +201,7 @@ const text: PageText = {
 
     lookSay: "Show the name {name}, in {lang}, in {theme} mode.",
     addName: "name",
-    displaySide: "The language and the theme change at once, and are kept in this browser.", soonSide: "English and dark mode are coming soon.",
+    displaySide: "The language and the theme change at once, and are kept in this browser.", soonSide: "English is coming soon.",
 
     end: "Every word is saved the moment it changes.", toHome: "To the home page",
   },

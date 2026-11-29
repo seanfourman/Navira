@@ -7,7 +7,7 @@
 // asks under them, the place, the group and "פתיחה" and "שמירה". Under the pointer a row turns to ink. A filter folds
 // away what it leaves out, a day with nothing left folding too; a job told while the page is open comes in at the top
 // of today. Opening the page marks nothing read; opening a job, or marking them all, does. Its look is in
-// public/serious-notif.css.
+// public/navira-notif.css.
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../app";
 import { goTo } from "../kit";
@@ -33,7 +33,7 @@ const clock = (at: number, lang: string) => new Date(at).toLocaleTimeString(loca
 // A row's time: the hour today and yesterday; before then its weekday too within the week, and else its date.
 function timeOf(at: number, day: DayKey, lang: string, t: T, now: number) {
   if (day !== "earlier") return clock(at, lang);
-  if (startOfDay(now) - startOfDay(at) < 7 * 86_400_000) return `${(t("serious.notif.weekdays") as string[])[new Date(at).getDay()]} ${clock(at, lang)}`;
+  if (startOfDay(now) - startOfDay(at) < 7 * 86_400_000) return `${(t("navira.notif.weekdays") as string[])[new Date(at).getDay()]} ${clock(at, lang)}`;
   return `${new Date(at).toLocaleDateString(locale(lang), { day: "2-digit", month: "2-digit" })} ${clock(at, lang)}`;
 }
 // A day's date beside its name: the day itself, or for the earlier ones the days they run between.
@@ -45,22 +45,22 @@ function dateOf(jobs: ToldJob[], day: DayKey, lang: string, t: T, now: number) {
   const newest = jobs[0].toldAt, oldest = jobs[jobs.length - 1].toldAt;
   if (startOfDay(newest) === startOfDay(oldest)) return full(newest);
   const short = (at: number) => new Date(at).toLocaleDateString(locale(lang), { day: "numeric", month: "long" });
-  return t("serious.notif.range", { from: short(oldest), to: short(newest) });
+  return t("navira.notif.range", { from: short(oldest), to: short(newest) });
 }
-const dayCount = (n: number, t: T) => (n === 0 ? t("serious.notif.dayNone") : n === 1 ? t("serious.notif.dayOne") : t("serious.notif.dayMany", { n }));
+const dayCount = (n: number, t: T) => (n === 0 ? t("navira.notif.dayNone") : n === 1 ? t("navira.notif.dayOne") : t("navira.notif.dayMany", { n }));
 
 // When the alerts last checked, and how often they do, or that they are off.
 function checkedLine(alerts: { enabled: boolean; every: number; checkedAt: string } | null, t: T, lang: string, now: number) {
   if (!alerts) return "";
-  if (!alerts.enabled) return t("serious.notif.off");
+  if (!alerts.enabled) return t("navira.notif.off");
   const at = Date.parse(alerts.checkedAt);
   const every = alerts.every;
-  if (!at) return t("serious.notif.checkedSoon");
+  if (!at) return t("navira.notif.checkedSoon");
   const min = Math.floor((now - at) / 60_000);
-  if (min < 1) return t("serious.notif.checkedNow", { every });
-  if (min < 2) return t("serious.notif.checkedMinute", { every });
-  if (min < 60) return t("serious.notif.checkedMinutes", { n: min, every });
-  return t("serious.notif.checkedAt", { time: clock(at, lang), every });
+  if (min < 1) return t("navira.notif.checkedNow", { every });
+  if (min < 2) return t("navira.notif.checkedMinute", { every });
+  if (min < 60) return t("navira.notif.checkedMinutes", { n: min, every });
+  return t("navira.notif.checkedAt", { time: clock(at, lang), every });
 }
 
 export function NewJobs() {
@@ -84,7 +84,7 @@ export function NewJobs() {
   }, [jobs, now]);
 
   if (!st.loaded) {
-    return <div className="snp-wait" role="status" aria-label={t("serious.notif.loading")}><FlowerLoader size={46} /></div>;
+    return <div className="snp-wait" role="status" aria-label={t("navira.notif.loading")}><FlowerLoader size={46} /></div>;
   }
 
   const counts: Record<Filter, number> = { all: jobs.length, hitech: 0, known: 0, other: 0 };
@@ -101,34 +101,34 @@ export function NewJobs() {
       <header className="snp-hd">
         <div className="snp-title">
           {checked && <p className={`s-label snp-chk${off ? " off" : ""}`}><i className="snp-live" aria-hidden="true" />{checked}</p>}
-          <h1>{t("serious.notif.title")}</h1>
+          <h1>{t("navira.notif.title")}</h1>
         </div>
         <p className="snp-text">
-          {t(off ? "serious.notif.offText" : "serious.notif.text")}
-          {off && <> <a className="snp-go" href="/settings#alerts" onClick={(e) => { e.preventDefault(); goTo("/settings#alerts"); }}>{t("serious.notif.toSettings")}</a></>}
+          {t(off ? "navira.notif.offText" : "navira.notif.text")}
+          {off && <> <a className="snp-go" href="/settings#alerts" onClick={(e) => { e.preventDefault(); goTo("/settings#alerts"); }}>{t("navira.notif.toSettings")}</a></>}
         </p>
       </header>
 
       {jobs.length > 0 && (
         <div className="snp-fbar">
-          <div className="snp-chips" role="radiogroup" aria-label={t("serious.notif.title")}>
+          <div className="snp-chips" role="radiogroup" aria-label={t("navira.notif.title")}>
             {FILTERS.map((f) => (
               <button key={f} type="button" role="radio" aria-checked={filter === f} className={`snp-chip${filter === f ? " on" : ""}`} data-f={f} onClick={() => setFilter(f)}>
-                {t(`serious.notif.filters.${f}`)}<b>{counts[f]}</b>
+                {t(`navira.notif.filters.${f}`)}<b>{counts[f]}</b>
               </button>
             ))}
           </div>
           <span key={unread === 0 ? "none" : "some"} className={`snp-unr${unread === 0 ? " none" : ""}`}>
-            {unread === 0 ? t("serious.notif.unreadNone") : unread === 1 ? t("serious.notif.unreadOne") : t("serious.notif.unreadMany", { n: unread })}
+            {unread === 0 ? t("navira.notif.unreadNone") : unread === 1 ? t("navira.notif.unreadOne") : t("navira.notif.unreadMany", { n: unread })}
           </span>
-          <button type="button" className="snp-all" disabled={unread === 0} onClick={readAll}>{t("serious.notif.readAll")}</button>
+          <button type="button" className="snp-all" disabled={unread === 0} onClick={readAll}>{t("navira.notif.readAll")}</button>
         </div>
       )}
 
       {jobs.length === 0 ? (
         <div className="snp-empty">
-          <h2>{t("serious.notif.emptyTitle")}</h2>
-          <p>{t(off ? "serious.notif.offText" : "serious.notif.emptyText")}</p>
+          <h2>{t("navira.notif.emptyTitle")}</h2>
+          <p>{t(off ? "navira.notif.offText" : "navira.notif.emptyText")}</p>
         </div>
       ) : (
         <div className={`snp-days${sweep ? " sweep" : ""}`}>
@@ -136,10 +136,10 @@ export function NewJobs() {
             const all = byDay[day];
             const shown = all.filter(fits).length;
             return (
-              <section key={day} className={`snp-day${shown === 0 ? " empty" : ""}`} aria-label={t(`serious.notif.days.${day}`)}>
+              <section key={day} className={`snp-day${shown === 0 ? " empty" : ""}`} aria-label={t(`navira.notif.days.${day}`)}>
                 <div className="snp-din">
                   <div className="snp-dh">
-                    <h2>{t(`serious.notif.days.${day}`)}</h2>
+                    <h2>{t(`navira.notif.days.${day}`)}</h2>
                     <span className="snp-dd">{dateOf(all, day, lang, t, now)}</span>
                     <span className="snp-dc">{dayCount(shown, t)}</span>
                   </div>
@@ -153,7 +153,7 @@ export function NewJobs() {
               </section>
             );
           })}
-          <p className={`snp-none${counts[filter] === 0 ? " on" : ""}`}><span>{t("serious.notif.noneOfKind")}</span></p>
+          <p className={`snp-none${counts[filter] === 0 ? " on" : ""}`}><span>{t("navira.notif.noneOfKind")}</span></p>
         </div>
       )}
     </div>
@@ -196,11 +196,11 @@ function Row({ j, day, now, unread, out, fresh, i, t, lang, saved: on, onSave }:
             {j.asks.length > 0 && <ul className="snp-ln">{j.asks.map((a, k) => <li key={k}><bdi>{a}</bdi></li>)}</ul>}
           </div>
           <span className="snp-loc"><bdi>{place}</bdi></span>
-          <span className="snp-g">{t(`serious.notif.groups.${j.group}`)}</span>
+          <span className="snp-g">{t(`navira.notif.groups.${j.group}`)}</span>
           <div className="snp-act">
-            <button type="button" className="snp-b op" tabIndex={out ? -1 : undefined} onClick={() => openTold(j)}>{t("serious.notif.open")}</button>
+            <button type="button" className="snp-b op" tabIndex={out ? -1 : undefined} onClick={() => openTold(j)}>{t("navira.notif.open")}</button>
             <button type="button" className={`snp-b sv${saved ? " done" : ""}`} aria-pressed={saved} tabIndex={out ? -1 : undefined} onClick={save}>
-              {CHECK}<span key={String(saved)} className="snt-sw">{t(saved ? "serious.notif.saved" : "serious.notif.save")}</span>
+              {CHECK}<span key={String(saved)} className="snt-sw">{t(saved ? "navira.notif.saved" : "navira.notif.save")}</span>
             </button>
           </div>
         </article>

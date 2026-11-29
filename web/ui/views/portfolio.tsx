@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { api, safeUrl } from "../kit";
-import { PortfolioSerious } from "./portfolio-serious";
+import { PortfolioView } from "./portfolio-view";
 import type { PortfolioProject, PortfolioState } from "../../portfolio";
 
 // The portfolio page: the projects worth showing that /portfolio picked and wrote up (.claude/skills/portfolio), read
-// from user/portfolio/portfolio.json (portfolio.ts). The page itself is views/portfolio-serious.tsx; here is what it
+// from user/portfolio/portfolio.json (portfolio.ts). The page itself is views/portfolio-view.tsx; here is what it
 // reads and does it with.
 
 // A conversation's title as the server makes it from what was asked (createSession in agent.ts).
@@ -95,4 +95,4 @@ export function usePortfolio(working: boolean) {
 // so an English card reads left to right on a Hebrew page, its chips and buttons with it.
 export const cardDir = (p: PortfolioProject) => (/\p{Script=Hebrew}|\p{Script=Arabic}/u.test(p.tagline || p.summary || p.name) ? "rtl" : "ltr");
 
-export const Portfolio = PortfolioSerious;
+export const Portfolio = PortfolioView;

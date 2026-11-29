@@ -8,7 +8,7 @@
    column the CV stands over. */
 
 .cn {
-  --cn-orange: var(--sky-5, #f5571c); --cn-soft: #d9d6cf; --cn-sz: clamp(30px, 6.8cqi, 52px); --cn-pg: calc(var(--cn-sz) * 0.7);
+  --cn-orange: var(--sky-5, #f5571c); --cn-soft: color-mix(in srgb, var(--ink) 15%, var(--bg)); --cn-sz: clamp(30px, 6.8cqi, 52px); --cn-pg: calc(var(--cn-sz) * 0.7);
   container-type: inline-size; position: relative; padding: 18px 0 20px; border-block: 1px solid var(--line);
   animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }

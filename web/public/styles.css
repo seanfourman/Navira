@@ -1,6 +1,6 @@
-/* The base under the design's own stylesheets (serious.css and the serious-*.css beside it, which index.html loads
-   after this one): the resets, the shared parts the pages are built of, and the colours they start from. serious.css
-   sets the design's colours and fonts over these under :root[data-look="serious"], which index.html puts on <html>. */
+/* The base under the design's own stylesheets (navira.css and the navira-*.css beside it, which index.html loads
+   after this one): the resets, the shared parts the pages are built of, and the colours they start from. navira.css
+   sets the design's colours and fonts over these under :root[data-look="navira"], which index.html puts on <html>. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -41,6 +41,9 @@
   --scroll-thumb: var(--ink-3);
   
 }
+/* The older design's night colours. Both are kept as light as :root itself, so the current look's colours in
+   navira.css (under :root[data-look="navira"], light and dark) always stand over them, whatever order the files
+   load in; they still give the few names navira.css doesn't set. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
@@ -53,7 +56,7 @@
     --scroll-thumb: color-mix(in srgb, var(--ink) 70%, var(--bg));
   }
 }
-:root[data-theme="dark"] {
+:root:where([data-theme="dark"]) {
   color-scheme: dark;
   --bg: #000000; --surface: #000000; --surface-2: #16181c; --ink: #e7e9ea; --ink-2: #8b9298; --ink-3: #71767b; --line: #2f3336; --hover: rgb(231 233 234 / 10%); --hover-soft: rgb(231 233 234 / 7%);
   --primary: #5fe3c0; --primary-ink: #03161a; --primary-edge: #3fb898; --soft: #16181c; --accent: #5fe3c0; --good-soft: #0d2620; --full: #5fc4a8;
@@ -96,7 +99,7 @@ legend { padding: 0; }
    ignores it. */
 :root { scrollbar-color: var(--scroll-thumb) var(--bg); }
 
-/* The frame: the header and the page, one column (serious.css). */
+/* The frame: the header and the page, one column (navira.css). */
 .shell { display: grid; height: 100%; }
 /* An icon filled (the saved bookmark): the shape in the text colour, inner lines cut out in the background colour. */
 .icon.filled { fill: currentColor; }
@@ -110,7 +113,7 @@ legend { padding: 0; }
    light shadow, its rows edge to edge, lit under the pointer. It grows from its button's middle (the
    transform-origin, set as it opens), solid almost at once, a little past its size, and settles, its rows rising in
    after it one after another (--i), and as it closes it shrinks back into the button, quicker; it is a popover, so it
-   stays shown while it goes (overlay, display). Its look is serious.css's. */
+   stays shown while it goes (overlay, display). Its look is navira.css's. */
 .more-menu {
   inset: auto; margin: 0; padding: 0; flex-direction: column; overflow: hidden;
   border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 3px 10px rgb(0 0 0 / 7%);
@@ -157,7 +160,7 @@ legend { padding: 0; }
 :is(.account)[aria-expanded="true"] .icon { rotate: 90deg; }
 /* A count on the icon, like a notification. */
 .count { position: absolute; top: -7px; inset-inline-end: -9px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 0; background: var(--primary); color: var(--primary-ink); font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
-/* The account's button (AccountMenu in app.tsx), which opens its menu; its look is serious.css's. */
+/* The account's button (AccountMenu in app.tsx), which opens its menu; its look is navira.css's. */
 .account { margin-top: auto; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background-color 0.2s ease; }
 .account:hover, .account[aria-expanded="true"] { background: var(--hover); }
 .avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 0; background: var(--primary); color: var(--primary-ink); font-size: 17px; font-weight: 700; }
@@ -345,7 +348,7 @@ textarea { resize: vertical; width: 100%; }
 
 /* The notice in the window's corner (Notice in app.tsx): fixed at the window's foot over the page, a link while it
    leads somewhere; its words a line to each sentence (the words break them), a long one in even lines. Its look is
-   serious.css's. */
+   navira.css's. */
 .peek { position: fixed; z-index: 15; bottom: 0; display: flex; text-decoration: none; }
 .peek-edge { display: block; }
 .peek-words { display: block; white-space: pre-line; text-wrap: balance; }
@@ -625,8 +628,8 @@ select.status { font-weight: 600; }
 .chat-lists:hover { background: var(--hover-soft); color: var(--ink); }
 .chat-lists .icon { width: 20px; height: 20px; }
 .chat-title { font-family: inherit; font-size: 16px; font-weight: 600; }
-/* A temporary conversation (Sean 2026-11-12): its switch at the top of a new one (its icon and words in the serious
-   look, serious-chat.css), filled in ink while on; the page then says what it is and what it keeps; once
+/* A temporary conversation (Sean 2026-11-12): its switch at the top of a new one (its icon and words in Navira's
+   look, navira-chat.css), filled in ink while on; the page then says what it is and what it keeps; once
    begun, its title is its dashed bubble and what it is. */
 .chat-temp {
   position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 0;
@@ -642,6 +645,8 @@ select.status { font-weight: 600; }
 /* The wave (NewConversation's flip): two dashed squares, the button's own shape (Sean 2026-11-28: "עם גרסה מרובעת"), the second finer and a beat behind, washing out from the button
    over the whole page as it turns on, fading as they go; turning off, they come in from the page's far corners and
    gather into it. Over the page, never in its way. */
+/* The corner the wave is measured from (NewConversation): where the wave's own box starts. */
+.chat-new-origin { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
 .chat-temp-wave { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .chat-temp-wave rect { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 7 8; opacity: 0; }
 .chat-temp-wave rect + rect { stroke-width: 1; }
@@ -660,7 +665,8 @@ select.status { font-weight: 600; }
   .chat-new-face, .chat-new-face[aria-hidden="true"], .chat-new-face .chat-temp-note { filter: none; translate: none; scale: none; }
   .composer-box, .composer-box.temp { transition: border-color 0.2s ease, outline-color 0.3s ease; }
 }
-.chat-temp-note { max-width: 520px; margin: 0; color: var(--ink-3); font-size: 14px; line-height: 1.55; text-align: center; }
+/* Its two sentences on two lines (Sean 2026-11-29). */
+.chat-temp-note { max-width: 560px; margin: 0; white-space: pre-line; color: var(--ink-3); font-size: 14px; line-height: 1.55; text-align: center; }
 .chat-title-temp { display: inline-flex; align-items: center; gap: 8px; }
 .chat-title-temp .icon { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
 
@@ -1186,6 +1192,9 @@ button.tool-row:hover .step-icon { color: var(--ink-2); }
   border: 1.5px solid var(--ink-3); border-radius: 0; color: #fff;
 }
 .md-box.done { border-color: var(--accent); background: var(--accent); }
+/* In the current look the main green, the same as the accent in the light and deep enough for the white check in the
+   dark, where the accent is the bright one. */
+:root[data-look="navira"] .md-box.done { border-color: var(--primary); background: var(--primary); }
 .md-box .icon { width: 11px; height: 11px; stroke-width: 3; }
 .tablebox { overflow-x: auto; }
 .tablebox th, .tablebox td { padding: 8px 10px; }
@@ -1208,7 +1217,7 @@ details > summary { cursor: pointer; font-family: var(--head); font-weight: 600;
    comes. */
 .boot { position: fixed; inset: 0; z-index: 50; background: var(--bg); transition: opacity 0.35s ease; }
 /* The program stopped with its page open (Offline in app.tsx): over everything, the introduction too. The screen
-   fades in, unless it grows out of the loading screen; its look is serious-entry.css's. */
+   fades in, unless it grows out of the loading screen; its look is navira-entry.css's. */
 .offline {
   position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 30px; overflow: hidden;
   background: var(--bg); color: var(--ink); text-align: center; animation: offline-in 0.3s ease;
@@ -1256,7 +1265,7 @@ details > summary { cursor: pointer; font-family: var(--head); font-weight: 600;
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* The introduction (ui/views/welcome.tsx): its wrapper waits unseen until the loading screen has gone. The parts it
-   shares are restyled for the design in serious-intro.css, under .ni. */
+   shares are restyled for the design in navira-intro.css, under .ni. */
 .welcome-wrap.waiting { visibility: hidden; }
 /* Then it fades in. */
 .welcome-wrap.entering { animation: welcome-in 0.45s ease-out; }

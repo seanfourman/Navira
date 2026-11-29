@@ -32,7 +32,7 @@ const SEARCH_FROM = 12;
 //
 // (Sean's pick of 2026-11-28, "דיו, ממשיך את התיבה") The box turns to ink as it opens and the list hangs
 // from it as one block of ink, right at its edge (no gap, but under a round button), unrolling from it; the choice in
-// use in bright green, a short green bar beside the option the pointer or the keys are on (serious-parts.css). A box
+// use in bright green, a short green bar beside the option the pointer or the keys are on (navira-parts.css). A box
 // whose ink reaches past its sides (--reach in the CSS, an underlined field whose words start at its edge) gets a list
 // as much wider.
 export function Select({ value, options, onChange, label, placeholder, className = "", disabled, compact = false }: {

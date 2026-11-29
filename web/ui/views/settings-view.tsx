@@ -27,13 +27,13 @@ import {
 } from "./settings";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-// How long a popover takes to go (sset-pop-out in serious-settings.css).
+// How long a popover takes to go (sset-pop-out in navira-settings.css).
 const POP_OUT_MS = 180;
 
-// The page's words, under serious.settings.
+// The page's words, under navira.settings.
 const useT = () => {
   const { t } = useApp();
-  return (key: string, params?: Record<string, string | number>) => t(`serious.settings.${key}`, params);
+  return (key: string, params?: Record<string, string | number>) => t(`navira.settings.${key}`, params);
 };
 
 // A sentence from its words: each {name} in it is the part of that name (a green word, a list, a switch), and a letter
@@ -723,7 +723,7 @@ function TranscriptBlock() {
         {kept && (
           <AskButton
             className="sset-quiet" disabled={busy} onGo={() => run(() => api("transcript/remove", {}))} strike={(at) => at.closest(".sset-block")?.querySelector(".sset-file")}
-            ask={{ question: t("serious.ask.transcript.q"), what: "transcript.pdf", note: t("serious.ask.transcript.note"), go: t("serious.ask.transcript.go"), icon: "trash", danger: true }}
+            ask={{ question: t("navira.ask.transcript.q"), what: "transcript.pdf", note: t("navira.ask.transcript.note"), go: t("navira.ask.transcript.go"), icon: "trash", danger: true }}
           >{t("common.remove")}</AskButton>
         )}
       </div>
@@ -855,7 +855,7 @@ function DailyPara({ draft, update, setAuto, auto, setAutoInfo }: Props) {
             <p className="sset-kicker">{t("settings.runs")}</p>
             <AskButton
               className="s-pill sset-pill ink" disabled={auto?.running} onGo={runNow}
-              ask={{ question: t("serious.ask.run.q"), note: t("serious.ask.run.note"), go: t("serious.ask.run.go"), icon: "play" }}
+              ask={{ question: t("navira.ask.run.q"), note: t("navira.ask.run.note"), go: t("navira.ask.run.go"), icon: "play" }}
             ><Icon name="play" />{t("settings.runNow")}</AskButton>
           </div>
           {auto?.running && <><FlowerLoader size={26} /><p className="sset-status">{t("settings.runningNow")}</p></>}
@@ -1147,7 +1147,7 @@ function PhonePop() {
       {/* Asked first in a bubble beside it, the site's address struck through meanwhile (ui/ask.tsx). */}
       <AskButton
         className="sset-quiet" disabled={busy} onGo={() => run("remote/unlink", {}).then(() => p.close())} strike={(at) => at.closest(".sset-pop")?.querySelector(".sset-pop-title")}
-        ask={{ question: t("serious.ask.phone.q"), what: host, note: t("serious.ask.phone.note"), go: t("serious.ask.phone.go"), danger: true }}
+        ask={{ question: t("navira.ask.phone.q"), what: host, note: t("navira.ask.phone.note"), go: t("navira.ask.phone.go"), danger: true }}
       >{t("settings.remote.unlink")}</AskButton>
       {error && <p className="sset-status bad" role="alert" dir="auto">{error}</p>}
     </>
@@ -1257,7 +1257,7 @@ function DisplayPara({ draft, set }: Props) {
 // A topic in the address (#daily), and the home page's link to its jobs (#home-jobs), come to their paragraph here.
 const HASH: Record<string, string> = { place: "place", roles: "roles", applying: "applying", daily: "daily", alerts: "alerts", connections: "connections", general: "general", "home-jobs": "home-jobs" };
 
-export function SettingsSerious() {
+export function SettingsView() {
   const T = useT();
   const { draft, saving, update, set, setAuto } = useSettingsDraft();
   const [auto, setAutoInfo] = useAutomation();

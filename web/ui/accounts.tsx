@@ -9,7 +9,7 @@ import { api, errorText, type ApiError } from "./kit";
 
 // How long the page waits for the program to be back with the other account before it reloads anyway.
 const BACK_WITHIN_MS = 100_000;
-// How long the window takes to fade away; matches sen-dlg-out in serious-entry.css.
+// How long the window takes to fade away; matches sen-dlg-out in navira-entry.css.
 const CLOSE_MS = 200;
 
 export async function waitForAccount() {
@@ -76,7 +76,7 @@ export function AccountDialog({ name, remembered, onClose }: { name: string; rem
     <dialog ref={box} className={`account-dialog sen-dlg ${closing ? "closing" : ""}`} onClose={onClose}
       onCancel={(e) => { e.preventDefault(); if (!state && !closing) close(); }}>
       <form className="sen-dlg-form" onSubmit={submit}>
-        <span className="sen-dlg-k">{t("serious.entry.labelMenu")}</span>
+        <span className="sen-dlg-k">{t("navira.entry.labelMenu")}</span>
         {/* The name kept whole whichever way the words around it run. */}
         <h2>{t("account.openTitle", { name: `⁨${name}⁩` })}</h2>
         {asking && <p className="sen-dlg-note">{t("account.openSub")}</p>}
@@ -91,7 +91,7 @@ export function AccountDialog({ name, remembered, onClose }: { name: string; rem
         {error && <p className="sen-err" role="alert"><svg className="sen-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 6v4.5M10 13.6v.1" /></svg><span>{error}</span></p>}
         {state && (
           <p className="sen-wait" role="status">
-            <FlowerLoader size={18} /><span>{state === "switching" ? t("account.switching", { name }) : t("serious.entry.opening")}</span>
+            <FlowerLoader size={18} /><span>{state === "switching" ? t("account.switching", { name }) : t("navira.entry.opening")}</span>
           </p>
         )}
         {/* Opening with a login the browser keeps has nothing to press, unless it fails: then trying again or not. */}

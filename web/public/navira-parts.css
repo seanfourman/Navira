@@ -17,8 +17,10 @@
   margin: 0; padding: 0; overflow: hidden; border: 0; border-inline-end: 1px solid var(--ink); background: var(--paper); color: var(--ink);
   animation: wsh-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+:root[data-look="navira"][data-theme="dark"] .wsh { --line-soft: #353431; }
+@media (prefers-color-scheme: dark) { :root[data-look="navira"]:not([data-theme="light"]) .wsh { --line-soft: #353431; } }
 :root[dir="rtl"] .wsh { --wsh-out: 100%; }
-.wsh::backdrop { background: rgb(251 247 240 / 66%); animation: parts-fade 0.24s ease both; }
+.wsh::backdrop { background: color-mix(in srgb, var(--bg) 66%, transparent); animation: parts-fade 0.24s ease both; }
 .wsh.closing { pointer-events: none; animation: wsh-out 0.26s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 .wsh.closing::backdrop { animation: parts-fade-out 0.26s ease forwards; }
 @keyframes wsh-in { from { translate: var(--wsh-out) 0; } }
@@ -127,12 +129,12 @@
 .wsh .area-x:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); outline: none; }
 .wsh .area-x .icon { width: 13px; height: 13px; }
 .tier-row:not(.tier-head, .tier-new):hover { background: var(--ink); color: var(--bg); }
-.tier-row:not(.tier-head, .tier-new):hover .tier-mark { border-color: rgb(251 247 240 / 40%); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-mark { border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
 .tier-row:not(.tier-head, .tier-new):hover .tier-cell:hover .tier-mark { border-color: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .tier-cell input:checked + .tier-mark { border-color: var(--tone); }
 .tier-row:not(.tier-head, .tier-new):hover .tone-far input:checked + .tier-mark { border-color: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .tone-far input:checked + .tier-mark::after { background: var(--bg); }
-.tier-row:not(.tier-head, .tier-new):hover .tier-unset { border-color: rgb(251 247 240 / 50%); color: rgb(251 247 240 / 75%); }
+.tier-row:not(.tier-head, .tier-new):hover .tier-unset { border-color: color-mix(in srgb, var(--bg) 50%, transparent); color: color-mix(in srgb, var(--bg) 75%, transparent); }
 /* The remove cross white on the ink row, not grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"). */
 .tier-row:not(.tier-head, .tier-new):hover .area-x { color: var(--bg); }
 .tier-row:not(.tier-head, .tier-new):hover .area-x:is(:hover, :focus-visible) { background: var(--bg); color: var(--ink); }
@@ -161,77 +163,77 @@
    others, square as it opens. In the list the choice in use is bright green with its tick, and the option
    the pointer or the keys are on lightens a little with a short green bar at its start. The introduction keeps its
    own lists (welcome). */
-:root[data-look="serious"] .select:not(.circle) {
+:root[data-look="navira"] .select:not(.circle) {
   --reach: 10px;
   min-height: var(--s-ctl); padding: 0; gap: 8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
   color: var(--ink); font: 400 16px/1 var(--s-sans);
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-:root[data-look="serious"] .select:not(.circle):hover { border-bottom-color: var(--ink); }
-:root[data-look="serious"] .select:not(.circle):focus-visible { border-bottom-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 4px; }
-:root[data-look="serious"] .select:not(.circle).open {
+:root[data-look="navira"] .select:not(.circle):hover { border-bottom-color: var(--ink); }
+:root[data-look="navira"] .select:not(.circle):focus-visible { border-bottom-color: var(--ink); box-shadow: none; outline: 2px solid var(--primary); outline-offset: 4px; }
+:root[data-look="navira"] .select:not(.circle).open {
   border-bottom-color: var(--ink); background: var(--ink); color: var(--bg); outline: none;
   box-shadow: calc(-1 * var(--reach)) 0 0 var(--ink), var(--reach) 0 0 var(--ink);
 }
-:root[data-look="serious"] .select .select-blank { color: var(--ink-3); transition: color 0.2s ease; }
-:root[data-look="serious"] .select.open .select-blank { color: rgb(251 247 240 / 60%); }
-:root[data-look="serious"] .select:not(.circle) > .icon { width: 16px; height: 16px; color: var(--ink-2); opacity: 1; transition: rotate 0.3s ease, color 0.2s ease; }
-:root[data-look="serious"] .select:not(.circle).open > .icon { color: var(--bg); }
+:root[data-look="navira"] .select .select-blank { color: var(--ink-3); transition: color 0.2s ease; }
+:root[data-look="navira"] .select.open .select-blank { color: color-mix(in srgb, var(--bg) 60%, transparent); }
+:root[data-look="navira"] .select:not(.circle) > .icon { width: 16px; height: 16px; color: var(--ink-2); opacity: 1; transition: rotate 0.3s ease, color 0.2s ease; }
+:root[data-look="navira"] .select:not(.circle).open > .icon { color: var(--bg); }
 /* The ratings' marks, small squares: green, blue, amber, an ink outline for not relevant, a dashed one for none; light
    on the ink. */
-:root[data-look="serious"] .dot-near { --dot: var(--s-bright); }
-:root[data-look="serious"] .dot-ok { --dot: var(--sky-3); }
-:root[data-look="serious"] .dot-edge { --dot: var(--sky-4); }
-:root[data-look="serious"] .dot-far { --dot: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
-:root[data-look="serious"] .dot-unset { box-shadow: none; border: 1.5px dashed var(--ink-3); }
-:root[data-look="serious"] :is(.select.open, .select-panel) .dot-far { box-shadow: inset 0 0 0 1.5px var(--bg); }
+:root[data-look="navira"] .dot-near { --dot: var(--s-bright); }
+:root[data-look="navira"] .dot-ok { --dot: var(--sky-3); }
+:root[data-look="navira"] .dot-edge { --dot: var(--sky-4); }
+:root[data-look="navira"] .dot-far { --dot: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+:root[data-look="navira"] .dot-unset { box-shadow: none; border: 1.5px dashed var(--ink-3); }
+:root[data-look="navira"] :is(.select.open, .select-panel) .dot-far { box-shadow: inset 0 0 0 1.5px var(--bg); }
 /* No rating: its dashed outline white on the ink too, not grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם לבנים"),
    the outlines turning with the box. */
-:root[data-look="serious"] .select-dot { width: var(--s-dot-sz); height: var(--s-dot-sz); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-:root[data-look="serious"] :is(.select.open, .select-panel) .dot-unset { border-color: var(--bg); }
-:root[data-look="serious"] .select-panel {
+:root[data-look="navira"] .select-dot { width: var(--s-dot-sz); height: var(--s-dot-sz); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+:root[data-look="navira"] :is(.select.open, .select-panel) .dot-unset { border-color: var(--bg); }
+:root[data-look="navira"] .select-panel {
   padding: 2px 0 8px; border: 0; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none;
   opacity: 1; scale: none; translate: none; clip-path: inset(0 0 100% 0);
   transition: clip-path 0.18s cubic-bezier(0.4, 0, 1, 1), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
 }
-:root[data-look="serious"] .select-panel[data-side="up"] { padding: 8px 0 2px; clip-path: inset(100% 0 0 0); }
+:root[data-look="navira"] .select-panel[data-side="up"] { padding: 8px 0 2px; clip-path: inset(100% 0 0 0); }
 /* A square button's list (the access, chat.tsx AccessPicker) has no empty band at either end: its rows run edge to
    edge, the button and the list one ink shape (Sean 2026-11-29). */
-:root[data-look="serious"] .select-panel.compact, :root[data-look="serious"] .select-panel.compact[data-side="up"] { padding: 0; }
-:root[data-look="serious"] .select-panel:popover-open { clip-path: inset(0 0 0 0); transition-duration: 0.3s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+:root[data-look="navira"] .select-panel.compact, :root[data-look="navira"] .select-panel.compact[data-side="up"] { padding: 0; }
+:root[data-look="navira"] .select-panel:popover-open { clip-path: inset(0 0 0 0); transition-duration: 0.3s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
 @starting-style {
-  :root[data-look="serious"] .select-panel:popover-open { clip-path: inset(0 0 100% 0); }
-  :root[data-look="serious"] .select-panel[data-side="up"]:popover-open { clip-path: inset(100% 0 0 0); }
+  :root[data-look="navira"] .select-panel:popover-open { clip-path: inset(0 0 100% 0); }
+  :root[data-look="navira"] .select-panel[data-side="up"]:popover-open { clip-path: inset(100% 0 0 0); }
 }
-:root[data-look="serious"] .select-panel .select-find {
-  height: 44px; margin: 0 18px 4px; padding: 0; gap: 10px; border-bottom: 1px solid rgb(251 247 240 / 30%); border-radius: 0; background: none;
+:root[data-look="navira"] .select-panel .select-find {
+  height: 44px; margin: 0 18px 4px; padding: 0; gap: 10px; border-bottom: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); border-radius: 0; background: none;
 }
-:root[data-look="serious"] .select-panel .select-find input[type="text"] { height: 100%; min-height: 0; color: var(--bg); font: 400 15px/1 var(--s-sans); }
-:root[data-look="serious"] .select-panel .select-find input::placeholder { color: rgb(251 247 240 / 55%); }
+:root[data-look="navira"] .select-panel .select-find input[type="text"] { height: 100%; min-height: 0; color: var(--bg); font: 400 15px/1 var(--s-sans); }
+:root[data-look="navira"] .select-panel .select-find input::placeholder { color: color-mix(in srgb, var(--bg) 55%, transparent); }
 /* Its icons white on the ink, never grey (Sean 2026-11-28: "אל תעשה את האייקונים אפורים כאלה כשזה הופך לשחור תעשה
    אותם לבנים"); the choice in use keeps its green. */
-:root[data-look="serious"] .select-panel .select-find .icon { width: 17px; height: 17px; color: var(--bg); }
-:root[data-look="serious"] .select-panel .select-option {
-  position: relative; min-height: 44px; padding: 10px 18px; gap: 12px; border-radius: 0; border-top: 1px solid rgb(251 247 240 / 14%);
+:root[data-look="navira"] .select-panel .select-find .icon { width: 17px; height: 17px; color: var(--bg); }
+:root[data-look="navira"] .select-panel .select-option {
+  position: relative; min-height: 44px; padding: 10px 18px; gap: 12px; border-radius: 0; border-top: 1px solid color-mix(in srgb, var(--bg) 14%, transparent);
   font: 400 15px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .select-panel .select-option:first-child { border-top: 0; }
-:root[data-look="serious"] .select-panel .select-option.active { background: rgb(251 247 240 / 9%); }
-:root[data-look="serious"] .select-panel .select-option::before {
-  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 2px; background: var(--s-bright);
+:root[data-look="navira"] .select-panel .select-option:first-child { border-top: 0; }
+:root[data-look="navira"] .select-panel .select-option.active { background: color-mix(in srgb, var(--bg) 9%, transparent); }
+:root[data-look="navira"] .select-panel .select-option::before {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 2px; background: var(--s-ink-green);
   transform: scaleY(0); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:root[data-look="serious"] .select-panel .select-option.active::before { transform: scaleY(1); }
-:root[data-look="serious"] .select-panel .select-option[aria-selected="true"] { color: var(--s-bright); font-weight: 400; }
-:root[data-look="serious"] .select-panel .select-option .icon { width: 18px; height: 18px; color: var(--bg); transition: color 0.2s ease; }
-:root[data-look="serious"] .select-panel .select-option[aria-selected="true"] .icon { color: var(--s-bright); }
+:root[data-look="navira"] .select-panel .select-option.active::before { transform: scaleY(1); }
+:root[data-look="navira"] .select-panel .select-option[aria-selected="true"] { color: var(--s-ink-green); font-weight: 400; }
+:root[data-look="navira"] .select-panel .select-option .icon { width: 18px; height: 18px; color: var(--bg); transition: color 0.2s ease; }
+:root[data-look="navira"] .select-panel .select-option[aria-selected="true"] .icon { color: var(--s-ink-green); }
 /* A row with a line under its name: its icon in the middle of the whole row, not level with the name (Sean 2026-11-29: "תמרכז את האייקון ... לפי כל הריבוע"). */
-:root[data-look="serious"] .select-panel .select-option:has(.select-note) .icon { align-self: center; margin-top: 0; }
-:root[data-look="serious"] .select-panel .select-note { margin-top: 4px; color: rgb(251 247 240 / 62%); font-size: 13px; line-height: 1.45; }
-:root[data-look="serious"] .select-panel .select-empty { padding: 12px 18px; color: rgb(251 247 240 / 62%); font: 400 14px/1.4 var(--s-sans); text-align: start; }
+:root[data-look="navira"] .select-panel .select-option:has(.select-note) .icon { align-self: center; margin-top: 0; }
+:root[data-look="navira"] .select-panel .select-note { margin-top: 4px; color: color-mix(in srgb, var(--bg) 62%, transparent); font-size: 13px; line-height: 1.45; }
+:root[data-look="navira"] .select-panel .select-empty { padding: 12px 18px; color: color-mix(in srgb, var(--bg) 62%, transparent); font: 400 14px/1.4 var(--s-sans); text-align: start; }
 /* Its bar: light on the ink, and no ruler. */
-:root[data-look="serious"] .select-panel .thin-bar::before { inset: 0 5px; background: rgb(251 247 240 / 45%); }
-:root[data-look="serious"] .select-panel .thin-bar:is(:hover, .dragging)::before { inset: 0 4px; background: rgb(251 247 240 / 70%); }
+:root[data-look="navira"] .select-panel .thin-bar::before { inset: 0 5px; background: color-mix(in srgb, var(--bg) 45%, transparent); }
+:root[data-look="navira"] .select-panel .thin-bar:is(:hover, .dragging)::before { inset: 0 4px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
 
 /* ---------- 3. The labels over the square buttons (kit.tsx ActLabel, his pick "פתק דיו") ----------
    A small square label of ink in the mono letters, with a point down to the button, rising a moment after the
@@ -240,14 +242,14 @@
    sides drawn in the label's edge colour and its inner half laid over the label's edge, under the words: so the line
    runs round the label and the point as one shape, with nothing across where they meet (Sean 2026-11-28: "תתקן את
    הזה שיש קו בין המשולש למטה לריבוע עצמו"). Where each label sits, and where its point is, stay each button's own. */
-:root[data-look="serious"] .act-label {
+:root[data-look="navira"] .act-label {
   --tip-bg: var(--ink); --tip-edge: var(--ink);
   padding: 6px 9px 5px; border: 1px solid var(--tip-edge); border-radius: 0; background: var(--tip-bg); box-shadow: none; color: var(--bg);
   font: 400 12.5px/1.1 var(--s-mono); letter-spacing: 0.01em; scale: 1;
 }
-:root[data-look="serious"] .act-label::after { z-index: -1; border-style: solid; border-width: 0 1px 1px 0; border-color: var(--tip-edge); background: var(--tip-bg); }
-:root[data-look="serious"] .result-act.apply .act-label { --tip-bg: var(--primary); --tip-edge: var(--primary); color: #fff; }
-:root[data-look="serious"] :is(.sj-row, .sv-tr):hover .act-label { --tip-bg: var(--bg); --tip-edge: var(--ink); color: var(--ink); }
+:root[data-look="navira"] .act-label::after { z-index: -1; border-style: solid; border-width: 0 1px 1px 0; border-color: var(--tip-edge); background: var(--tip-bg); }
+:root[data-look="navira"] .result-act.apply .act-label { --tip-bg: var(--primary); --tip-edge: var(--primary); color: #fff; }
+:root[data-look="navira"] :is(.sj-row, .sv-tr):hover .act-label { --tip-bg: var(--bg); --tip-edge: var(--ink); color: var(--ink); }
 
 /* ---------- 4. The scrollbars as rulers (floatbar.tsx FloatBar, kit.tsx ThinBar, his pick "סרגל עם סימנים") ----------
    A hairline down the area with a short tick where each of its parts starts (the saved jobs' groups, a conversation's
@@ -256,81 +258,81 @@
    The words go toward the page, never out past its edge. A small list keeps only the thumb. The ruler's parts are
    hidden but where the rules below show them. */
 .float-tick, .float-say, .thin-ruler, .thin-say { display: none; }
-:root[data-look="serious"] .float-bar { width: 16px; }
-:root[data-look="serious"] .float-bar::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
-:root[data-look="serious"] .float-thumb { left: 50%; width: 4px; border-radius: 0; background: var(--ink); opacity: 1; translate: -50% 0; transition: width 0.18s ease; }
-:root[data-look="serious"] .float-bar:is(:hover, .held) .float-thumb { width: 6px; opacity: 1; }
-:root[data-look="serious"] :is(.float-tick, .thin-tick) {
+:root[data-look="navira"] .float-bar { width: 16px; }
+:root[data-look="navira"] .float-bar::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
+:root[data-look="navira"] .float-thumb { left: 50%; width: 4px; border-radius: 0; background: var(--ink); opacity: 1; translate: -50% 0; transition: width 0.18s ease; }
+:root[data-look="navira"] .float-bar:is(:hover, .held) .float-thumb { width: 6px; opacity: 1; }
+:root[data-look="navira"] :is(.float-tick, .thin-tick) {
   display: block; position: absolute; left: 50%; width: 9px; height: 1px; translate: -50% 0; background: var(--ink-2); font-style: normal; transition: width 0.25s ease;
 }
-:root[data-look="serious"] .float-bar:is(:hover, .held) .float-tick,
-:root[data-look="serious"] .thin-ruler:is(:hover, :has(+ .thin-bar.dragging)) .thin-tick { width: 13px; }
-:root[data-look="serious"] :is(.float-tick, .thin-tick) b {
+:root[data-look="navira"] .float-bar:is(:hover, .held) .float-tick,
+:root[data-look="navira"] .thin-ruler:is(:hover, :has(+ .thin-bar.dragging)) .thin-tick { width: 13px; }
+:root[data-look="navira"] :is(.float-tick, .thin-tick) b {
   position: absolute; top: -8px; padding: 2px 6px; background: var(--bg); color: var(--ink-2); font: 400 11.5px/1 var(--s-mono); white-space: nowrap;
   pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
 }
-:root[data-look="serious"] .float-tick b { inset-inline-end: calc(100% + 8px); }
-:root[data-look="serious"] .float-bar:hover:not(.held) .float-tick b,
-:root[data-look="serious"] .thin-ruler:hover:not(:has(+ .thin-bar.dragging)) .thin-tick b { opacity: 1; }
-:root[data-look="serious"] :is(.float-say, .thin-say) {
+:root[data-look="navira"] .float-tick b { inset-inline-end: calc(100% + 8px); }
+:root[data-look="navira"] .float-bar:hover:not(.held) .float-tick b,
+:root[data-look="navira"] .thin-ruler:hover:not(:has(+ .thin-bar.dragging)) .thin-tick b { opacity: 1; }
+:root[data-look="navira"] :is(.float-say, .thin-say) {
   display: flex; align-items: center; gap: 8px; position: absolute; top: 50%; padding: 6px 10px; background: var(--ink); color: var(--bg);
   font: 400 12px/1.2 var(--s-mono); white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 -50%;
   transition: opacity 0.2s ease, margin 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:root[data-look="serious"] :is(.float-say, .thin-say) small { color: rgb(251 247 240 / 60%); font-size: 11px; }
-:root[data-look="serious"] .float-say { inset-inline-end: calc(100% + 10px); }
-:root[data-look="serious"] .float-bar.held .float-say { opacity: 1; margin-inline-end: 4px; }
-:root[data-look="serious"] .thin-bar { opacity: 1; }
-:root[data-look="serious"] .thin-bar::before { inset: 0 4px; border-radius: 0; background: var(--ink); transition: inset 0.18s ease; }
-:root[data-look="serious"] :is(.thin-bar:hover, .thin-bar.dragging, .thin-ruler:hover + .thin-bar)::before { inset: 0 3px; background: var(--ink); }
-:root[data-look="serious"] .thin-ruler { display: block; position: absolute; z-index: 1; touch-action: none; }
-:root[data-look="serious"] .thin-ruler::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
-:root[data-look="serious"] .thin-ruler.out-left .thin-tick b { right: calc(100% + 8px); }
-:root[data-look="serious"] .thin-ruler.out-right .thin-tick b { left: calc(100% + 8px); }
-:root[data-look="serious"] .thin-bar.out-left .thin-say { right: calc(100% + 10px); }
-:root[data-look="serious"] .thin-bar.out-right .thin-say { left: calc(100% + 10px); }
-:root[data-look="serious"] .thin-bar.dragging .thin-say { opacity: 1; }
-:root[data-look="serious"] .thin-bar.dragging.out-left .thin-say { margin-right: 4px; }
-:root[data-look="serious"] .thin-bar.dragging.out-right .thin-say { margin-left: 4px; }
+:root[data-look="navira"] :is(.float-say, .thin-say) small { color: color-mix(in srgb, var(--bg) 60%, transparent); font-size: 11px; }
+:root[data-look="navira"] .float-say { inset-inline-end: calc(100% + 10px); }
+:root[data-look="navira"] .float-bar.held .float-say { opacity: 1; margin-inline-end: 4px; }
+:root[data-look="navira"] .thin-bar { opacity: 1; }
+:root[data-look="navira"] .thin-bar::before { inset: 0 4px; border-radius: 0; background: var(--ink); transition: inset 0.18s ease; }
+:root[data-look="navira"] :is(.thin-bar:hover, .thin-bar.dragging, .thin-ruler:hover + .thin-bar)::before { inset: 0 3px; background: var(--ink); }
+:root[data-look="navira"] .thin-ruler { display: block; position: absolute; z-index: 1; touch-action: none; }
+:root[data-look="navira"] .thin-ruler::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; translate: -50% 0; background: var(--line); }
+:root[data-look="navira"] .thin-ruler.out-left .thin-tick b { right: calc(100% + 8px); }
+:root[data-look="navira"] .thin-ruler.out-right .thin-tick b { left: calc(100% + 8px); }
+:root[data-look="navira"] .thin-bar.out-left .thin-say { right: calc(100% + 10px); }
+:root[data-look="navira"] .thin-bar.out-right .thin-say { left: calc(100% + 10px); }
+:root[data-look="navira"] .thin-bar.dragging .thin-say { opacity: 1; }
+:root[data-look="navira"] .thin-bar.dragging.out-left .thin-say { margin-right: 4px; }
+:root[data-look="navira"] .thin-bar.dragging.out-right .thin-say { margin-left: 4px; }
 /* The conversations' list, a small one: its thumb alone, slimmer. */
-:root[data-look="serious"] .threads-scroll > .thin-ruler { display: none; }
-:root[data-look="serious"] .threads-scroll > .thin-bar::before { inset: 0 4.5px; }
+:root[data-look="navira"] .threads-scroll > .thin-ruler { display: none; }
+:root[data-look="navira"] .threads-scroll > .thin-bar::before { inset: 0 4.5px; }
 
 /* ---------- 5. The short messages (his pick "המסגרת של הפינה") ----------
    The corner notice is built of lines: a rule over and under, and short uprights at its sides. The same lines on the
    paper: a red line sits between two thin red rules that draw themselves in from its start, what it is about between
    short uprights at its start (data-kind); whether things are saved stands between two short uprights, green with a
    tick, red with a cross when it failed (SaveNote, and the pages' own notes of it). */
-:root[data-look="serious"] .error-line {
+:root[data-look="navira"] .error-line {
   position: relative; display: flex; align-items: baseline; gap: 14px; padding: 12px 0; color: var(--bad); font: 400 14.5px/1.5 var(--s-sans);
-  background: linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right top / 100% 1px no-repeat, linear-gradient(rgb(186 8 13 / 40%), rgb(186 8 13 / 40%)) right bottom / 100% 1px no-repeat;
+  background: linear-gradient(color-mix(in srgb, var(--bad) 40%, transparent), color-mix(in srgb, var(--bad) 40%, transparent)) right top / 100% 1px no-repeat, linear-gradient(color-mix(in srgb, var(--bad) 40%, transparent), color-mix(in srgb, var(--bad) 40%, transparent)) right bottom / 100% 1px no-repeat;
   animation: parts-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both, parts-rules 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-:root[data-look="serious"] .error-line:dir(ltr) { background-position: left top, left bottom; }
+:root[data-look="navira"] .error-line:dir(ltr) { background-position: left top, left bottom; }
 @keyframes parts-rules { from { background-size: 0 1px, 0 1px; } }
-:root[data-look="serious"] .error-line[data-kind]::before {
+:root[data-look="navira"] .error-line[data-kind]::before {
   content: attr(data-kind); flex: none; padding: 0 10px; border-inline: 1px solid currentColor; font: 400 11.5px/1.4 var(--s-mono); letter-spacing: 0.08em;
 }
-:root[data-look="serious"] .save-note {
+:root[data-look="navira"] .save-note {
   display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-inline: 1px solid currentColor; color: var(--primary);
   font: 400 13px/1.3 var(--s-mono); transition: opacity 0.3s ease; animation: parts-fade 0.3s ease both;
 }
-:root[data-look="serious"] .save-note.bad { color: var(--bad); }
-:root[data-look="serious"] .save-note.saving { opacity: 0.6; }
+:root[data-look="navira"] .save-note.bad { color: var(--bad); }
+:root[data-look="navira"] .save-note.saving { opacity: 0.6; }
 .save-mark { flex: none; width: 15px; height: 15px; overflow: visible; }
 .save-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: parts-draw 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.1s backwards; }
-:root[data-look="serious"] :is(.sset-save, .spo-saved) { padding: 3px 12px; border-inline: 1px solid currentColor; }
-:root[data-look="serious"] .sset-save::before { display: none; }
+:root[data-look="navira"] :is(.sset-save, .spo-saved) { padding: 3px 12px; border-inline: 1px solid currentColor; }
+:root[data-look="navira"] .sset-save::before { display: none; }
 /* The corner notice: its frame as it was approved, an arrow at the end of its words where it leads somewhere, and
    nothing moving under the pointer (Sean 2026-11-28: no lift, no nudge). */
-:root[data-look="serious"] .peek-say { display: flex; align-items: center; gap: 12px; }
-:root[data-look="serious"] .peek-arrow { display: block; flex: none; width: 18px; height: 12px; margin-inline-start: auto; overflow: visible; }
-:root[data-look="serious"][dir="rtl"] .peek-arrow { scale: -1 1; }
+:root[data-look="navira"] .peek-say { display: flex; align-items: center; gap: 12px; }
+:root[data-look="navira"] .peek-arrow { display: block; flex: none; width: 18px; height: 12px; margin-inline-start: auto; overflow: visible; }
+:root[data-look="navira"][dir="rtl"] .peek-arrow { scale: -1 1; }
 .peek-arrow path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: reduce) {
   .wsh, .wsh.closing, .wsh::backdrop, .wsh.closing::backdrop, .wsh-head h2, .wsh-sec, .wsh .place-tag, .tier-unset, .save-note, .save-mark path { animation: none; }
-  :root[data-look="serious"] .error-line { animation: none; }
-  :root[data-look="serious"] .select-panel { transition: overlay 0s allow-discrete, display 0s allow-discrete; }
-  .tier-row, .tier-mark, .tier-mark::after, :root[data-look="serious"] :is(.float-thumb, .float-tick, .thin-tick, .float-tick b, .thin-tick b, .float-say, .thin-say, .thin-bar::before, .select-option::before) { transition: none; }
+  :root[data-look="navira"] .error-line { animation: none; }
+  :root[data-look="navira"] .select-panel { transition: overlay 0s allow-discrete, display 0s allow-discrete; }
+  .tier-row, .tier-mark, .tier-mark::after, :root[data-look="navira"] :is(.float-thumb, .float-tick, .thin-tick, .float-tick b, .thin-tick b, .float-say, .thin-say, .thin-bar::before, .select-option::before) { transition: none; }
 }

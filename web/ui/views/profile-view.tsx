@@ -5,7 +5,7 @@
 // of words; the projects as the home page's colour blocks; and the other parts in columns. The profile and its checks
 // are read by profile-parse.ts: each part's pencil opens that part of the file as text in its place (PartEditor in
 // views/profile.tsx), saving itself; the whole file can be read and edited as it is (DocumentCard). Its
-// look is in public/serious-profile.css, its words in ui/serious-text/profile.ts.
+// look is in public/navira-profile.css, its words in ui/page-text/profile.ts.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app";
 import { shortTitle } from "../job-title";
@@ -25,7 +25,7 @@ type Ctx = { p: Profile; doc: Doc; setDoc: (doc: Doc) => void; editing: string |
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EASE = "cubic-bezier(0.2, 0.8, 0.3, 1)";
-// How long what goes away takes to fade before the space it took closes (spf-out in serious-profile.css).
+// How long what goes away takes to fade before the space it took closes (spf-out in navira-profile.css).
 const LEAVE_MS = 200;
 // The hand-drawn line under a marked word, a little uneven, as the home page's.
 const LINE = "M1.5 4.4C10 3.1 19 3 30 3.8S52 5.2 64 4.3 86 2.9 98.5 4.5";
@@ -159,7 +159,7 @@ const count = (n: number, one: string, many: string, t: (key: string, params?: R
 
 // ---------- the page ----------
 
-export function ProfileSerious() {
+export function ProfileView() {
   const { t, err, lang, shown, draft } = useApp();
   // Whether the page was still behind the loading screen when it was made: the site opening on it.
   const [boot] = useState(() => !shown);
@@ -183,7 +183,7 @@ export function ProfileSerious() {
       <div className="spf">
         <section className="spf-hero">
           <div className="spf-topline"><span className="s-label">{t("docs.profileTitle")}</span></div>
-          {error ? <p className="error-line spf-error" role="alert" data-kind={t("serious.parts.kind.profile")}>{error}</p>
+          {error ? <p className="error-line spf-error" role="alert" data-kind={t("navira.parts.kind.profile")}>{error}</p>
             : <div className="spf-wait"><FlowerLoader size={46} label={t("common.loading")} /></div>}
         </section>
       </div>
@@ -241,7 +241,7 @@ function Hero({ ctx, go, boot }: { ctx: Ctx; go: boolean; boot: boolean }) {
   if (p.status) cols.push(<div key="lede"><p className="spf-lede"><bdi>{p.status}</bdi></p></div>);
   cols.push(
     <div key="contact">
-      <p className="spf-kicker">{t("serious.profile.contact")}</p>
+      <p className="spf-kicker">{t("navira.profile.contact")}</p>
       {contact.length > 0 && (
         <ul className="spf-contact">
           {contact.map(([icon, value, link], i) => {
@@ -254,7 +254,7 @@ function Hero({ ctx, go, boot }: { ctx: Ctx; go: boolean; boot: boolean }) {
           })}
         </ul>
       )}
-      {!p.linkedin && <button type="button" className="spf-add" onClick={() => edit(PART.who)}><Icon name="plus" />{t("serious.profile.addLinkedin")}</button>}
+      {!p.linkedin && <button type="button" className="spf-add" onClick={() => edit(PART.who)}><Icon name="plus" />{t("navira.profile.addLinkedin")}</button>}
     </div>,
   );
   if (p.languages.length || p.interests.length) {
@@ -274,7 +274,7 @@ function Hero({ ctx, go, boot }: { ctx: Ctx; go: boolean; boot: boolean }) {
   if (p.facts.length) {
     cols.push(
       <div key="facts">
-        <p className="spf-kicker">{t("serious.profile.facts")}</p>
+        <p className="spf-kicker">{t("navira.profile.facts")}</p>
         <dl className="spf-facts">{p.facts.map((f) => <React.Fragment key={f.key}><dt><bdi>{f.key}</bdi></dt><dd><bdi>{f.value}</bdi></dd></React.Fragment>)}</dl>
       </div>,
     );
@@ -315,8 +315,8 @@ function Band({ health, go, onFix, asText, onText, onChat }: { health: Health; g
         <p className="spf-kicker">{t("profile.health.title")}</p>
         <p className="spf-big" aria-label={String(health.score)}>{score}</p>
         <p className="spf-sum">
-          {t("serious.profile.passed", { ok, all: all.length })}<br />
-          {t(left === 0 ? "serious.profile.leftNone" : left === 1 ? "serious.profile.leftOne" : left === 2 ? "serious.profile.leftTwo" : "serious.profile.leftMany", { n: left })}
+          {t("navira.profile.passed", { ok, all: all.length })}<br />
+          {t(left === 0 ? "navira.profile.leftNone" : left === 1 ? "navira.profile.leftOne" : left === 2 ? "navira.profile.leftTwo" : "navira.profile.leftMany", { n: left })}
         </p>
       </div>
       <div className="spf-bgr">
@@ -340,16 +340,16 @@ function Band({ health, go, onFix, asText, onText, onChat }: { health: Health; g
                 </ul>
               </Fold>
               <Fold open={closed}>
-                <p className="spf-foldnote">{missing === 0 ? t("serious.profile.foldOk") : missing === 1 ? t("serious.profile.foldOne") : t("serious.profile.foldMany", { n: missing })}</p>
+                <p className="spf-foldnote">{missing === 0 ? t("navira.profile.foldOk") : missing === 1 ? t("navira.profile.foldOne") : t("navira.profile.foldMany", { n: missing })}</p>
               </Fold>
             </div>
           );
         })}
       </div>
       <div className="spf-bacts">
-        <span className="spf-kicker">{t("serious.profile.update")}</span>
+        <span className="spf-kicker">{t("navira.profile.update")}</span>
         <button type="button" className="s-next" onClick={onChat}>
-          {t("serious.profile.viaChat")}
+          {t("navira.profile.viaChat")}
           <svg viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9 H32 M24 2 L32 9 L24 16" /></svg>
         </button>
         <button type="button" className={`s-pill spf-sm ${asText ? "on" : ""}`} aria-pressed={asText} onClick={onText}><Icon name="file" />{t(asText ? "common.backToView" : "profile.asText")}</button>
@@ -436,7 +436,7 @@ function Way({ ctx }: { ctx: Ctx }) {
   const here = editing === PART.roles || editing === PART.education;
   const roles = items.filter((i) => i.kind === "role");
   const studies = items.filter((i) => i.kind === "study");
-  const tally = [roles.length ? count(roles.length, "serious.profile.rolesOne", "serious.profile.rolesMany", t) : "", studies.length ? count(studies.length, "serious.profile.studiesOne", "serious.profile.studiesMany", t) : ""].filter(Boolean).join(", ");
+  const tally = [roles.length ? count(roles.length, "navira.profile.rolesOne", "navira.profile.rolesMany", t) : "", studies.length ? count(studies.length, "navira.profile.studiesOne", "navira.profile.studiesMany", t) : ""].filter(Boolean).join(", ");
   const undated = items.filter((i) => !dated(i));
   const selAt = sel && geo && dated(sel) ? (() => { const g = geo.place(sel); return Math.min(98, Math.max(2, g.at + g.w / 2)); })() : null;
   // In a window too narrow for the whole timeline it scrolls, and starts at today's end.
@@ -448,7 +448,7 @@ function Way({ ctx }: { ctx: Ctx }) {
   return (
     <section id="spf-way" className="spf-part" aria-labelledby="spf-way-title">
       <div className="s-sec">
-        <h2 id="spf-way-title">{t("serious.profile.way")}</h2>
+        <h2 id="spf-way-title">{t("navira.profile.way")}</h2>
         <div className="spf-acts">{tally && <span className="s-label">{tally}</span>}<EditMenu editing={editing} onEdit={(part) => edit(part)} /></div>
       </div>
       <Glide k={here ? editing! : "view"} fresh>
@@ -472,7 +472,7 @@ function Way({ ctx }: { ctx: Ctx }) {
                           {/* Each in its own direction, so a long English one is cut at its end, not its start. */}
                           <b dir="auto">{head}</b>{sub && <span dir="auto">{sub}</span>}
                         </button>
-                        {gap && <button type="button" className="spf-flag" style={{ ...pos, "--top": `${geo.top(it) + 82}px` } as React.CSSProperties} onClick={() => edit(PART.roles)}><Icon name="plus" />{t("serious.profile.noDesc")}</button>}
+                        {gap && <button type="button" className="spf-flag" style={{ ...pos, "--top": `${geo.top(it) + 82}px` } as React.CSSProperties} onClick={() => edit(PART.roles)}><Icon name="plus" />{t("navira.profile.noDesc")}</button>}
                       </React.Fragment>
                     );
                   })}
@@ -481,15 +481,15 @@ function Way({ ctx }: { ctx: Ctx }) {
             )}
             {geo && (
               <div className="spf-legend">
-                <span><i />{t("serious.profile.legendRole")}</span>
-                <span><i className="e" />{t("serious.profile.legendStudy")}</span>
-                <span><i className="t" />{t("serious.profile.legendToday")}</span>
-                <span className="spf-hint">{t("serious.profile.legendHint")}</span>
+                <span><i />{t("navira.profile.legendRole")}</span>
+                <span><i className="e" />{t("navira.profile.legendStudy")}</span>
+                <span><i className="t" />{t("navira.profile.legendToday")}</span>
+                <span className="spf-hint">{t("navira.profile.legendHint")}</span>
               </div>
             )}
             {undated.length > 0 && (
               <div className="spf-undated">
-                <span className="spf-kicker">{t("serious.profile.undated")}</span>
+                <span className="spf-kicker">{t("navira.profile.undated")}</span>
                 {undated.map((it) => <button key={it.id} type="button" className={`s-pill spf-sm ${sel?.id === it.id ? "on" : ""}`} aria-expanded={sel?.id === it.id} onClick={() => pick(it.id)}><bdi>{it.org ? `${it.title}, ${it.org}` : it.title}</bdi></button>)}
               </div>
             )}
@@ -541,12 +541,12 @@ function EditMenu({ editing, onEdit }: { editing: string | null; onEdit: (part: 
   const on = editing === PART.roles || editing === PART.education;
   return (
     <div className="spf-menu-wrap" ref={box}>
-      <button type="button" className={`spf-round ${on ? "on" : ""}`} aria-label={t("serious.profile.editWhich")} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
-        <Icon name="edit" /><span className="spf-tip" aria-hidden="true">{t("serious.profile.editWhich")}</span>
+      <button type="button" className={`spf-round ${on ? "on" : ""}`} aria-label={t("navira.profile.editWhich")} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
+        <Icon name="edit" /><span className="spf-tip" aria-hidden="true">{t("navira.profile.editWhich")}</span>
       </button>
       {show && (
         <div className={`spf-menu ${leaving ? "closing" : ""}`} role="menu">
-          {([[PART.roles, "serious.profile.editRoles"], [PART.education, "serious.profile.editStudies"]] as const).map(([part, key]) => (
+          {([[PART.roles, "navira.profile.editRoles"], [PART.education, "navira.profile.editStudies"]] as const).map(([part, key]) => (
             <button key={part} type="button" role="menuitemcheckbox" aria-checked={editing === part} onClick={() => choose(part)}>{t(key)}{editing === part && <Icon name="check" />}</button>
           ))}
         </div>
@@ -583,10 +583,10 @@ function Detail({ item, order, dir, onPick, onClose, onEdit }: { item: Item; ord
           </p>
         )}
         <div className="spf-dacts">
-          <button type="button" className="spf-round" aria-label={t("serious.profile.earlier")} disabled={!earlier} onClick={() => earlier && onPick(earlier.id)}><Icon name="back" /><span className="spf-tip" aria-hidden="true">{t("serious.profile.earlier")}</span></button>
-          <button type="button" className="spf-round" aria-label={t("serious.profile.later")} disabled={!later} onClick={() => later && onPick(later.id)}><Icon name="onward" /><span className="spf-tip" aria-hidden="true">{t("serious.profile.later")}</span></button>
-          <button type="button" className="s-pill spf-sm spf-pen" onClick={() => onEdit(part)}><Icon name="edit" />{t(item.kind === "role" ? "serious.profile.editRoles" : "serious.profile.editStudies")}</button>
-          <button type="button" className="spf-round spf-x" aria-label={t("serious.profile.closeDetail")} onClick={onClose}><Icon name="close" /><span className="spf-tip" aria-hidden="true">{t("serious.profile.closeDetail")}</span></button>
+          <button type="button" className="spf-round" aria-label={t("navira.profile.earlier")} disabled={!earlier} onClick={() => earlier && onPick(earlier.id)}><Icon name="back" /><span className="spf-tip" aria-hidden="true">{t("navira.profile.earlier")}</span></button>
+          <button type="button" className="spf-round" aria-label={t("navira.profile.later")} disabled={!later} onClick={() => later && onPick(later.id)}><Icon name="onward" /><span className="spf-tip" aria-hidden="true">{t("navira.profile.later")}</span></button>
+          <button type="button" className="s-pill spf-sm spf-pen" onClick={() => onEdit(part)}><Icon name="edit" />{t(item.kind === "role" ? "navira.profile.editRoles" : "navira.profile.editStudies")}</button>
+          <button type="button" className="spf-round spf-x" aria-label={t("navira.profile.closeDetail")} onClick={onClose}><Icon name="close" /><span className="spf-tip" aria-hidden="true">{t("navira.profile.closeDetail")}</span></button>
         </div>
       </div>
       <div className="spf-dbody-wrap">
@@ -618,7 +618,7 @@ function Detail({ item, order, dir, onPick, onClose, onEdit }: { item: Item; ord
             </>
           ) : null
         ) : item.study?.topics ? <div dir={dir}><p className="spf-topics-big" dir="auto">{item.study.topics}</p></div> : null}
-        {r && !r.bullets.length && <button type="button" className="spf-add" onClick={() => onEdit(PART.roles)}><Icon name="plus" />{t("serious.profile.noDesc")}</button>}
+        {r && !r.bullets.length && <button type="button" className="spf-add" onClick={() => onEdit(PART.roles)}><Icon name="plus" />{t("navira.profile.noDesc")}</button>}
       </div>
     </div>
   );
@@ -643,7 +643,7 @@ function Skills({ ctx }: { ctx: Ctx }) {
     <section id="spf-skills" className="spf-part" aria-labelledby="spf-skills-title">
       <div className="s-sec">
         <h2 id="spf-skills-title">{t("profile.parts.skills")}</h2>
-        <div className="spf-acts">{total > 0 && <span className="s-label">{count(total, "serious.profile.skillsOne", "serious.profile.skillsMany", t)}</span>}<Pen label={label} on={open} onClick={() => edit(open ? null : PART.skills)} /></div>
+        <div className="spf-acts">{total > 0 && <span className="s-label">{count(total, "navira.profile.skillsOne", "navira.profile.skillsMany", t)}</span>}<Pen label={label} on={open} onClick={() => edit(open ? null : PART.skills)} /></div>
       </div>
       <Glide k={open ? "edit" : "view"} fresh>
         {open ? <Editor ctx={ctx} part={PART.skills} /> : !total ? <p className="s-empty">{t("profile.empty")}</p> : (
@@ -740,7 +740,7 @@ function Projects({ ctx }: { ctx: Ctx }) {
     <section id="spf-projects" className="spf-part" aria-labelledby="spf-projects-title">
       <div className="s-sec">
         <h2 id="spf-projects-title">{t("profile.parts.projects")}</h2>
-        <div className="spf-acts">{p.projects.length > 0 && <span className="s-label">{count(p.projects.length, "serious.profile.projectsOne", "serious.profile.projectsMany", t)}</span>}<Pen label={label} on={open} onClick={() => edit(open ? null : PART.projects)} /></div>
+        <div className="spf-acts">{p.projects.length > 0 && <span className="s-label">{count(p.projects.length, "navira.profile.projectsOne", "navira.profile.projectsMany", t)}</span>}<Pen label={label} on={open} onClick={() => edit(open ? null : PART.projects)} /></div>
       </div>
       <Glide k={open ? "edit" : "view"} fresh>
         {open ? <Editor ctx={ctx} part={PART.projects} /> : !p.projects.length ? <p className="s-empty">{t("profile.empty")}</p> : (
@@ -753,7 +753,7 @@ function Projects({ ctx }: { ctx: Ctx }) {
                   <div key={pr.name} style={{ "--i": i } as React.CSSProperties}>
                     <button type="button" className={`s-cell spf-cell ${CELL_TONES[i % CELL_TONES.length]} ${sel === i ? "sel" : ""}`} aria-expanded={sel === i} aria-controls="spf-pdetail" onClick={() => setSel(sel === i ? null : i)}>
                       <Drawing kind={drawingOf(pr, i)} />
-                      <span className="s-cell-top"><span className="s-dot spf-num">{String(i + 1).padStart(2, "0")}</span><span className="spf-tag">{link ? host(link) : t("serious.profile.noLink")}</span></span>
+                      <span className="s-cell-top"><span className="s-dot spf-num">{String(i + 1).padStart(2, "0")}</span><span className="spf-tag">{link ? host(link) : t("navira.profile.noLink")}</span></span>
                       <span className="spf-cell-foot">
                         <span className="spf-cell-title" role="heading" aria-level={3} dir="auto">{pr.name}</span>
                         {pr.text && <span className="s-cell-meta spf-meta" dir="auto">{pr.text}</span>}
@@ -779,7 +779,7 @@ function Projects({ ctx }: { ctx: Ctx }) {
                         )}
                         <div className="spf-dacts">
                           <button type="button" className="s-pill spf-sm spf-pen" onClick={() => edit(PART.projects)}><Icon name="edit" />{label}</button>
-                          <button type="button" className="spf-round spf-x" aria-label={t("serious.profile.closeDetail")} onClick={() => setSel(null)}><Icon name="close" /><span className="spf-tip" aria-hidden="true">{t("serious.profile.closeDetail")}</span></button>
+                          <button type="button" className="spf-round spf-x" aria-label={t("navira.profile.closeDetail")} onClick={() => setSel(null)}><Icon name="close" /><span className="spf-tip" aria-hidden="true">{t("navira.profile.closeDetail")}</span></button>
                         </div>
                       </div>
                       <div className="spf-dbody" dir={dir}>
@@ -814,7 +814,7 @@ function Rest({ ctx }: { ctx: Ctx }) {
   const tracks = cols.length <= 4 ? cols.map((c) => (c.part === editing ? "minmax(0, 1.7fr)" : "minmax(0, 1fr)")).join(" ") : undefined;
   return (
     <section id="spf-rest" className="spf-part" aria-labelledby="spf-rest-title">
-      <div className="s-sec"><h2 id="spf-rest-title">{t("serious.profile.rest")}</h2></div>
+      <div className="s-sec"><h2 id="spf-rest-title">{t("navira.profile.rest")}</h2></div>
       <div className={`spf-rest ${tracks ? "" : "many"}`} style={tracks ? { gridTemplateColumns: tracks } : undefined}>
         {cols.map((c) => <RestCol key={c.id} col={c} ctx={ctx} />)}
       </div>
@@ -833,7 +833,7 @@ function RestCol({ col, ctx }: { col: Col; ctx: Ctx }) {
         <Pen small label={`${t("profile.edit")}: ${col.title}`} on={open} onClick={() => ctx.edit(open ? null : col.part)} />
       </div>
       <Glide k={open ? "edit" : "view"} fresh>
-        {open ? <>{other && <p className="spf-colnote">{t("serious.profile.otherNote")}</p>}<Editor ctx={ctx} part={col.part} /></>
+        {open ? <>{other && <p className="spf-colnote">{t("navira.profile.otherNote")}</p>}<Editor ctx={ctx} part={col.part} /></>
           : col.list ? <ul className="spf-list">{col.list.map((x, i) => <li key={i}><bdi>{x}</bdi></li>)}</ul>
           : <OtherText markdown={col.markdown ?? ""} />}
       </Glide>

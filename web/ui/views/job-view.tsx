@@ -26,7 +26,7 @@ type Job = Basics & { date: string };
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // A wait shorter than this was never seen (build-in.ts counts it so too): what comes after it only fades in.
 const SEEN_WAIT = 250;
-// The arrow at the end of the AI's pill, pointing the way the page reads (serious-job.css turns it in Hebrew).
+// The arrow at the end of the AI's pill, pointing the way the page reads (navira-job.css turns it in Hebrew).
 const ARROW = <svg className="sjb-arr" viewBox="0 0 34 18" aria-hidden="true"><path d="M1 9h31M24 2l8 7-8 7" /></svg>;
 
 // Navira's flower standing still, the AI's mark: its eight leaves in the AI's colours.
@@ -71,7 +71,7 @@ const capital = (s: string) => (s ? `${s[0].toUpperCase()}${s.slice(1)}` : s);
 // written there kept as its hover text.
 function Company({ name }: { name: string }) {
   const { t } = useApp();
-  if (unnamed(name)) return <span className="sjb-co unnamed" title={name?.trim() || undefined}>{t("serious.job.unnamed")}</span>;
+  if (unnamed(name)) return <span className="sjb-co unnamed" title={name?.trim() || undefined}>{t("navira.job.unnamed")}</span>;
   return <span className="sjb-co"><bdi>{name}</bdi></span>;
 }
 
@@ -79,21 +79,21 @@ function Company({ name }: { name: string }) {
 
 // The years it asks for, as a phrase in the line under the title ("0 עד 2 שנות ניסיון").
 function yearsPhrase([min, max]: [number | null, number | null], t: T) {
-  if (!min && !max) return t("serious.job.sumYears.none");
-  if (min !== null && max !== null) return min === max ? (min === 1 ? t("serious.job.sumYears.one") : t("serious.job.sumYears.exact", { n: min })) : t("serious.job.sumYears.range", { min, max });
-  if (min !== null) return min === 1 ? t("serious.job.sumYears.oneUp") : t("serious.job.sumYears.min", { min });
-  return t("serious.job.sumYears.max", { max: max ?? 0 });
+  if (!min && !max) return t("navira.job.sumYears.none");
+  if (min !== null && max !== null) return min === max ? (min === 1 ? t("navira.job.sumYears.one") : t("navira.job.sumYears.exact", { n: min })) : t("navira.job.sumYears.range", { min, max });
+  if (min !== null) return min === 1 ? t("navira.job.sumYears.oneUp") : t("navira.job.sumYears.min", { min });
+  return t("navira.job.sumYears.max", { max: max ?? 0 });
 }
 // The years as a fact, "0 עד 2 שנים": a range in words, the rest as experienceText (views/job.tsx) puts them.
 const yearsFact = (years: [number | null, number | null], t: T) =>
-  years[0] !== null && years[1] !== null && years[0] !== years[1] && (years[0] || years[1]) ? t("serious.job.yearsRange", { min: years[0], max: years[1] }) : experienceText(years, t);
+  years[0] !== null && years[1] !== null && years[0] !== years[1] && (years[0] || years[1]) ? t("navira.job.yearsRange", { min: years[0], max: years[1] }) : experienceText(years, t);
 
 // The pay, its range in words with the currency's sign on each end ("₪14,000 עד ₪18,000"), or as the posting wrote it.
 function payText(s: Salary, t: T, lang: string) {
   if (s.text) return s.text;
   const n = (v: number) => new Intl.NumberFormat(lang === "he" ? "he-IL" : "en-GB").format(v);
   const sign = CURRENCY[String(s.currency ?? "").toUpperCase()] ?? s.currency ?? "";
-  if (s.min && s.max && s.min !== s.max) return t("serious.job.payRange", { min: `${sign}${n(s.min)}`, max: `${sign}${n(s.max)}` });
+  if (s.min && s.max && s.min !== s.max) return t("navira.job.payRange", { min: `${sign}${n(s.min)}`, max: `${sign}${n(s.max)}` });
   return `${sign}${n(s.min ?? s.max ?? 0)}`;
 }
 
@@ -121,22 +121,22 @@ function summaryOf(view: View, t: T, lang: string) {
   const kind = f.employment ? t(`job.employment.${f.employment}`) : "";
   const levelWord = f.level ? t(`job.level.${f.level}`) : "";
   const level = lang === "he" ? levelWord : levelWord.toLowerCase();
-  const what = kind && level ? t("serious.job.sumKindLevel", { kind, level }) : kind || (level ? t("serious.job.sumLevel", { level }) : "");
+  const what = kind && level ? t("navira.job.sumKindLevel", { kind, level }) : kind || (level ? t("navira.job.sumLevel", { level }) : "");
   const source = sourceName(view.job.portal, view.job.url, t);
   // A Hebrew name joins the letter before it ("באתר החברה"); a Latin one stands a space away ("ב LinkedIn").
   const site = lang === "he" ? (/^[֐-׿]/.test(source) ? source : ` ${source}`) : source.replace(/^The /, "the ");
   return [
     [what, f.experience ? yearsPhrase(f.experience, t) : ""],
-    [f.jobNumber && f.jobNumber.length <= 24 ? t("serious.job.sumNumber", { n: f.jobNumber }) : "", source ? t("serious.job.sumFound", { site }) : ""],
-    [f.posted ? t("serious.job.sumPosted", { date: fullDate(f.posted, lang) }) : ""],
+    [f.jobNumber && f.jobNumber.length <= 24 ? t("navira.job.sumNumber", { n: f.jobNumber }) : "", source ? t("navira.job.sumFound", { site }) : ""],
+    [f.posted ? t("navira.job.sumPosted", { date: fullDate(f.posted, lang) }) : ""],
   ].map((parts) => parts.filter(Boolean).join(", ")).filter(Boolean).map((line) => `${capital(line)}.`);
 }
 
 // When the date to apply by comes, in words.
 function closesIn(days: number | null, t: T) {
   if (days === null) return "";
-  if (days < 0) return t("serious.job.closesPast");
-  return days === 0 ? t("serious.job.closesToday") : days === 1 ? t("serious.job.closesTomorrow") : t("serious.job.closesIn", { n: days });
+  if (days < 0) return t("navira.job.closesPast");
+  return days === 0 ? t("navira.job.closesToday") : days === 1 ? t("navira.job.closesTomorrow") : t("navira.job.closesIn", { n: days });
 }
 
 // ---------- the page read ----------
@@ -150,7 +150,7 @@ function AppliedNote({ applied }: { applied: NonNullable<View["applied"]> }) {
   return (
     <p className="sjb-applied">
       <Icon name={draft ? "file" : "check"} />
-      <span>{draft ? t("job.applied.draft") : date ? t("serious.job.applied", { date }) : t("job.applied.done")}</span>
+      <span>{draft ? t("job.applied.draft") : date ? t("navira.job.applied", { date }) : t("job.applied.done")}</span>
       {status && <span className={`sjb-st ${status}`}>{t(`status.${status}`)}</span>}
       <a href="/apps">{t("job.applied.see")}</a>
     </p>
@@ -168,7 +168,7 @@ function NextStep({ job, applied }: { job: Job; applied: View["applied"] }) {
   return (
     <div className="sjb-next">
       {href && <>
-        <p className="sjb-kicker">{t("serious.job.next")}</p>
+        <p className="sjb-kicker">{t("navira.job.next")}</p>
         <button type="button" className="s-pill on sjb-apply" onClick={() => start(`/apply ${job.url}`)}><Icon name="apply" />{t("jobs.apply")}</button>
         <div className="sjb-pair">
           <button type="button" className={`s-pill sjb-po ${on ? "saved" : ""}`} aria-pressed={on} onClick={() => toggle(job)}>
@@ -233,7 +233,7 @@ function Cells({ view }: { view: View }) {
     const band = bandOf(view.match.score);
     cells.push(
       <div key="ai"><div className="s-cell s-black sjb-ai-cell">
-        <div className="s-cell-top"><span className="sjb-ai"><Flower className="sjb-fl-mark" />{t("serious.job.aiScore")}</span></div>
+        <div className="s-cell-top"><span className="sjb-ai"><Flower className="sjb-fl-mark" />{t("navira.job.aiScore")}</span></div>
         <Flower className="sjb-fl-big" />
         <div>
           <div className="sjb-big" role="img" aria-label={t("jobs.score", { n: view.match.score })}><b aria-hidden="true">{view.match.score}</b><h3 aria-hidden="true">{t(`job.bands.${band}`)}</h3></div>
@@ -244,7 +244,7 @@ function Cells({ view }: { view: View }) {
   } else if (view.auto) {
     cells.push(
       <div key="auto"><div className="s-cell light sjb-auto-cell">
-        <div className="s-cell-top"><span className="sjb-kind">{t("serious.job.autoScore")}</span></div>
+        <div className="s-cell-top"><span className="sjb-kind">{t("navira.job.autoScore")}</span></div>
         <div>
           <div className="sjb-big" role="img" aria-label={t("jobs.score", { n: view.auto.score })}><b aria-hidden="true">{view.auto.score}</b><h3 aria-hidden="true">{t(`job.bands.${bandOf(view.auto.score)}`)}</h3></div>
           <p className="s-cell-meta">{t("job.auto.note")}</p>
@@ -255,12 +255,12 @@ function Cells({ view }: { view: View }) {
   if (f.salary) {
     const per = f.salary.unit && ["hour", "day", "week", "month", "year"].includes(f.salary.unit) ? t(`job.per.${f.salary.unit}`) : "";
     cells.push(<Cell key="pay" tone="s-blue" label={t("job.facts.salary")} drawing="pay" title={payText(f.salary, t, lang)} titleClass={f.salary.text ? "" : "sjb-pay"}
-      meta={per ? capital(t("serious.job.payAs", { per })) : t("serious.job.payAsNone")} />);
+      meta={per ? capital(t("navira.job.payAs", { per })) : t("navira.job.payAsNone")} />);
   }
   const place = view.job.location ? placeShown(view.job.location, lang) : "";
   const mode = f.workMode ? (f.workMode === "hybrid" && f.officeDays ? t("job.workMode.days", { n: f.officeDays }) : t(`job.workMode.${f.workMode}`)) : "";
-  const tier = view.auto && s.settings.areas?.length ? t(`serious.job.area.${view.auto.tier}`) : "";
-  const area = tier.startsWith("serious.") ? "" : tier;
+  const tier = view.auto && s.settings.areas?.length ? t(`navira.job.area.${view.auto.tier}`) : "";
+  const area = tier.startsWith("navira.") ? "" : tier;
   if (mode || place) cells.push(<Cell key="place" tone="s-yellow light" label={t("job.facts.workMode")} drawing="place" title={mode || place} meta={[mode ? place : "", area].filter(Boolean).join(", ")} />);
   if (f.deadline) cells.push(<Cell key="deadline" tone="s-green" label={t("job.facts.deadline")} drawing="deadline" title={fullDate(f.deadline, lang)} meta={closesIn(daysTo(f.deadline), t)} />);
   if (!cells.length) return null;
@@ -321,7 +321,7 @@ function Fit({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
     const why = aiFailed(view, t);
     return (
       <section className="sjb-part">
-        <Sec title={t("job.match.title")} side={t(view.auto ? "serious.job.autoSide" : "serious.job.fitSide")} />
+        <Sec title={t("job.match.title")} side={t(view.auto ? "navira.job.autoSide" : "navira.job.fitSide")} />
         <div className="sjb-auto">
           {view.auto && <Parts auto={view.auto} />}
           <Ask title={t(view.aiError ? "job.match.again" : "job.match.rank")} note={why || t("job.match.rankNote")} failed={Boolean(why)} onClick={onAnalyze} />
@@ -337,7 +337,7 @@ function Fit({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
   const both = m.strengths.length > 0 && m.gaps.length > 0;
   return (
     <section className="sjb-part" aria-label={t("job.match.title")}>
-      <Sec title={t("job.match.title")} side={t("serious.job.fitSide")} />
+      <Sec title={t("job.match.title")} side={t("navira.job.fitSide")} />
       {gate("location", m.location)}{gate("language", m.language)}
       {(m.strengths.length > 0 || m.gaps.length > 0) && (
         <div className={`sjb-two ${both ? "" : "one"}`}>
@@ -362,7 +362,7 @@ function Asks({ skills }: { skills: Skill[] }) {
         {items.map((k) => (
           <li key={k.name} className={k.have ? "have" : ""}>
             <bdi>{k.name}</bdi>
-            <span>{k.have ? <><Icon name="check" />{t("serious.job.have")}</> : t("serious.job.notHave")}</span>
+            <span>{k.have ? <><Icon name="check" />{t("navira.job.have")}</> : t("navira.job.notHave")}</span>
           </li>
         ))}
       </ul>
@@ -372,8 +372,8 @@ function Asks({ skills }: { skills: Skill[] }) {
     <section className="sjb-part">
       <Sec title={t("job.skills.title")} side={skills.some((k) => k.have) ? <span className="sjb-key"><Icon name="check" />{t("job.skills.key")}</span> : null} />
       <div className={`sjb-two ${must.length && plus.length ? "" : "one"}`}>
-        {must.length > 0 && list(t("serious.job.must"), must)}
-        {plus.length > 0 && list(t("serious.job.plus"), plus)}
+        {must.length > 0 && list(t("navira.job.must"), must)}
+        {plus.length > 0 && list(t("navira.job.plus"), plus)}
       </div>
     </section>
   );
@@ -387,7 +387,7 @@ function FactsRow({ view }: { view: View }) {
   if (!rows.length) return null;
   return (
     <section className="sjb-part">
-      <Sec title={t("serious.job.facts")} side={t("serious.job.factsSide")} />
+      <Sec title={t("navira.job.facts")} side={t("navira.job.factsSide")} />
       {/* A third of the row at the least, so one or two facts don't stretch across the page. */}
       <dl className="sjb-facts" style={{ "--n": Math.max(rows.length, 3) } as React.CSSProperties}>
         {rows.map(([key, name, value]) => <div key={key}><dt>{name}</dt><dd><Words text={value} /></dd></div>)}
@@ -435,14 +435,14 @@ function About({ posting, kept = false }: { posting: View["posting"]; kept?: boo
   if (raw) {
     return (
       <section className="sjb-raw">
-        <div><p className="sjb-cap">{t("serious.job.rawCap")}</p><h2>{t("job.about")}</h2></div>
+        <div><p className="sjb-cap">{t("navira.job.rawCap")}</p><h2>{t("job.about")}</h2></div>
         <div>{rawText}</div>
       </section>
     );
   }
   return (
     <section className="sjb-part">
-      <Sec title={t("job.about")} side={t("serious.job.aboutSide")} />
+      <Sec title={t("job.about")} side={t("navira.job.aboutSide")} />
       <div className="sjb-desc two" dir={dir}>{words}</div>
     </section>
   );
@@ -484,7 +484,7 @@ function Waiting({ stage }: { stage: "page" | "ai" }) {
     return (
       <div className="sjb-frame"><div className="sjb-ai-wait" aria-live="polite">
         <FlowerLoader size={104} />
-        <div><span className="s-label s-dot">{t("serious.job.aiLabel")}</span><strong>{t("job.reading.ai")}</strong><small>{t("job.reading.note")}</small></div>
+        <div><span className="s-label s-dot">{t("navira.job.aiLabel")}</span><strong>{t("job.reading.ai")}</strong><small>{t("job.reading.note")}</small></div>
       </div></div>
     );
   }
@@ -537,7 +537,7 @@ function NotRead({ view, onAgain }: { view: View; onAgain: () => void }) {
     );
   }
   return (
-    <StateCell tone="s-yellow light" label={t("serious.job.notReadLabel")} title={t("job.notRead.title")} text={notReadWhy(view, t)} drawing="page">
+    <StateCell tone="s-yellow light" label={t("navira.job.notReadLabel")} title={t("job.notRead.title")} text={notReadWhy(view, t)} drawing="page">
       <OpenOnSite url={view.job.url} ink />
       <button type="button" className="s-pill sjb-out again" onClick={onAgain}><Icon name="refresh" />{t("job.notRead.again")}</button>
     </StateCell>
@@ -590,7 +590,7 @@ function useEntrance(root: React.RefObject<HTMLElement>, phase: string) {
   }, [phase]);
 }
 
-function JobSerious({ id, onBack }: { id: string; onBack: () => void }) {
+function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
   const { view, error, outdated, again, analyze } = useJobView(id);
   const basics = basicsOf.get(id);
   const read = isRead(view);
@@ -633,21 +633,21 @@ function Back({ onBack }: { onBack: () => void }) {
 
 function Missing() {
   const { t } = useApp();
-  return <StateCell tone="s-blue" label={t("serious.job.missingLabel")} title={t("serious.job.missingTitle")} text={t("serious.job.missingText")} drawing="lost" />;
+  return <StateCell tone="s-blue" label={t("navira.job.missingLabel")} title={t("navira.job.missingTitle")} text={t("navira.job.missingText")} drawing="lost" />;
 }
 
 // The program on the computer from before job pages: what to do, in green, and the job on its site meanwhile.
 function Outdated({ url }: { url: string }) {
   const { t } = useApp();
   return (
-    <StateCell tone="s-green" label={t("serious.job.outdatedLabel")} title={t("serious.job.outdatedTitle")} text={t("serious.job.outdatedText")} drawing="restart">
+    <StateCell tone="s-green" label={t("navira.job.outdatedLabel")} title={t("navira.job.outdatedTitle")} text={t("navira.job.outdatedText")} drawing="restart">
       {safeUrl(url) && <OpenOnSite url={url} />}
     </StateCell>
   );
 }
 
 // The page at /job/<id> (JobPage in views/job.tsx switches to it), with the way back.
-export function JobPageSerious({ id, onBack }: { id: string; onBack: () => void }) {
-  if (id) return <JobSerious key={id} id={id} onBack={onBack} />;
+export function JobView({ id, onBack }: { id: string; onBack: () => void }) {
+  if (id) return <OneJob key={id} id={id} onBack={onBack} />;
   return <div className="sjb"><Back onBack={onBack} /><Missing /></div>;
 }

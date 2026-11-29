@@ -1,8 +1,8 @@
 // The words for the docs pages picked on 2026-11-28 (the remaining pages board in
-// user/mockups/navira-redesign): t("serious.docs.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
+// user/mockups/navira-redesign): t("navira.docs.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
 // the same. A Latin flag in a Hebrew line is kept apart by Unicode isolates (⁦ ... ⁩), as a placeholder can't
 // hold a <bdi>.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

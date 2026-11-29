@@ -1,11 +1,11 @@
 /* Navira's settings page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
-   serious.css; its rules are this page's own. views/settings-serious.tsx: option o5, "משפטים": every setting a plain
+   navira.css; its rules are this page's own. views/settings-view.tsx: option o5, "משפטים": every setting a plain
    sentence, what can be changed in it a green word that opens a small popover, areas marked in their rating's colour,
    words switched off struck through, switches at the start of the sentences they turn on, and a margin column for
    what does not fit a sentence. Polished from the board: one sentence to a line with air between, a heading for each
    paragraph in a column that stays in sight, three chapter headings, only what changes in green, roomier popovers. */
 
-.sset {  --sset-rule: rgb(27 25 23 / 12%); position: relative; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
+.sset {  --sset-rule: color-mix(in srgb, var(--ink) 12%, transparent); position: relative; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
 [dir="rtl"] .sset {  }
 .sset p { margin: 0; }
 
@@ -225,8 +225,11 @@
 .sset-choices.wide { max-width: 400px; }
 /* An area's ratings, each its colour: a small square before its name, the whole button in its colour when chosen. */
 .sset-tone .sset-dot { flex: none; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; background: var(--tone); transition: background-color 0.2s ease; }
-.sset .s-pill.sset-tone[aria-checked="true"] { border-color: var(--tone); background: var(--tone); color: #fff; }
-.sset .s-pill.sset-tone.sset-edge[aria-checked="true"] { color: var(--ink); }
+.sset .s-pill.sset-tone[aria-checked="true"] { border-color: var(--tone); background: var(--tone); color: var(--sset-tone-on, #fff); }
+/* In the dark the green of the near and the ink of the far are light, so the words on them turn dark. */
+:root[data-look="navira"][data-theme="dark"] .sset :is(.sset-near, .sset-far) { --sset-tone-on: var(--bg); }
+@media (prefers-color-scheme: dark) { :root[data-look="navira"]:not([data-theme="light"]) .sset :is(.sset-near, .sset-far) { --sset-tone-on: var(--bg); } }
+.sset .s-pill.sset-tone.sset-edge[aria-checked="true"] { color: #1b1917; }
 .sset .s-pill.sset-tone[aria-checked="true"] .sset-dot { background: currentColor; opacity: 0.7; }
 .sset .s-pill.sset-tone.sset-far .sset-dot { background: none; border: 1.5px solid var(--ink); }
 .sset .s-pill.sset-tone.sset-far[aria-checked="true"] .sset-dot, .sset .s-pill.sset-tone.sset-far:hover .sset-dot { border-color: currentColor; }

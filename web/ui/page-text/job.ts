@@ -1,7 +1,7 @@
 // The words for the job pages picked on 2026-11-28 (the remaining pages board in
-// user/mockups/navira-redesign): t("serious.job.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
+// user/mockups/navira-redesign): t("navira.job.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
 // the same.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

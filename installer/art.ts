@@ -37,7 +37,7 @@ export function drawArt(dir: string) {
   writeFileSync(path.join(dir, "pip.ico"), ico([16, 20, 24, 32, 40, 48, 64, 256].map((s) => appIcon(s))));
 
   // The wizard's tall picture: the site's paper, the flower in ink above the middle, and at the foot a band of the
-  // site's green (public/serious.css --primary), as its pages end in their footer.
+  // site's green (public/navira.css --primary), as its pages end in their footer.
   const wizard = new Picture(164, 314, PAPER);
   drawFlower(wizard, 22, 70, 120);
   wizard.rect(0, 262, 164, 52, colour("#007354"));

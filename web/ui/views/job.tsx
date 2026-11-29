@@ -1,13 +1,13 @@
 // A job's own page at /job/<id>, like the page a careers site has for it: what the job is, whether the user applied,
 // how well it fits (the score, the reasons for it and what's missing), its facts, the skills it asks for, and the
 // posting in its own words, divided as it divides (postings.ts reads it and keeps it). A job's row opens it. The page
-// itself is views/job-serious.tsx; here is what it reads the job with.
+// itself is views/job-view.tsx; here is what it reads the job with.
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useApp } from "../app";
 import { api, goTo, safeUrl, Words } from "../kit";
 import { JOB_ID, jobId } from "../jobid";
 import { roleLabel } from "../../roles";
-import { JobPageSerious } from "./job-serious";
+import { JobView } from "./job-view";
 
 export type Basics = { url: string; title: string; company: string; location: string; date?: string };
 type Section = { title: string; from: number; to: number; list: boolean };
@@ -207,5 +207,5 @@ export function JobPage() {
     // The list draws its rows again first.
     setTimeout(() => document.getElementById("main")?.scrollTo({ top: to.top }), 60);
   };
-  return <JobPageSerious id={id} onBack={back} />;
+  return <JobView id={id} onBack={back} />;
 }

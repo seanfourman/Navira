@@ -1,9 +1,9 @@
 // Shared building blocks. Text from postings and from the agent always goes in as text, never as HTML.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, ArchiveRestore, ArrowLeftRight, ArrowUp, Award, Bookmark, BookOpenText, BriefcaseBusiness, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleEllipsis, Clapperboard, Cpu, createLucideIcon, Download, Ellipsis, ExternalLink, FileText, Files, Folder, FolderGit2, FolderInput, FolderOpen, FolderPlus, Gauge,
-  Globe, GraduationCap, Palette, LayoutGrid, Leaf, Link, ListChecks, LogIn, LogOut, Mail, MapPin, MessageCircle, MessageCircleDashed, Mic, Minus, Moon, PanelLeft, PanelRight, Pause, Pencil, Phone, Pin, PinOff, Play, Plus, RefreshCw, Search, Send, Settings, SlidersHorizontal,
-  Bell, Sparkles, Square, SquarePen, Sun, Terminal, Trash2, TriangleAlert, Upload, User, UserPlus, X,
+  Archive, ArchiveRestore, ArrowLeftRight, ArrowUp, Award, Bookmark, BookOpenText, BriefcaseBusiness, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleEllipsis, Clapperboard, CodeXml, Cpu, createLucideIcon, Download, Ellipsis, ExternalLink, FileText, Folder, FolderGit2, FolderInput, FolderOpen, FolderPlus, Gauge,
+  Globe, GraduationCap, Hand, Palette, LayoutGrid, Leaf, Link, ListChecks, LogIn, LogOut, Mail, MapPin, MessageCircle, MessageCircleDashed, Mic, Minus, Moon, PanelLeft, PanelRight, Pause, Pencil, Phone, Pin, PinOff, Play, Plus, RefreshCw, Search, Send, Settings, SlidersHorizontal,
+  Bell, Sparkles, Square, SquarePen, Sun, Trash2, TriangleAlert, Upload, User, UserPlus, X, Zap,
   type LucideIcon,
 } from "lucide-react";
 import { translate, type Lang } from "./i18n";
@@ -300,7 +300,7 @@ const ICONS: Record<string, LucideIcon> = {
   mic: Mic, mail: Mail, phone: Phone, link: Link, school: GraduationCap, edit: Pencil, compose: SquarePen, award: Award,
   "thread-pin": Pin, unpin: PinOff, archive: Archive, unarchive: ArchiveRestore, runs: CalendarClock, trash: Trash2, folder: Folder, "folder-open": FolderOpen,
   "folder-plus": FolderPlus, move: FolderInput, "panel-left": PanelLeft, "panel-right": PanelRight,
-  "access-ask": ListChecks, "access-auto": Files, "access-full": Terminal,
+  "access-ask": Hand, "access-auto": CodeXml, "access-full": Zap,
   "model-default": Cpu, "model-opus": Diamond, "model-sonnet": Quill, "model-haiku": Leaf,
   palette: Palette, bell: Bell, upload: Upload,
 };
@@ -335,7 +335,7 @@ export function Words({ text }: { text: string }) {
 }
 
 // How long the chat box's go button takes to go once the box is emptied; matches its leaving transitions in
-// serious-chat.css (its frame and its green drawn back at once, Sean's pick "קו ואז צבע" of 2026-11-29).
+// navira-chat.css (its frame and its green drawn back at once, Sean's pick "קו ואז צבע" of 2026-11-29).
 const GO_ROLL_MS = 200;
 
 // The go button's place at the end of the box (.seek-go-slot): open at once when there is something to go
@@ -436,7 +436,7 @@ export function markAt(marks: ScrollMarks, scrollTop: number, clientHeight: numb
 }
 
 // "2 of 3", under the mark's name in the held bar's label, in the page's language (as errorText reads it).
-export const markOf = (i: number, n: number) => translate(document.documentElement.lang === "en" ? "en" : "he", "serious.parts.markOf", { i, n });
+export const markOf = (i: number, n: number) => translate(document.documentElement.lang === "en" ? "en" : "he", "navira.parts.markOf", { i, n });
 
 // The ruler's ticks: each mark at its place down a track `track` pixels long, named where it isn't too close to the
 // last one named.

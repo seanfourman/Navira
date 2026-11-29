@@ -1,8 +1,8 @@
 // The words for the new jobs the live alerts tell, in the site (Sean 2026-11-29, his picks of the notifications boards):
 // the bell in the header and its panel, the band that comes down from the header, and the page of new jobs at /new
-// (ui/notices.tsx, views/new-serious.tsx). Read as t("serious.notif.<key>"). Hebrew is impersonal, with no maqaf and
+// (ui/notices.tsx, views/new-jobs.tsx). Read as t("navira.notif.<key>"). Hebrew is impersonal, with no maqaf and
 // no dashes; English says the same.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {

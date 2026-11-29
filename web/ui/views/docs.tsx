@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { SaveNote, useAutoSave } from "../autosave";
 import { api, Btn, Card, goTo, Markdown, Spinner } from "../kit";
-import { EditorSerious, FilesSerious, RulesSerious, ToolsSerious } from "./docs-serious";
+import { EditorView, FilesView, RulesView, ToolsView } from "./docs-view";
 
-// The tools, the CV rules, the files and the editor are drawn in views/docs-serious.tsx (Sean's picks of 2026-11-28);
+// The tools, the CV rules, the files and the editor are drawn in views/docs-view.tsx (Sean's picks of 2026-11-28);
 // here are the hooks they run on, and the profile's file read or edited as it is (DocumentCard).
-export const Tools = ToolsSerious;
+export const Tools = ToolsView;
 
 const Loading = () => { const { t } = useApp(); return <div className="row note"><Spinner />{t("common.loading")}</div>; };
 
@@ -107,7 +107,7 @@ export function useAtsTerms() {
   return { terms, error, load };
 }
 
-export const Rules = RulesSerious;
+export const Rules = RulesView;
 
 export const CODE_FILE = /\.(sty|cls|py|tex)$/;
 
@@ -145,7 +145,7 @@ export function useFilesData() {
   return { groups, sources, error };
 }
 
-export const Files = FilesSerious;
+export const Files = FilesView;
 
 export type EditorDoc = { source: string; version: string; pdf: string | null; ats: { score: number | null; missing?: string[] } | null };
 export type BuildResult = { ok: boolean; output: string };
@@ -190,4 +190,4 @@ export function useEditor(kind: string, name: string) {
   return { doc, text, setText, busy, status, output, result, stamp, build };
 }
 
-export const Editor = EditorSerious;
+export const Editor = EditorView;

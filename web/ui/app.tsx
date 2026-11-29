@@ -7,8 +7,8 @@ import { FloatBar } from "./floatbar";
 import { Apps } from "./views/apps";
 import { Chat } from "./views/chat";
 import { Editor, Files, Rules, Tools } from "./views/docs";
-import { HomeSerious } from "./views/home-serious";
-import { PageSkeleton } from "./views/skeleton-serious";
+import { HomeView } from "./views/home";
+import { PageSkeleton } from "./views/skeleton";
 import { buildIn, pageIn } from "./build-in";
 import { playDone, playHmm, playPaper } from "./sounds";
 import { plainUrl } from "./jobid";
@@ -17,7 +17,7 @@ import { Login, type SiteInfo } from "./login";
 import { Bell, LiveBand, useToldWatch } from "./notices";
 import { JobPage } from "./views/job";
 import { Jobs, SavedJobs } from "./views/jobs";
-import { NewJobs } from "./views/new-serious";
+import { NewJobs } from "./views/new-jobs";
 import { Portals } from "./views/portals";
 import { ProfilePage } from "./views/profile";
 import { Portfolio } from "./views/portfolio";
@@ -98,7 +98,7 @@ export const store = (key: string, value: string) => { try { localStorage.setIte
 // they are ready, their buttons on the settings screen marked coming soon and those on the login hidden. true
 // brings each back, with the one picked before; public/boot.js has the same two.
 export const LANGUAGES_ON = false;
-export const THEMES_ON = false;
+export const THEMES_ON = true;
 
 // The page an address names, and what it opens there: /jobs, /chat/<id>, the home page at /. One of the old kind,
 // from before the pages had addresses of their own (/#/jobs), is read the same, and App sets it right.
@@ -167,10 +167,10 @@ const NAV: [string, string][] = [
   ["profile", "profile"], ["settings", "settings"], ["rules", "rules"], ["tools", "tools"], ["files", "files"], ["portfolio", "portfolio"], ["companies", "companies"],
 ];
 // Every page an address can open: the header's, a CV or a letter in the editor, the introduction, a job's own page
-// (views/job.tsx), and the new jobs the live alerts told, which the bell opens (views/new-serious.tsx).
+// (views/job.tsx), and the new jobs the live alerts told, which the bell opens (views/new-jobs.tsx).
 const PAGES = new Set([...NAV.map(([id]) => id), "cv", "letter", "welcome", "job", "new"]);
 
-// The header (public/serious.css), across the top: the name at the start,
+// The header (public/navira.css), across the top: the name at the start,
 // and at the end the pages as words, More after those the width has room for, a new conversation, the bell of new jobs
 // (notices.tsx) and the account; under its line the band a new job comes down in. The
 // whole list is in the row and again in More's menu, and the stylesheet shows each page in one of them by the
@@ -190,7 +190,7 @@ const HandMark = () => <svg className="s-hl" viewBox="0 0 100 20" preserveAspect
 // The name, Navira (Sean 2026-11-26, his pick after many): a flower of eight leaves like a compass
 // rose, the four main ways long and the four between short, all in ink, beside the name in Libre Baskerville drawn
 // as one path, so no font has to load for it. Under the pointer each leaf sways a little at its own pace, as the
-// reference's logo moves under the pointer (serious.css); when the pointer leaves it stops wherever it is, and
+// reference's logo moves under the pointer (navira.css); when the pointer leaves it stops wherever it is, and
 // whatever the moment it is still the flower.
 const NAVIRA_WORD = "M694 10 219 -616H215V-189Q215 -123 222.0 -91.5Q229 -60 250.5 -50.0Q272 -40 314 -38V0H45V-38Q92 -40 115.5 -50.0Q139 -60 147.0 -90.0Q155 -120 155 -182V-588Q155 -645 148.0 -675.0Q141 -705 119.5 -717.5Q98 -730 55 -732V-770H253L690 -187H694V-581Q694 -647 687.0 -678.5Q680 -710 659.0 -720.5Q638 -731 595 -732V-770H864V-732Q817 -731 793.5 -720.5Q770 -710 762.0 -680.0Q754 -650 754 -588V10ZM1289.0 10Q1246.0 10 1224.0 -18.0Q1202.0 -46 1202.0 -97H1197.0Q1170.0 -48 1124.0 -19.5Q1078.0 9 1022.0 9Q981.0 9 951.0 -6.0Q921.0 -21 904.5 -47.5Q888.0 -74 888.0 -110Q888.0 -157 923.0 -196.5Q958.0 -236 1050.0 -276L1194.0 -339V-380Q1194.0 -443 1168.5 -472.5Q1143.0 -502 1088.0 -502Q1056.0 -502 1041.5 -489.0Q1027.0 -476 1014.0 -437Q1003.0 -409 992.5 -399.0Q982.0 -389 962.0 -389Q938.0 -389 925.0 -402.0Q912.0 -415 912.0 -439Q912.0 -487 963.0 -513.5Q1014.0 -540 1108.0 -540Q1209.0 -540 1250.5 -505.0Q1292.0 -470 1292.0 -384V-160Q1292.0 -98 1304.0 -72.0Q1316.0 -46 1342.0 -46Q1352.0 -46 1365.5 -50.5Q1379.0 -55 1386.0 -68L1400.0 -44Q1388.0 -21 1356.0 -5.5Q1324.0 10 1289.0 10ZM1067.0 -51Q1103.0 -51 1132.0 -73.5Q1161.0 -96 1177.5 -134.0Q1194.0 -172 1194.0 -217V-296Q1118.0 -267 1073.0 -239.0Q1028.0 -211 1008.5 -183.5Q989.0 -156 989.0 -127Q989.0 -93 1011.0 -72.0Q1033.0 -51 1067.0 -51ZM1632.0 11 1463.0 -406Q1447.0 -447 1434.5 -465.0Q1422.0 -483 1406.0 -488.5Q1390.0 -494 1364.0 -495V-530H1629.0V-495Q1603.0 -494 1588.0 -492.0Q1573.0 -490 1567.5 -483.0Q1562.0 -476 1562.0 -460Q1562.0 -444 1566.5 -428.5Q1571.0 -413 1576.0 -398L1682.0 -108H1686.0L1777.0 -323Q1798.0 -373 1807.0 -403.5Q1816.0 -434 1816.0 -456Q1816.0 -479 1804.0 -487.0Q1792.0 -495 1752.0 -495V-530H1951.0V-495Q1935.0 -495 1922.0 -487.0Q1909.0 -479 1899.0 -467Q1889.0 -453 1877.0 -426.0Q1865.0 -399 1855.0 -372.0Q1845.0 -345 1837.0 -328L1690.0 11ZM2177.0 -540V-159Q2177.0 -108 2184.0 -81.5Q2191.0 -55 2211.0 -46.0Q2231.0 -37 2270.0 -35V0H1983.0V-35Q2024.0 -37 2044.5 -46.5Q2065.0 -56 2072.0 -80.5Q2079.0 -105 2079.0 -152V-280Q2079.0 -338 2077.5 -376.0Q2076.0 -414 2072.0 -427Q2068.0 -450 2049.5 -458.5Q2031.0 -467 1981.0 -467V-502ZM2062.0 -743Q2062.0 -769 2080.0 -787.0Q2098.0 -805 2124.0 -805Q2150.0 -805 2168.0 -787.0Q2186.0 -769 2186.0 -743Q2186.0 -717 2168.0 -699.0Q2150.0 -681 2124.0 -681Q2098.0 -681 2080.0 -699.0Q2062.0 -717 2062.0 -743ZM2492.0 -193V-159Q2492.0 -104 2496.5 -78.5Q2501.0 -53 2518.5 -45.5Q2536.0 -38 2574.0 -35V0H2308.0V-35Q2347.0 -37 2365.0 -45.0Q2383.0 -53 2388.5 -77.5Q2394.0 -102 2394.0 -152V-269Q2394.0 -337 2392.0 -375.5Q2390.0 -414 2382.0 -431.0Q2374.0 -448 2356.0 -452.0Q2338.0 -456 2306.0 -456V-491L2481.0 -529L2495.0 -405H2499.0Q2526.0 -465 2574.0 -502.5Q2622.0 -540 2673.0 -540Q2705.0 -540 2723.5 -524.5Q2742.0 -509 2742.0 -483Q2742.0 -459 2727.0 -445.5Q2712.0 -432 2684.0 -432Q2663.0 -432 2650.0 -438.5Q2637.0 -445 2627.0 -451.0Q2617.0 -457 2605.0 -457Q2578.0 -457 2551.0 -422.5Q2524.0 -388 2509.0 -335Q2501.0 -307 2496.5 -270.0Q2492.0 -233 2492.0 -193ZM3171.0 10Q3128.0 10 3106.0 -18.0Q3084.0 -46 3084.0 -97H3079.0Q3052.0 -48 3006.0 -19.5Q2960.0 9 2904.0 9Q2863.0 9 2833.0 -6.0Q2803.0 -21 2786.5 -47.5Q2770.0 -74 2770.0 -110Q2770.0 -157 2805.0 -196.5Q2840.0 -236 2932.0 -276L3076.0 -339V-380Q3076.0 -443 3050.5 -472.5Q3025.0 -502 2970.0 -502Q2938.0 -502 2923.5 -489.0Q2909.0 -476 2896.0 -437Q2885.0 -409 2874.5 -399.0Q2864.0 -389 2844.0 -389Q2820.0 -389 2807.0 -402.0Q2794.0 -415 2794.0 -439Q2794.0 -487 2845.0 -513.5Q2896.0 -540 2990.0 -540Q3091.0 -540 3132.5 -505.0Q3174.0 -470 3174.0 -384V-160Q3174.0 -98 3186.0 -72.0Q3198.0 -46 3224.0 -46Q3234.0 -46 3247.5 -50.5Q3261.0 -55 3268.0 -68L3282.0 -44Q3270.0 -21 3238.0 -5.5Q3206.0 10 3171.0 10ZM2949.0 -51Q2985.0 -51 3014.0 -73.5Q3043.0 -96 3059.5 -134.0Q3076.0 -172 3076.0 -217V-296Q3000.0 -267 2955.0 -239.0Q2910.0 -211 2890.5 -183.5Q2871.0 -156 2871.0 -127Q2871.0 -93 2893.0 -72.0Q2915.0 -51 2949.0 -51Z";
 const NAVIRA_LEAF = "M0 0 C-6.5 -4 -7.5 -15 0 -24 C7.5 -15 6.5 -4 0 0 Z";
@@ -274,7 +274,7 @@ function Footer() {
   return (
     <footer className="s-foot">
       <div className="s-foot-top">
-        <nav className="s-foot-groups" aria-label={t("serious.footPages")}>
+        <nav className="s-foot-groups" aria-label={t("navira.footPages")}>
           {FOOTER.map(([name, pages]) => (
             <div key={name} className="s-foot-grp">
               <span className="s-foot-lab">{t(`footer.${name}`)}</span>
@@ -283,7 +283,7 @@ function Footer() {
           ))}
         </nav>
         <div className="s-foot-side">
-          {t("serious.footLine") && <span>{t("serious.footLine")}</span>}
+          {t("navira.footLine") && <span>{t("navira.footLine")}</span>}
           <span><bdi dir="ltr">© {new Date().getFullYear()} Navira</bdi></span>
         </div>
       </div>
@@ -415,7 +415,7 @@ export function PopMenu({ className, face, label, children, onToggle, menuClass 
   );
 }
 
-// How long the notice takes to go; matches s-peek-down in serious.css.
+// How long the notice takes to go; matches s-peek-down in navira.css.
 const PEEK_IN_MS = 420;
 
 // The commands that run in the background once started there (run): the smart search, and the ranking from the saved
@@ -511,7 +511,7 @@ function Screen() {
     case "files": return <Files />;
     case "settings": return <Settings />;
     case "cv": case "letter": return <Editor key={`${view}/${arg}`} kind={view} name={arg ?? ""} />;
-    default: return <HomeSerious />;
+    default: return <HomeView />;
   }
 }
 
@@ -524,7 +524,7 @@ const FONT_WAIT_MS = 3000;
 // unreachable): the whole page is covered by what happened and how to bring it back. It asks every few seconds, and
 // once the program answers the page loads afresh, the way it was left. Found so while the loading screen still shows
 // (fromBoot), it grows out of it once the loading screen has had its time (ready, the page's booted), the words rising
-// in (from-boot in serious-entry.css).
+// in (from-boot in navira-entry.css).
 const OFFLINE_RETRY_MS = 2500;
 // An update's moment away, waited out with the page as it is (App); how long the notice says it is updated, once it
 // is; and how lately the page was used to count as in use.
@@ -539,7 +539,7 @@ const SETTLE_MS = 2200;
 // (Sean 2026-11-28, the entry board's option ה, "קו על דיו") A dark screen with the name very large and faint at its
 // foot, the words, and one line across it broken in the middle, its two ends reaching toward each other and drawing
 // back while it waits; while it updates, the line whole with a green pulse running along it. The download is on a
-// green band at the foot, like the site's footer (serious-entry.css).
+// green band at the foot, like the site's footer (navira-entry.css).
 function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: boolean; updating: boolean }) {
   const { t } = useApp();
   const [phase, setPhase] = useState<"waiting" | "showing" | "settled">(fromBoot ? "waiting" : "settled");
@@ -599,7 +599,7 @@ function Offline({ fromBoot, ready, updating }: { fromBoot: boolean; ready: bool
                     {copied === "yes"
                       ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
                       : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" /><path d="M3 10.5V3.5a1 1 0 0 1 1-1h6.5" /></svg>}
-                    {t(copied === "yes" ? "serious.entry.copied" : "offline.macCopy")}
+                    {t(copied === "yes" ? "navira.entry.copied" : "offline.macCopy")}
                   </span>
                 </button>
               )
@@ -794,6 +794,43 @@ export function App() {
     history.replaceState(null, "", pagePath(page));
     setRoute([page, undefined]);
   }, [auth, loaded, view, s.intro?.done]);
+
+  // Each page opens at its top the first time it is opened since the site was, and where it was left when it is opened
+  // again (Sean 2026-11-29: going from page to page, the next page opened as far down as the last one had been
+  // scrolled, the window being one for them all). How far the window is scrolled is kept for each address as it goes,
+  // and set as an address is arrived at, before it paints. Where the page is still too short for it (its own content
+  // still coming in), it is set again as the page grows, for a moment, unless it is scrolled by hand first.
+  const scrolledTo = useRef(new Map<string, number>());
+  const scrollKey = useRef("");
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.id === "main" && scrollKey.current) scrolledTo.current.set(scrollKey.current, el.scrollTop);
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (auth !== "in" || !loaded || !main) return;
+    const key = location.pathname + location.search;
+    if (key === scrollKey.current) return;
+    scrollKey.current = key;
+    const want = scrolledTo.current.get(key) ?? 0;
+    main.scrollTop = want;
+    const body = main.querySelector(".main-body");
+    if (main.scrollTop >= want - 1 || !body) return;
+    const grows = new ResizeObserver(() => { main.scrollTop = want; if (main.scrollTop >= want - 1) stop(); });
+    const timer = setTimeout(() => stop(), 2000);
+    function stop() {
+      grows.disconnect();
+      clearTimeout(timer);
+      for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) main!.removeEventListener(kind, stop);
+    }
+    grows.observe(body);
+    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) main.addEventListener(kind, stop, { passive: true });
+    return stop;
+  }, [auth, loaded, view, arg]);
 
   // A page builds itself in, its frame first and then its words (build-in.ts), only after a
   // wait: the site opening (the header with it), or a page's own data coming in. A page whose data is already in, as

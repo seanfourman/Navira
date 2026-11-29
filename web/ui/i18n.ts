@@ -1,5 +1,5 @@
 // Every word the interface shows, in Hebrew and English. Both must have the same keys; ui.test.ts checks.
-import { PAGE_TEXT } from "./serious-text";
+import { PAGE_TEXT } from "./page-text";
 
 const he = {
   brand: { beta: "BETA" },
@@ -37,7 +37,7 @@ const he = {
     job: "משרה", cv: "קורות חיים", letter: "מכתב מקדים", new: "המשרות החדשות",
   },
   footer: { search: "חיפוש", work: "עבודה עם Navira", yours: "שלך" },
-  serious: {
+  navira: {
     nextLabel: "הצעד הבא", footLine: "", footPages: "עמודי האתר",
     open: "לפתוח", journey: "הדרך עד עכשיו",
     freshLabel: "משרות חדשות", freshTitle: "{n} משרות חדשות מחכות לך", freshNone: "אין משרות חדשות כרגע", freshMeta: "מסודרות לפי כמה שהן מתאימות, הכי מתאימות קודם.",
@@ -408,7 +408,7 @@ const he = {
     // A temporary conversation: kept nowhere, gone once left (agent.ts Session.temporary). What it promises is only that.
     temporary: {
       toggle: "שיחה זמנית", off: "חזרה לשיחה רגילה", title: "שיחה זמנית",
-      note: "השיחה לא נשמרת בשום מקום ונמחקת כשיוצאים ממנה. קבצים שנכתבים או משתנים בה, כמו קורות חיים, כן נשארים.",
+      note: "השיחה לא נשמרת בשום מקום ונמחקת כשיוצאים ממנה.\nקבצים שנכתבים או משתנים בה, כמו קורות חיים, כן נשארים.",
     },
     send: "שליחה", stop: "עצירה",
     steps: "{n} צעדים", step: "צעד אחד", 
@@ -732,7 +732,7 @@ const en: Dict = {
     job: "Job", cv: "CV", letter: "Cover letter", new: "New jobs",
   },
   footer: { search: "Search", work: "Working with Navira", yours: "Yours" },
-  serious: {
+  navira: {
     nextLabel: "Next step", footLine: "Job search, all in one place.", footPages: "The site's pages",
     open: "Open", journey: "The way so far",
     freshLabel: "New jobs", freshTitle: "{n} new jobs waiting for you", freshNone: "No new jobs right now", freshMeta: "Sorted by how well they fit, the best first.",
@@ -1095,7 +1095,7 @@ const en: Dict = {
     aside: { one: "One helper at work in the background", many: "{n} helpers at work in the background" },
     temporary: {
       toggle: "Temporary chat", off: "Back to a regular chat", title: "Temporary chat",
-      note: "This conversation isn't kept anywhere and is deleted once you leave it. Files I write or change in it, like a CV, stay.",
+      note: "This conversation isn't kept anywhere and is deleted once you leave it.\nFiles I write or change in it, like a CV, stay.",
     },
     send: "Send", stop: "Stop",
     steps: "{n} steps", step: "One step", 
@@ -1378,10 +1378,10 @@ const en: Dict = {
   },
 };
 
-// The redone pages keep their words in files of their own (serious-text.ts), put in here as serious.<page>.
+// The redone pages keep their words in files of their own (page-text.ts), put in here as navira.<page>.
 for (const [page, text] of Object.entries(PAGE_TEXT)) {
-  (he.serious as Record<string, any>)[page] = text.he;
-  (en.serious as Record<string, any>)[page] = text.en;
+  (he.navira as Record<string, any>)[page] = text.he;
+  (en.navira as Record<string, any>)[page] = text.en;
 }
 
 export const DICTS = { he, en };

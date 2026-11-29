@@ -1,14 +1,17 @@
 /* Navira's chat page (Sean 2026-11-27, from the boards in user/mockups/navira-redesign). Loaded after
-   serious.css; its rules are this page's own. His pick is option o3, "תאי צבע": the choices of a question are the home
+   navira.css; its rules are this page's own. His pick is option o3, "תאי צבע": the choices of a question are the home
    page's flat colour cells with white line drawings; your message is a block of ink; a document made in the
    conversation is a small page with open and download; the box to write in is a square panel. The list of
    conversations is option o4's box ("תמליל ממוספר"), in a drawer at the window's left edge that opens as the pointer
-   comes near (Sean 2026-11-27). The conversation stays in the dead middle (serious.css, "the conversation page"); the
-   few parts the page adds are views/chat-serious.tsx, switched in by views/chat.tsx. From the popups and parts boards
+   comes near (Sean 2026-11-27). The conversation stays in the dead middle (navira.css, "the conversation page"); the
+   few parts the page adds are views/chat-parts.tsx, switched in by views/chat.tsx. From the popups and parts boards
    (Sean 2026-11-28): the ⋯ menus as a sheet of rows, the level of thinking as a ruler, and voice typing in quiet ink; the
    conversation's own notes stay quiet lines (Sean took back the ledger); asking before a delete is ui/ask.tsx. */
 
-:root[data-look="serious"] .chat { --sch-soft: #d9d6cf; --sch-blue: #1f8ac4; --sch-yellow: #fab23a; --sch-green: #007354; }
+:root[data-look="navira"] .chat { --sch-soft: #d9d6cf; --sch-blue: #1f8ac4; --sch-yellow: #fab23a; --sch-green: #007354; }
+/* In the dark the faint rules stay faint; the colours of the cells and drawings stay as they are. */
+:root[data-look="navira"][data-theme="dark"] .chat { --sch-soft: #353431; }
+@media (prefers-color-scheme: dark) { :root[data-look="navira"]:not([data-theme="light"]) .chat { --sch-soft: #353431; } }
 @keyframes sch-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.7); opacity: 0.55; } }
 @keyframes sch-spin { to { rotate: 360deg; } }
 @keyframes sch-fade { from { opacity: 0; } }
@@ -16,7 +19,7 @@
 
 /* ---------- how a conversation stands: waiting in yellow (as the home page's cell of what waits), at work in the AI's
    colours, stopped in red ---------- */
-:root[data-look="serious"] .thread-mark.wave::before { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+:root[data-look="navira"] .thread-mark.wave::before { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
 .sch-st { flex: none; display: inline-block; width: var(--s-dot-sz); height: var(--s-dot-sz); border-radius: 0; }
 .sch-st.wait { background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
 .sch-st.stop { background: var(--bad); }
@@ -28,7 +31,7 @@
   animation: sch-spin 1.1s linear infinite;
 }
 
-/* The choices' line drawings (chat-serious.tsx ChoiceDrawing). */
+/* The choices' line drawings (chat-parts.tsx ChoiceDrawing). */
 .sch-draw { flex: none; width: 48px; height: 48px; overflow: visible; pointer-events: none; }
 .sch-draw path { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
 
@@ -36,43 +39,58 @@
 /* In a wide window it stands at the window's very left edge, whatever the language, from under the header's rule to the
    window's foot, always open (Sean 2026-11-27, the drawer that widened out of a rail in the margin dropped: "תעשה את זה
    רגיל פשוט שזה מתחבר ללמעלה"), on the page's own paper with no shadow. The header's rule reaches on over it to the
-   window's edge (chat-serious.tsx useSideList), so the list's hairline and the rule are one frame. The conversation
+   window's edge (chat-parts.tsx useSideList), so the list's hairline and the rule are one frame. The conversation
    keeps out of the list's room at both sides, so it stays in the dead middle and the list never covers it. A narrow
    window keeps its list that slides over the page from its button (styles.css). */
-:root[data-look="serious"] .chat > .threads { gap: 0; padding: 0; background: var(--paper); }
+:root[data-look="navira"] .chat > .threads { gap: 0; padding: 0; background: var(--paper); }
 @media (min-width: 1101px) {
-  :root[data-look="serious"] .chat { --sch-side: clamp(260px, 21vw, 300px); --s-side: calc(var(--sch-side) + 28px); overflow: clip; }
+  :root[data-look="navira"] .chat { --sch-side: clamp(260px, 21vw, 300px); --s-side: calc(var(--sch-side) + 28px); overflow: clip; }
   /* It unrolls down from the header's rule as the page comes, its hairline drawing down from the rule with it. */
-  :root[data-look="serious"] .chat > .threads.sch-side {
+  :root[data-look="navira"] .chat > .threads.sch-side {
     z-index: 6; inset: 0 auto 0 0; width: var(--sch-side); border: 0; border-right: 1px solid var(--line); background: var(--bg); box-shadow: none;
     animation: sch-unroll 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards;
   }
   @keyframes sch-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-  /* The copy of it that rolls back up into the rule as the page goes (chat-serious.tsx rollUp), over the next page. */
-  :root[data-look="serious"] .chat.sch-ghost { z-index: 6; display: block; background: none; pointer-events: none; }
-  :root[data-look="serious"] .chat.sch-ghost * { animation: none !important; }
+  /* The copy of it that rolls back up into the rule as the page goes (chat-parts.tsx rollUp), over the next page. */
+  :root[data-look="navira"] .chat.sch-ghost { z-index: 6; display: block; background: none; pointer-events: none; }
+  :root[data-look="navira"] .chat.sch-ghost * { animation: none !important; }
   /* The header's rule draws on leftward from where it starts to the window's edge as the page comes, and back into its
      start, a beat after the list has begun rolling up, as it goes (data-sch-side, "out" while it goes; set on the
      conversations page only). */
-  :root[data-look="serious"][data-sch-side] .s-top-row { position: relative; }
-  :root[data-look="serious"][data-sch-side] .s-top-row::after {
+  :root[data-look="navira"][data-sch-side] .s-top-row { position: relative; }
+  :root[data-look="navira"][data-sch-side] .s-top-row::after {
     content: ""; position: absolute; right: 100%; bottom: -1px; width: max(var(--s-gutter), (100vw - var(--s-max)) / 2); height: 1px; background: var(--line);
     transform-origin: 100% 50%; animation: sch-reach 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  :root[data-look="serious"][data-sch-side="out"] .s-top-row::after { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) 0.12s both; }
+  :root[data-look="navira"][data-sch-side="out"] .s-top-row::after { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) 0.12s both; }
   @keyframes sch-reach { from { scale: 0 1; } }
   @keyframes sch-draw-back { to { scale: 0 1; } }
-  /* Closed to the side from its head (Sean 2026-11-28, as ChatGPT's; chat.tsx Chat, chat-serious.tsx useSideList): the
+  /* On the conversations page the rule reaches the window's right edge too, over the temporary conversation's switch
+     (Sean 2026-11-29), whether the list is open or shut; drawn on with the page, and back as it goes. */
+  :root[data-look="navira"]:has(.chat > .threads.sch-side) .s-top-row { position: relative; }
+  :root[data-look="navira"]:has(.chat > .threads.sch-side) .s-top-row::before {
+    content: ""; position: absolute; left: 100%; bottom: -1px; width: max(var(--s-gutter), (100vw - var(--s-max)) / 2); height: 1px; background: var(--line);
+    transform-origin: 0 50%; animation: sch-reach 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  :root[data-look="navira"][data-sch-side="out"] .s-top-row::before { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) 0.12s both; }
+  /* Closed to the side from its head (Sean 2026-11-28, as ChatGPT's; chat.tsx Chat, chat-parts.tsx useSideList): the
      list slides out past the window's left edge as the rule draws back into its start, and slides back in as the rule
      draws on again. While it is shut, the conversation's own button at the window's left opens it, coming in from the
      side. */
-  :root[data-look="serious"] .chat > .threads.sch-side { transition: translate 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
-  :root[data-look="serious"] .chat.sch-shut > .threads.sch-side { translate: -100% 0; visibility: hidden; transition: translate 0.3s cubic-bezier(0.5, 0, 0.2, 1), visibility 0s linear 0.3s; }
-  :root[data-look="serious"][data-sch-side="shut"] .s-top-row::after { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) both; }
-  :root[data-look="serious"] .chat > .sch-open { position: absolute; top: 18px; left: 16px; z-index: 5; display: grid; animation: sch-peek 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s backwards; }
-  @keyframes sch-peek { from { translate: -14px 0; opacity: 0; } }
+  :root[data-look="navira"] .chat > .threads.sch-side { transition: translate 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+  :root[data-look="navira"] .chat.sch-shut > .threads.sch-side { translate: -100% 0; visibility: hidden; transition: translate 0.3s cubic-bezier(0.5, 0, 0.2, 1), visibility 0s linear 0.3s; }
+  :root[data-look="navira"][data-sch-side="shut"] .s-top-row::after { animation: sch-draw-back 0.3s cubic-bezier(0.5, 0, 0.2, 1) both; }
+  /* The button that closes the list and opens it again, standing where the list's head keeps its place (its padding: 20
+     pixels down, 18 in), still while the list slides out from under it and back (Sean 2026-11-29). It comes with the
+     list as the page opens, and gives way while the search lies open across the head. */
+  :root[data-look="navira"] .chat > .sch-toggle { position: absolute; top: 20px; left: 18px; z-index: 7; background: var(--bg); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease, opacity 0.15s ease; animation: sch-toggle-in 0.3s ease 0.12s backwards; }
+  [dir="ltr"]:root[data-look="navira"] .chat > .sch-toggle { left: calc(var(--sch-side) - 18px - var(--s-ctl)); }
+  :root[data-look="navira"] .chat > .sch-toggle:hover { background: var(--ink); }
+  :root[data-look="navira"] .chat:has(.threads-search) > .sch-toggle { opacity: 0; pointer-events: none; }
+  @keyframes sch-toggle-in { from { opacity: 0; } }
+  .sch-spot { visibility: hidden; }
   /* The left edge is the list's, so the conversation's slim scrollbar keeps to the right one. */
-  :root[data-look="serious"] .chat .log-frame > .thin-bar { inset-inline: auto; right: 3px; }
+  :root[data-look="navira"] .chat .log-frame > .thin-bar { inset-inline: auto; right: 3px; }
 }
 
 /* The head, as ChatGPT's (Sean 2026-11-28): the list's name large and thin, and at the row's far end square buttons in a
@@ -81,7 +99,7 @@
    name side by side from the list's start, not in the middle (Sean 2026-11-28: "אל תמרכז את זה"), turning to ink under the pointer as a tile does (Sean 2026-11-28: "מלבן לאורך"). */
 .sch-head { flex: none; padding: 20px 18px 16px; }
 .sch-head-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: var(--s-ctl); }
-:root[data-look="serious"] .sch-head-title { flex: 1; min-width: 0; margin: 0; color: var(--ink); font: 300 28px/1 var(--s-head); }
+:root[data-look="navira"] .sch-head-title { flex: 1; min-width: 0; margin: 0; color: var(--ink); font: 300 28px/1 var(--s-head); }
 .sch-round {
   flex: none; display: inline-grid; place-items: center; width: var(--s-ctl); height: var(--s-ctl); padding: 0; border: 1px solid var(--line); border-radius: 0; background: none;
   color: var(--ink); text-decoration: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
@@ -99,11 +117,11 @@
 .sch-new:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* The search opens out of its square button across the head's row (chat.tsx openSearch): a square field in a fine rule. */
 /* The search box lies over the head's row, the row's full width, opening out of the search square (ChatList). */
-:root[data-look="serious"] .sch-head .threads-search { position: absolute; z-index: 2; top: calc(50% - var(--s-ctl) / 2); inset-inline: 0; margin: 0; height: var(--s-ctl); padding-inline: 14px 4px; border-radius: 0; background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s ease; }
-:root[data-look="serious"] .sch-head .threads-search:focus-within { box-shadow: inset 0 0 0 1px var(--ink); }
-:root[data-look="serious"] .sch-head .threads-search :is(input, input:hover, input:focus) { color: var(--ink); font: 400 14.5px/1 var(--s-sans); }
-:root[data-look="serious"] .sch-head .threads-search input::placeholder { color: var(--ink-3); opacity: 1; }
-:root[data-look="serious"] .sch-head .threads-search-x { width: var(--s-ctl-sm); height: var(--s-ctl-sm); transition: background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="navira"] .sch-head .threads-search { position: absolute; z-index: 2; top: calc(50% - var(--s-ctl) / 2); inset-inline: 0; margin: 0; height: var(--s-ctl); padding-inline: 14px 4px; border-radius: 0; background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s ease; }
+:root[data-look="navira"] .sch-head .threads-search:focus-within { box-shadow: inset 0 0 0 1px var(--ink); }
+:root[data-look="navira"] .sch-head .threads-search :is(input, input:hover, input:focus) { color: var(--ink); font: 400 14.5px/1 var(--s-sans); }
+:root[data-look="navira"] .sch-head .threads-search input::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="navira"] .sch-head .threads-search-x { width: var(--s-ctl-sm); height: var(--s-ctl-sm); transition: background-color 0.2s ease, color 0.2s ease; }
 
 /* The daily run, the files and the tools as three tiles between thin rules, each its icon, its name and a small line in
    the mono letters; a tile turns to ink under the pointer, its icon staying where it is (Sean 2026-11-28: "אל תעלה
@@ -120,63 +138,63 @@
 .sch-tile .icon { width: 22px; height: 22px; }
 .sch-tile span { max-width: 100%; overflow: hidden; font: 400 12.5px/1.2 var(--s-sans); text-overflow: ellipsis; white-space: nowrap; }
 .sch-tile small { min-height: 11px; color: var(--ink-3); font: 400 11px/1 var(--s-mono); transition: color 0.2s ease; }
-.sch-tile:is(:hover, .on) small { color: rgb(251 247 240 / 65%); }
+.sch-tile:is(:hover, .on) small { color: color-mix(in srgb, var(--bg) 65%, transparent); }
 
 /* The groups, headed in the headings' letters, the pinned and the projects with their icons, the projects' with a new
    one as a green link at the heading's end, its plus turning a quarter under the pointer. */
-:root[data-look="serious"] .threads-list { padding: 0 18px 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+:root[data-look="navira"] .threads-list { padding: 0 18px 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
 /* Its slim bar at the list's right edge, by the line between it and the conversation, in either language: the names
    keep the left (Sean 2026-11-28: "תזיז את ה THUMB של ה SCROLLBAR שם עוד ימינה"). */
-:root[data-look="serious"] .threads-scroll > .thin-bar { inset-inline: auto; right: 2px; }
+:root[data-look="navira"] .threads-scroll > .thin-bar { inset-inline: auto; right: 2px; }
 /* It shows only while the list scrolls, the pointer moves in it or it is held, and fades out after a moment of
    stillness (Sean 2026-11-29: "תעלים את ה THUMB אם אני לא זז הרבה זמן"). */
-:root[data-look="serious"] .threads-scroll > .thin-bar { opacity: 0; transition: opacity 0.5s ease; }
-:root[data-look="serious"] .threads-scroll > .thin-bar:is(.awake, .dragging, :hover) { opacity: 1; transition-duration: 0.15s; }
-:root[data-look="serious"] .thread-group { gap: 0; padding-top: 0; }
-:root[data-look="serious"] .thread-group > h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); }
-:root[data-look="serious"] .thread-group > h2 > .icon { flex: none; width: 15px; height: 15px; color: var(--ink-2); }
-:root[data-look="serious"] .thread-group-count { margin-inline-start: auto; color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
+:root[data-look="navira"] .threads-scroll > .thin-bar { opacity: 0; transition: opacity 0.5s ease; }
+:root[data-look="navira"] .threads-scroll > .thin-bar:is(.awake, .dragging, :hover) { opacity: 1; transition-duration: 0.15s; }
+:root[data-look="navira"] .thread-group { gap: 0; padding-top: 0; }
+:root[data-look="navira"] .thread-group > h2 { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); }
+:root[data-look="navira"] .thread-group > h2 > .icon { flex: none; width: 15px; height: 15px; color: var(--ink-2); }
+:root[data-look="navira"] .thread-group-count { margin-inline-start: auto; color: var(--ink-3); font: 400 12px/1 var(--s-mono); }
 .sch-newp { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding: 2px 0; border: 0; background: none; color: var(--primary); font: 400 13px/1 var(--s-sans); cursor: pointer; transition: gap 0.25s ease, color 0.2s ease; }
 .sch-newp .icon { width: 14px; height: 14px; transition: rotate 0.3s ease; }
 .sch-newp:hover { gap: 6px; color: var(--primary-edge); }
 .sch-newp:hover .icon { rotate: 90deg; }
 .sch-newp:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* The way back from the archive or the daily run's conversations, as a heading. */
-:root[data-look="serious"] .threads-back button { gap: 6px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); transition: color 0.2s ease; }
-:root[data-look="serious"] .threads-back button:hover { color: var(--primary); }
-:root[data-look="serious"] .threads-back .icon { width: 15px; height: 15px; transition: translate 0.25s ease; }
-:root[data-look="serious"][dir="rtl"] .threads-back button:hover .icon { translate: 3px 0; }
-:root[data-look="serious"][dir="ltr"] .threads-back button:hover .icon { translate: -3px 0; }
+:root[data-look="navira"] .threads-back button { gap: 6px; padding: 0; color: var(--ink); font: 300 17px/1.2 var(--s-head); transition: color 0.2s ease; }
+:root[data-look="navira"] .threads-back button:hover { color: var(--primary); }
+:root[data-look="navira"] .threads-back .icon { width: 15px; height: 15px; transition: translate 0.25s ease; }
+:root[data-look="navira"][dir="rtl"] .threads-back button:hover .icon { translate: 3px 0; }
+:root[data-look="navira"][dir="ltr"] .threads-back button:hover .icon { translate: -3px 0; }
 
 /* A row: its title as wide as its words, with a green line drawing in under it under the pointer and staying under
    the open conversation's, whose words turn green; at its end a mark only while it needs a look, which gives way to
    its pin and its ⋯ under the pointer. No ground under a row: the line is its mark. A conversation's row reads left to
    right in either language (Sean 2026-11-28: "תעשה שהשמות בצד שמאל והשלוש נקודות בצד ימין עם ה PIN"): its title at
    the left, Hebrew too, and its mark, pin and ⋯ at the right. */
-:root[data-look="serious"] .threads .thread {
+:root[data-look="navira"] .threads .thread {
   min-height: 32px; gap: 10px; padding-inline: 0; border-radius: 0; background: none; color: var(--ink); font: 400 14.5px/1.2 var(--s-sans);
 }
-:root[data-look="serious"] .threads .thread.current { font-weight: 400; }
-:root[data-look="serious"][dir="rtl"] .thread.thread-row { flex-direction: row-reverse; }
-:root[data-look="serious"] .threads .thread.thread-row .thread-title { margin-inline: 0; margin-right: auto; }
-:root[data-look="serious"] .threads :is(.thread-row, .project-row) .thread-title {
+:root[data-look="navira"] .threads .thread.current { font-weight: 400; }
+:root[data-look="navira"][dir="rtl"] .thread.thread-row { flex-direction: row-reverse; }
+:root[data-look="navira"] .threads .thread.thread-row .thread-title { margin-inline: 0; margin-right: auto; }
+:root[data-look="navira"] .threads :is(.thread-row, .project-row) .thread-title {
   flex: 0 1 auto; min-width: 0; margin-inline-end: auto; padding-bottom: 3px; text-align: start; -webkit-mask: none; mask: none;
   background: linear-gradient(var(--s-bright), var(--s-bright)) no-repeat 100% 100% / 0 1.5px;
   transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), color 0.2s ease;
 }
 /* The line draws from where its words start, by their own language: an English title's from the left, a Hebrew one's
    from the right (Sean 2026-11-28: "אם זה באנגלית אז זה צריך ללכת משמאל לימין"). */
-:root[data-look="serious"] .threads :is(.thread-row, .project-row) .thread-title:dir(ltr) { background-position: 0 100%; }
-:root[data-look="serious"] .threads :is(.thread-row, .project-row) .thread-title:dir(rtl) { background-position: 100% 100%; }
-:root[data-look="serious"] .threads :is(.thread-row, .project-row):is(:hover, :has(:focus-visible)) .thread-title,
-:root[data-look="serious"] .threads .project-row .thread-link[aria-expanded="true"] .thread-title { background-size: 100% 1.5px; }
-:root[data-look="serious"] .threads .thread-row.current .thread-title { background-size: 100% 1.5px; color: var(--primary); }
-:root[data-look="serious"] .threads .project-row .thread-link > .icon { display: none; }
-:root[data-look="serious"] .threads :is(.project-count, .sch-count) { flex: none; min-width: 0; margin-inline-start: auto; padding: 0; border-radius: 0; background: none; color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); }
+:root[data-look="navira"] .threads :is(.thread-row, .project-row) .thread-title:dir(ltr) { background-position: 0 100%; }
+:root[data-look="navira"] .threads :is(.thread-row, .project-row) .thread-title:dir(rtl) { background-position: 100% 100%; }
+:root[data-look="navira"] .threads :is(.thread-row, .project-row):is(:hover, :has(:focus-visible)) .thread-title,
+:root[data-look="navira"] .threads .project-row .thread-link[aria-expanded="true"] .thread-title { background-size: 100% 1.5px; }
+:root[data-look="navira"] .threads .thread-row.current .thread-title { background-size: 100% 1.5px; color: var(--primary); }
+:root[data-look="navira"] .threads .project-row .thread-link > .icon { display: none; }
+:root[data-look="navira"] .threads :is(.project-count, .sch-count) { flex: none; min-width: 0; margin-inline-start: auto; padding: 0; border-radius: 0; background: none; color: var(--ink-3); font: 400 11.5px/1 var(--s-mono); }
 /* A project's count at the row's very end, its ⋯ coming in over it under the pointer. */
-:root[data-look="serious"] .threads .project-row > .thread-more { position: absolute; top: 50%; inset-inline-end: 0; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
-:root[data-look="serious"] .threads .project-count { transition: opacity 0.15s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
-:root[data-look="serious"] .threads .project-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .project-count { opacity: 0; scale: 0.8; }
+:root[data-look="navira"] .threads .project-row > .thread-more { position: absolute; top: 50%; inset-inline-end: 0; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
+:root[data-look="navira"] .threads .project-count { transition: opacity 0.15s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+:root[data-look="navira"] .threads .project-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .project-count { opacity: 0; scale: 0.8; }
 /* The pin and the ⋯ show only under the pointer (or with a keyboard's focus in the row, or its menu open), the open
    conversation's too, and keep no room until then (Sean 2026-11-28: "צריך להראות את ה PIN וה 3 נקודות רק כשאני ב
    HOVER", "אתה משאיר לזה מקום תמיד"). As they come (Sean's pick on the row buttons board, 2026-11-28: "שילוב של ג ו
@@ -184,65 +202,65 @@
    out of a point there with a small spring. A mark that needs a look stands at the end where the ⋯ will be, and
    shrinks away as the ⋯ grows in its place. As they go, they shrink back quickly and the title grows back. The pin
    stands close by the ⋯ (Sean 2026-11-28: "תקריב קצת את ה 2 אייקונים"). */
-:root[data-look="serious"] .threads .thread.thread-row { gap: 0; transition: padding-right 0.22s cubic-bezier(0.4, 0, 1, 1); }
-:root[data-look="serious"] .threads .thread.thread-row:has(> .thread-end > :is(.thread-mark, .thread-dot)) { padding-right: 28px; }
-:root[data-look="serious"] .threads .thread-end { position: static; margin: 0; }
-:root[data-look="serious"] .threads .thread-end > :is(.thread-mark, .thread-dot) {
+:root[data-look="navira"] .threads .thread.thread-row { gap: 0; transition: padding-right 0.22s cubic-bezier(0.4, 0, 1, 1); }
+:root[data-look="navira"] .threads .thread.thread-row:has(> .thread-end > :is(.thread-mark, .thread-dot)) { padding-right: 28px; }
+:root[data-look="navira"] .threads .thread-end { position: static; margin: 0; }
+:root[data-look="navira"] .threads .thread-end > :is(.thread-mark, .thread-dot) {
   position: absolute; top: 50%; right: 14px; margin: 0; translate: 50% -50%; opacity: 1; scale: 1; transition: scale 0.18s cubic-bezier(0.4, 0, 1, 1) 0.06s;
 }
-:root[data-look="serious"] .threads .thread-row .thread-more { position: absolute; top: 50%; right: 0; left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
-:root[data-look="serious"] .threads .thread-row .thread-pin { position: absolute; top: 50%; right: calc(var(--s-ctl-sm) + 4px); left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
-:root[data-look="serious"] .threads .thread-row :is(.thread-pin, .thread-more) {
+:root[data-look="navira"] .threads .thread-row .thread-more { position: absolute; top: 50%; right: 0; left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
+:root[data-look="navira"] .threads .thread-row .thread-pin { position: absolute; top: 50%; right: calc(var(--s-ctl-sm) + 4px); left: auto; z-index: 2; width: var(--s-ctl-sm); height: var(--s-ctl-sm); margin: calc(var(--s-ctl-sm) / -2) 0 0; }
+:root[data-look="navira"] .threads .thread-row :is(.thread-pin, .thread-more) {
   opacity: 1; scale: 0; pointer-events: none;
   transition: scale 0.16s cubic-bezier(0.4, 0, 1, 1), background-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .threads .thread.thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) {
+:root[data-look="navira"] .threads .thread.thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) {
   padding-right: calc(var(--s-ctl-sm) * 2 + 12px); transition: padding-right 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-:root[data-look="serious"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .thread-end > :is(.thread-mark, .thread-dot) {
+:root[data-look="navira"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .thread-end > :is(.thread-mark, .thread-dot) {
   opacity: 1; scale: 0; transition: scale 0.18s cubic-bezier(0.4, 0, 1, 1);
 }
-:root[data-look="serious"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) :is(.thread-pin, .thread-more) {
+:root[data-look="navira"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) :is(.thread-pin, .thread-more) {
   scale: 1; pointer-events: auto; transition: scale 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s, background-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .thread-pin { transition-delay: 0.12s, 0s, 0s; }
+:root[data-look="navira"] .threads .thread-row:is(:hover, :has(:focus-visible), :has(.thread-more[aria-expanded="true"])) .thread-pin { transition-delay: 0.12s, 0s, 0s; }
 /* A touch screen has no pointer to hover: the open conversation keeps its pin and ⋯ in sight there, so it can still
    be renamed, pinned or deleted, its title making room for them. */
 @media (hover: none) {
-  :root[data-look="serious"] .threads .thread.thread-row.current { padding-right: calc(var(--s-ctl-sm) * 2 + 12px); }
-  :root[data-look="serious"] .threads .thread-row.current :is(.thread-pin, .thread-more) { scale: 1; pointer-events: auto; }
-  :root[data-look="serious"] .threads .thread-row.current .thread-end > :is(.thread-mark, .thread-dot) { scale: 0; }
+  :root[data-look="navira"] .threads .thread.thread-row.current { padding-right: calc(var(--s-ctl-sm) * 2 + 12px); }
+  :root[data-look="navira"] .threads .thread-row.current :is(.thread-pin, .thread-more) { scale: 1; pointer-events: auto; }
+  :root[data-look="navira"] .threads .thread-row.current .thread-end > :is(.thread-mark, .thread-dot) { scale: 0; }
 }
 /* Their ground under the pointer is square, as every button's now (Sean 2026-11-28: "עם גרסה מרובעת"). */
-:root[data-look="serious"] .threads :is(.thread-pin, .thread-more) { border-radius: 0; color: var(--ink-2); }
-:root[data-look="serious"] .threads :is(.thread-pin, .thread-more):hover, :root[data-look="serious"] .threads .thread-more[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+:root[data-look="navira"] .threads :is(.thread-pin, .thread-more) { border-radius: 0; color: var(--ink-2); }
+:root[data-look="navira"] .threads :is(.thread-pin, .thread-more):hover, :root[data-look="navira"] .threads .thread-more[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
 /* A row comes in softly, as the list changes (a drawer opened, a search, a name changed). */
-:root[data-look="serious"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty):not(.leaving) { animation: sch-fade 0.28s ease both; }
-:root[data-look="serious"] .threads .thread-title mark { border-radius: 0; background: color-mix(in srgb, var(--s-bright) 28%, transparent); }
-:root[data-look="serious"] .threads .thread.editing input {
+:root[data-look="navira"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty):not(.leaving) { animation: sch-fade 0.28s ease both; }
+:root[data-look="navira"] .threads .thread-title mark { border-radius: 0; background: color-mix(in srgb, var(--s-bright) 28%, transparent); }
+:root[data-look="navira"] .threads .thread.editing input {
   height: 32px; min-height: 32px; padding-inline: 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none; font: 400 14.5px/1 var(--s-sans);
 }
 /* A project's conversations set in along a faint line. */
-:root[data-look="serious"] .project-threads { gap: 0; margin-inline-start: 2px; padding-inline-start: 12px; border-inline-start-color: var(--sch-soft); }
-:root[data-look="serious"] .threads .fold > div { min-width: 0; }
-:root[data-look="serious"] .project-empty, :root[data-look="serious"] .threads-none { padding-inline: 0; color: var(--ink-3); font: 400 13px/1.4 var(--s-sans); }
+:root[data-look="navira"] .project-threads { gap: 0; margin-inline-start: 2px; padding-inline-start: 12px; border-inline-start-color: var(--sch-soft); }
+:root[data-look="navira"] .threads .fold > div { min-width: 0; }
+:root[data-look="navira"] .project-empty, :root[data-look="navira"] .threads-none { padding-inline: 0; color: var(--ink-3); font: 400 13px/1.4 var(--s-sans); }
 /* The archive at the foot, over a thin rule, its count apart at the row's end; its name drawn under as a row's. */
-:root[data-look="serious"] .threads-archive {
+:root[data-look="navira"] .threads-archive {
   flex: none; gap: 10px; min-height: 0; margin: 0 18px; padding: 14px 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none;
   color: var(--ink); font: 400 14.5px/1 var(--s-sans);
 }
-:root[data-look="serious"] .threads-archive:hover { background: none; color: var(--ink); }
-:root[data-look="serious"] .threads-archive .icon { width: 18px; height: 18px; color: var(--ink-2); }
-:root[data-look="serious"] .threads-archive > span:not(.sch-count) {
+:root[data-look="navira"] .threads-archive:hover { background: none; color: var(--ink); }
+:root[data-look="navira"] .threads-archive .icon { width: 18px; height: 18px; color: var(--ink-2); }
+:root[data-look="navira"] .threads-archive > span:not(.sch-count) {
   padding-bottom: 3px; background: linear-gradient(var(--s-bright), var(--s-bright)) no-repeat 100% 100% / 0 1.5px; transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:root[data-look="serious"][dir="ltr"] .threads-archive > span:not(.sch-count) { background-position: 0 100%; }
-:root[data-look="serious"] .threads-archive:is(:hover, :focus-visible) > span:not(.sch-count) { background-size: 100% 1.5px; }
+:root[data-look="navira"][dir="ltr"] .threads-archive > span:not(.sch-count) { background-position: 0 100%; }
+:root[data-look="navira"] .threads-archive:is(:hover, :focus-visible) > span:not(.sch-count) { background-size: 100% 1.5px; }
 
 /* ---------- the title: what kind of conversation it is, what it is about, and its marks in one quiet line ---------- */
-:root[data-look="serious"] .convo > .chat-top { flex-direction: column; gap: 12px; padding: 26px 24px 14px; }
+:root[data-look="navira"] .convo > .chat-top { flex-direction: column; gap: 12px; padding: 26px 24px 14px; }
 /* Over the conversation, so a menu that opens from its marks (LinkedFiles) lies over what is under it. */
-:root[data-look="serious"] .convo > .chat-top { position: relative; z-index: 6; }
+:root[data-look="navira"] .convo > .chat-top { position: relative; z-index: 6; }
 /* Under the title, what the conversation is about and how it stands, as one quiet line of small capitals: thin rules
    between them, the state first with its mark (the flower turning while at work, a small square while waiting or stopped). */
 .sch-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 0; max-width: 100%; animation: s-rise 0.5s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
@@ -266,7 +284,7 @@
 @keyframes sl-out { from { clip-path: inset(0 -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); } }
 .sl-panel .model-panel-title { margin: 8px 16px 4px; }
 .sl-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-block: 4px; padding-inline: 16px 10px; }
-.sl-row + .sl-row { border-top: 1px solid var(--line-soft, #e3dfd6); }
+.sl-row + .sl-row { border-top: 1px solid var(--line-soft, color-mix(in srgb, var(--ink) 6%, var(--soft))); }
 .sl-row > .icon { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
 .sl-name { display: grid; flex: 1; min-width: 0; }
 .sl-name bdi { overflow: hidden; color: var(--ink); font: 400 14px/1.35 var(--s-sans); text-overflow: ellipsis; white-space: nowrap; }
@@ -277,45 +295,45 @@
 @media (prefers-reduced-motion: reduce) { .sl-panel, .sl-panel.closing { animation: none; } .sl-btn, .sl-btn .icon { transition: none; } }
 
 /* ---------- the conversation ---------- */
-:root[data-look="serious"] .log-column { gap: 18px; padding-top: 20px; }
+:root[data-look="navira"] .log-column { gap: 18px; padding-top: 20px; }
 /* What scrolls fades out under the title and over the box to write in, the first and last of it clear of the fades. */
-:root[data-look="serious"] .convo .log { -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); }
-:root[data-look="serious"] .msg-text { font-size: 16.5px; line-height: 1.7; }
-:root[data-look="serious"] .convo .md :is(pre, code) { border-radius: 0; }
+:root[data-look="navira"] .convo .log { -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); }
+:root[data-look="navira"] .msg-text { font-size: 16.5px; line-height: 1.7; }
+:root[data-look="navira"] .convo .md :is(pre, code) { border-radius: 0; }
 /* Your message: a block of ink at the column's end, what was attached as rows at its top, each a file's name in the mono
    letters and its size at the row's end, over a faint rule; a picture in a frame of the ink. */
-:root[data-look="serious"] .msg-user { align-self: flex-end; align-items: stretch; gap: 0; max-width: min(64%, 520px); background: var(--ink); color: var(--bg); animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-:root[data-look="serious"] .msg-files { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 0; max-width: none; }
-:root[data-look="serious"] .msg-files > * { border-bottom: 1px solid rgb(251 247 240 / 18%); }
-:root[data-look="serious"] .msg-user > .msg-files:last-child > :last-child { border-bottom: 0; }
-:root[data-look="serious"] .msg-file { gap: 10px; max-width: none; padding: 11px 18px; border: 0; border-bottom: 1px solid rgb(251 247 240 / 18%); border-radius: 0; background: none; color: inherit; transition: background-color 0.2s ease; }
-:root[data-look="serious"] .msg-file:hover { border-color: rgb(251 247 240 / 18%); background: rgb(251 247 240 / 7%); }
-:root[data-look="serious"] .msg-file .attached-mark { width: auto; height: auto; border-radius: 0; background: none; color: inherit; }
-:root[data-look="serious"] .msg-file .attached-mark .icon { width: 16px; height: 16px; }
-:root[data-look="serious"] .msg-file .attached-name { flex: 1; flex-direction: row; align-items: baseline; gap: 18px; }
-:root[data-look="serious"] .msg-file .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
-:root[data-look="serious"] .msg-file .attached-name small { flex: none; margin-inline-start: auto; color: rgb(251 247 240 / 60%); font: 400 12px/1.3 var(--s-mono); }
-:root[data-look="serious"] .msg-image { padding: 8px; border: 0; border-radius: 0; }
-:root[data-look="serious"] .msg-image img { max-width: 100%; max-height: 260px; }
-:root[data-look="serious"] .msg-bubble { max-width: none; padding: 11px 18px 13px; border-radius: 0; background: none; color: inherit; font: 400 16px/1.55 var(--s-sans); }
+:root[data-look="navira"] .msg-user { align-self: flex-end; align-items: stretch; gap: 0; max-width: min(64%, 520px); background: var(--ink); color: var(--bg); animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="navira"] .msg-files { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 0; max-width: none; }
+:root[data-look="navira"] .msg-files > * { border-bottom: 1px solid color-mix(in srgb, var(--bg) 18%, transparent); }
+:root[data-look="navira"] .msg-user > .msg-files:last-child > :last-child { border-bottom: 0; }
+:root[data-look="navira"] .msg-file { gap: 10px; max-width: none; padding: 11px 18px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--bg) 18%, transparent); border-radius: 0; background: none; color: inherit; transition: background-color 0.2s ease; }
+:root[data-look="navira"] .msg-file:hover { border-color: color-mix(in srgb, var(--bg) 18%, transparent); background: color-mix(in srgb, var(--bg) 7%, transparent); }
+:root[data-look="navira"] .msg-file .attached-mark { width: auto; height: auto; border-radius: 0; background: none; color: inherit; }
+:root[data-look="navira"] .msg-file .attached-mark .icon { width: 16px; height: 16px; }
+:root[data-look="navira"] .msg-file .attached-name { flex: 1; flex-direction: row; align-items: baseline; gap: 18px; }
+:root[data-look="navira"] .msg-file .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
+:root[data-look="navira"] .msg-file .attached-name small { flex: none; margin-inline-start: auto; color: color-mix(in srgb, var(--bg) 60%, transparent); font: 400 12px/1.3 var(--s-mono); }
+:root[data-look="navira"] .msg-image { padding: 8px; border: 0; border-radius: 0; }
+:root[data-look="navira"] .msg-image img { max-width: 100%; max-height: 260px; }
+:root[data-look="navira"] .msg-bubble { max-width: none; padding: 11px 18px 13px; border-radius: 0; background: none; color: inherit; font: 400 16px/1.55 var(--s-sans); }
 
 /* The steps: the kinds as a stack of flat colour squares with white icons, how many and how long, and its arrow, which
    turns over as it opens and nudges down under the pointer; no rule under it. */
-:root[data-look="serious"] .steps { margin-bottom: -4px; padding-bottom: 6px; color: var(--ink-2); font-size: 14px; }
-:root[data-look="serious"] .steps::after { display: none; }
-:root[data-look="serious"] .steps-head { gap: 12px; }
-:root[data-look="serious"] .steps-title strong { color: var(--ink); font-weight: 500; }
-:root[data-look="serious"] .steps-title > span:not(.steps-now) { color: var(--ink-2); }
-:root[data-look="serious"] .steps-head > .icon-down { rotate: 0deg; transition: rotate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.25s ease, color 0.2s ease; }
-:root[data-look="serious"] .steps-head[aria-expanded="true"] > .icon-down { rotate: 180deg; }
-:root[data-look="serious"] .steps-head:hover > .icon-down { translate: 0 2px; }
-:root[data-look="serious"] .steps-stack .step-icon { width: 24px; height: 24px; background: var(--ink-3); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
-:root[data-look="serious"] .steps-stack .step-icon .icon { width: 13px; height: 13px; }
-:root[data-look="serious"] .steps-stack .step-icon.web { background: var(--sch-blue); }
-:root[data-look="serious"] .steps-stack .step-icon.write { background: var(--sch-green); }
-:root[data-look="serious"] .steps-stack .step-icon.judge { background: var(--sch-yellow); color: var(--ink); }
-:root[data-look="serious"] .steps-stack .step-icon.keep { background: var(--ink); }
-:root[data-look="serious"] .settled { animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="navira"] .steps { margin-bottom: -4px; padding-bottom: 6px; color: var(--ink-2); font-size: 14px; }
+:root[data-look="navira"] .steps::after { display: none; }
+:root[data-look="navira"] .steps-head { gap: 12px; }
+:root[data-look="navira"] .steps-title strong { color: var(--ink); font-weight: 500; }
+:root[data-look="navira"] .steps-title > span:not(.steps-now) { color: var(--ink-2); }
+:root[data-look="navira"] .steps-head > .icon-down { rotate: 0deg; transition: rotate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.25s ease, color 0.2s ease; }
+:root[data-look="navira"] .steps-head[aria-expanded="true"] > .icon-down { rotate: 180deg; }
+:root[data-look="navira"] .steps-head:hover > .icon-down { translate: 0 2px; }
+:root[data-look="navira"] .steps-stack .step-icon { width: 24px; height: 24px; background: var(--ink-3); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+:root[data-look="navira"] .steps-stack .step-icon .icon { width: 13px; height: 13px; }
+:root[data-look="navira"] .steps-stack .step-icon.web { background: var(--sch-blue); }
+:root[data-look="navira"] .steps-stack .step-icon.write { background: var(--sch-green); }
+:root[data-look="navira"] .steps-stack .step-icon.judge { background: var(--sch-yellow); color: #1b1917; }
+:root[data-look="navira"] .steps-stack .step-icon.keep { background: var(--ink); color: var(--s-black-on); }
+:root[data-look="navira"] .settled { animation: s-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 
 /* A document the conversation made, as a page laid down (Sean's pick on the document board, 2026-11-28, option o2 "דף
    מונח"; the boxed card with its pills went): no box, its page in small, larger, with its corner folded, and beside it
@@ -323,44 +341,44 @@
    for, each on one line, and at the page's foot the ways to open it and to save it as quiet words; the words
    stand exactly as tall as the page, never running on under it (Sean 2026-11-28: "שהדף יהיה באותו אורך עם הטקסטים
    ושזה לא ימשיך אחרי"), the page tall enough that they don't crowd ("יותר מדי CLUMPED TOGETHER אולי תאריך את הדף"). Under the pointer the page's outline turns to ink. Being written, its page fills line by line beside its lit name. */
-:root[data-look="serious"] .doc-card {
+:root[data-look="navira"] .doc-card {
   display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: stretch; gap: 26px; width: 100%; padding: 6px 0; border: 0; border-radius: 0;
   background: none; box-shadow: none;
 }
-:root[data-look="serious"] .doc-tile { width: 86px; height: auto; overflow: visible; border-radius: 0; background: none; }
-:root[data-look="serious"] .doc-page {
+:root[data-look="navira"] .doc-tile { width: 86px; height: auto; overflow: visible; border-radius: 0; background: none; }
+:root[data-look="navira"] .doc-page {
   position: relative; width: 86px; height: 122px; margin: 0; padding: 14px 11px; gap: 6px; overflow: hidden; border: 1px solid var(--sch-soft); border-radius: 0;
   background: var(--paper); box-shadow: none; rotate: 0deg; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); transition: border-color 0.2s ease;
 }
-:root[data-look="serious"] .doc-page::after { content: ""; position: absolute; top: -1px; right: -1px; width: 16px; height: 16px; background: linear-gradient(225deg, var(--bg) 50%, var(--sch-soft) 50%); }
-:root[data-look="serious"] .doc-card:not(.ghost):hover .doc-page { translate: none; rotate: 0deg; border-color: var(--ink); }
-:root[data-look="serious"] .doc-page > :is(i, b, span) { transform-origin: 0 50%; }
-:root[data-look="serious"] .doc-page > i { height: 3px; border-radius: 0; background: var(--sch-soft); }
-:root[data-look="serious"] .doc-page .dp-title { width: 62%; height: 5px; margin-bottom: 2px; background: var(--ink-2); }
-:root[data-look="serious"] .doc-page .dp-name { color: var(--ink); font-size: 7px; }
-:root[data-look="serious"] .doc-page .dp-sub { width: 40%; background: var(--ink-3); opacity: 0.6; }
-:root[data-look="serious"] .doc-page .dp-sec { width: 34%; background: var(--sch-green); }
-:root[data-look="serious"] .doc-card.letter .doc-page .dp-sec { background: var(--sch-yellow); }
-:root[data-look="serious"] .doc-page .dp-date { background: var(--ink-3); }
-:root[data-look="serious"] .doc-page .dp-chart { gap: 3px; height: 16px; }
-:root[data-look="serious"] .doc-page .dp-chart i { width: 7px; border-radius: 0; }
-:root[data-look="serious"] .doc-page .dp-chart i:nth-child(1) { height: 60%; background: var(--sch-blue); }
-:root[data-look="serious"] .doc-page .dp-chart i:nth-child(2) { height: 100%; background: var(--sch-green); }
-:root[data-look="serious"] .doc-page .dp-chart i:nth-child(3) { height: 40%; background: var(--sch-yellow); }
-:root[data-look="serious"] .doc-page .dp-chart i:nth-child(4) { height: 80%; background: var(--line); }
-:root[data-look="serious"] .doc-page.live > * { animation: doc-fill 3.6s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--k, 0) * 0.16s) infinite both; }
+:root[data-look="navira"] .doc-page::after { content: ""; position: absolute; top: -1px; right: -1px; width: 16px; height: 16px; background: linear-gradient(225deg, var(--bg) 50%, var(--sch-soft) 50%); }
+:root[data-look="navira"] .doc-card:not(.ghost):hover .doc-page { translate: none; rotate: 0deg; border-color: var(--ink); }
+:root[data-look="navira"] .doc-page > :is(i, b, span) { transform-origin: 0 50%; }
+:root[data-look="navira"] .doc-page > i { height: 3px; border-radius: 0; background: var(--sch-soft); }
+:root[data-look="navira"] .doc-page .dp-title { width: 62%; height: 5px; margin-bottom: 2px; background: var(--ink-2); }
+:root[data-look="navira"] .doc-page .dp-name { color: var(--ink); font-size: 7px; }
+:root[data-look="navira"] .doc-page .dp-sub { width: 40%; background: var(--ink-3); opacity: 0.6; }
+:root[data-look="navira"] .doc-page .dp-sec { width: 34%; background: var(--sch-green); }
+:root[data-look="navira"] .doc-card.letter .doc-page .dp-sec { background: var(--sch-yellow); }
+:root[data-look="navira"] .doc-page .dp-date { background: var(--ink-3); }
+:root[data-look="navira"] .doc-page .dp-chart { gap: 3px; height: 16px; }
+:root[data-look="navira"] .doc-page .dp-chart i { width: 7px; border-radius: 0; }
+:root[data-look="navira"] .doc-page .dp-chart i:nth-child(1) { height: 60%; background: var(--sch-blue); }
+:root[data-look="navira"] .doc-page .dp-chart i:nth-child(2) { height: 100%; background: var(--sch-green); }
+:root[data-look="navira"] .doc-page .dp-chart i:nth-child(3) { height: 40%; background: var(--sch-yellow); }
+:root[data-look="navira"] .doc-page .dp-chart i:nth-child(4) { height: 80%; background: var(--line); }
+:root[data-look="navira"] .doc-page.live > * { animation: doc-fill 3.6s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--k, 0) * 0.16s) infinite both; }
 @keyframes doc-fill { 0% { scale: 0 1; } 22%, 100% { scale: 1 1; } }
-:root[data-look="serious"] .doc-card .doc-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: 122px; padding-top: 2px; text-align: start; }
-:root[data-look="serious"] .doc-kind { margin: 0; color: var(--primary); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
-:root[data-look="serious"] .doc-card.letter .doc-kind { color: var(--warn); }
-:root[data-look="serious"] .doc-card:is(.report, .doc) .doc-kind { color: var(--sch-blue); }
-:root[data-look="serious"] .doc-kind { flex: none; }
-:root[data-look="serious"] .doc-name { max-width: 100%; margin-top: 12px; overflow: hidden; color: var(--ink); font: 300 22px/1.2 var(--s-head); text-overflow: ellipsis; white-space: nowrap; }
-:root[data-look="serious"] .doc-about { max-width: 100%; margin: 8px 0 0; overflow: hidden; color: var(--ink-2); font: 400 13.5px/1.4 var(--s-sans); text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+:root[data-look="navira"] .doc-card .doc-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: 122px; padding-top: 2px; text-align: start; }
+:root[data-look="navira"] .doc-kind { margin: 0; color: var(--primary); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; }
+:root[data-look="navira"] .doc-card.letter .doc-kind { color: var(--warn); }
+:root[data-look="navira"] .doc-card:is(.report, .doc) .doc-kind { color: var(--sch-blue); }
+:root[data-look="navira"] .doc-kind { flex: none; }
+:root[data-look="navira"] .doc-name { max-width: 100%; margin-top: 12px; overflow: hidden; color: var(--ink); font: 300 22px/1.2 var(--s-head); text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="navira"] .doc-about { max-width: 100%; margin: 8px 0 0; overflow: hidden; color: var(--ink-2); font: 400 13.5px/1.4 var(--s-sans); text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 /* Open and save as quiet words (Sean's pick on the open and save board, 2026-11-28, option o1 "מילים שקטות"): each its
    small icon and its word in grey, nothing round them; under the pointer the word turns to ink and a fine line draws
    under it from its start. */
-:root[data-look="serious"] .doc-acts { display: flex; flex-wrap: nowrap; gap: 24px; margin: auto 0 0; }
+:root[data-look="navira"] .doc-acts { display: flex; flex-wrap: nowrap; gap: 24px; margin: auto 0 0; }
 .doc-go {
   display: inline-flex; align-items: center; gap: 7px; padding: 0 0 3px; border: 0; border-radius: 0; color: var(--ink-2); font: 400 13.5px/1 var(--s-sans);
   text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1px;
@@ -372,30 +390,30 @@
 .doc-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ---------- a question: its words large and thin after a small yellow square, its options as colour cells in thin rules ---------- */
-:root[data-look="serious"] .ask-card { gap: 22px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-:root[data-look="serious"] .ask-question { gap: 6px; min-width: 0; }
-:root[data-look="serious"] .ask-question legend { gap: 12px; margin-bottom: 2px; color: var(--ink); font: 300 24px/1.3 var(--s-head); }
-:root[data-look="serious"] .ask-wait { width: var(--s-dot-sz); height: var(--s-dot-sz); margin: 0; background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
+:root[data-look="navira"] .ask-card { gap: 22px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="navira"] .ask-question { gap: 6px; min-width: 0; }
+:root[data-look="navira"] .ask-question legend { gap: 12px; margin-bottom: 2px; color: var(--ink); font: 300 24px/1.3 var(--s-head); }
+:root[data-look="navira"] .ask-wait { width: var(--s-dot-sz); height: var(--s-dot-sz); margin: 0; background: var(--sch-yellow); animation: sch-breathe 2s ease-in-out infinite; }
 /* As many columns as it has options, up to four, an upright rule at each side and a level one over and under each. */
-:root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); row-gap: 30px; margin-top: 6px; padding-block: 14px; }
-:root[data-look="serious"] .sch-cells > * { display: flex; padding-inline: 12px; }
-:root[data-look="serious"] .sch-cells > *::before { top: -15px; inset-inline: 12px; }
-:root[data-look="serious"] .sch-cells > *::after { display: block; bottom: -15px; inset-inline: 12px; }
+:root[data-look="navira"] .s-cells.sch-cells { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); row-gap: 30px; margin-top: 6px; padding-block: 14px; }
+:root[data-look="navira"] .sch-cells > * { display: flex; padding-inline: 12px; }
+:root[data-look="navira"] .sch-cells > *::before { top: -15px; inset-inline: 12px; }
+:root[data-look="navira"] .sch-cells > *::after { display: block; bottom: -15px; inset-inline: 12px; }
 /* A cell: its number and its box at the top, its drawing, and its words at its foot. */
-:root[data-look="serious"] .ask-option.s-cell {
+:root[data-look="navira"] .ask-option.s-cell {
   flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 6px; min-height: 150px; padding: 14px 16px 16px;
   border: 0; border-radius: 0; cursor: pointer;
 }
-.ask-option.s-blue { --sch-tone: #1f8ac4; } .ask-option.s-black { --sch-tone: #1b1917; } .ask-option.s-green { --sch-tone: #007354; }
-:root[data-look="serious"] .ask-option.s-cell .s-label { color: inherit; font-size: 13px; }
-:root[data-look="serious"] .ask-option.s-cell > span:last-child { min-width: 0; }
-:root[data-look="serious"] .ask-option.s-cell strong { display: block; font: 300 19px/1.3 var(--s-head); }
-:root[data-look="serious"] .ask-option.s-cell small { display: block; margin-top: 6px; color: inherit; font: 400 13px/1.45 var(--s-sans); opacity: 0.85; }
-:root[data-look="serious"] .ask-option.s-cell .sch-draw { align-self: flex-start; width: 44px; height: 44px; transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.3, 1), rotate 0.4s ease; }
-:root[data-look="serious"] .ask-option.s-cell:hover .sch-draw { translate: 0 -4px; rotate: -6deg; }
+.ask-option.s-blue { --sch-tone: #1f8ac4; } .ask-option.s-black { --sch-tone: var(--s-black); } .ask-option.s-green { --sch-tone: #007354; }
+:root[data-look="navira"] .ask-option.s-cell .s-label { color: inherit; font-size: 13px; }
+:root[data-look="navira"] .ask-option.s-cell > span:last-child { min-width: 0; }
+:root[data-look="navira"] .ask-option.s-cell strong { display: block; font: 300 19px/1.3 var(--s-head); }
+:root[data-look="navira"] .ask-option.s-cell small { display: block; margin-top: 6px; color: inherit; font: 400 13px/1.45 var(--s-sans); opacity: 0.85; }
+:root[data-look="navira"] .ask-option.s-cell .sch-draw { align-self: flex-start; width: 44px; height: 44px; transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.3, 1), rotate 0.4s ease; }
+:root[data-look="navira"] .ask-option.s-cell:hover .sch-draw { translate: 0 -4px; rotate: -6deg; }
 /* The real radio or check box stays for the keyboard and screen readers, unseen; its focus outlines the whole cell. */
-:root[data-look="serious"] .ask-option.s-cell input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-:root[data-look="serious"] .ask-option.s-cell:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
+:root[data-look="navira"] .ask-option.s-cell input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+:root[data-look="navira"] .ask-option.s-cell:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
 /* The box, square for one choice (Sean 2026-11-28: "עם גרסה מרובעת") and a rounded square for several: a soft halo
    under the pointer, and picked it fills white (ink on the yellow one) with, in the cell's colour, a smaller square
    inside for one choice and a tick for several, springing in and shrinking away. */
@@ -404,38 +422,43 @@
 .sch-ring .icon { width: 14px; height: 14px; opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
 .sch-ring > .icon, .sch-ring::after { grid-area: 1 / 1; }
 .sch-ring:not(.multi)::after { content: ""; width: 10px; height: 10px; background: currentColor; opacity: 0; scale: 0.4; transition: opacity 0.15s ease, scale 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
-:root[data-look="serious"] .ask-option.s-cell:hover .sch-ring { box-shadow: 0 0 0 4px rgb(255 255 255 / 28%); }
-:root[data-look="serious"] .ask-option.s-cell.light:hover .sch-ring { box-shadow: 0 0 0 4px rgb(27 25 23 / 14%); }
-:root[data-look="serious"] .ask-option.s-cell:has(input:checked) .sch-ring { border-color: #fff; background: #fff; color: var(--sch-tone); }
-:root[data-look="serious"] .ask-option.s-cell.light:has(input:checked) .sch-ring { border-color: var(--ink); background: var(--ink); color: var(--sch-yellow); }
-:root[data-look="serious"] .ask-option.s-cell:has(input:checked) .sch-ring.multi .icon, :root[data-look="serious"] .ask-option.s-cell:has(input:checked) .sch-ring:not(.multi)::after { opacity: 1; scale: 1; }
+:root[data-look="navira"] .ask-option.s-cell:hover .sch-ring { box-shadow: 0 0 0 4px rgb(255 255 255 / 28%); }
+:root[data-look="navira"] .ask-option.s-cell.light:hover .sch-ring { box-shadow: 0 0 0 4px rgb(27 25 23 / 14%); }
+:root[data-look="navira"] .ask-option.s-cell:has(input:checked) .sch-ring { border-color: #fff; background: #fff; color: var(--sch-tone); }
+:root[data-look="navira"] .ask-option.s-cell.light:has(input:checked) .sch-ring { border-color: #1b1917; background: #1b1917; color: var(--sch-yellow); }
+/* The black cell turns light in the dark (navira.css, --s-black), so there its halo and its filled box take its dark
+   words' colour in the place of white. */
+:root[data-look="navira"] .ask-option.s-cell.s-black:hover .sch-ring { box-shadow: 0 0 0 4px color-mix(in srgb, var(--s-black-on) 28%, transparent); }
+:root[data-look="navira"] .ask-option.s-cell.s-black:has(input:checked) .sch-ring { border-color: var(--s-black-on); background: var(--s-black-on); }
+:root[data-look="navira"] .ask-option.s-cell:has(input:checked) .sch-ring.multi .icon, :root[data-look="navira"] .ask-option.s-cell:has(input:checked) .sch-ring:not(.multi)::after { opacity: 1; scale: 1; }
 /* The answer of your own as a thin line under the cells; the last one's has the answer's button at its end. */
 .sch-answer { display: flex; align-items: flex-end; gap: 20px; margin-top: 4px; }
-:root[data-look="serious"] .sch-answer input[type="text"], :root[data-look="serious"] .sch-answer input[type="text"]:is(:hover, :focus) {
+:root[data-look="navira"] .sch-answer input[type="text"], :root[data-look="navira"] .sch-answer input[type="text"]:is(:hover, :focus) {
   flex: 1; min-width: 0; height: var(--s-ctl); min-height: var(--s-ctl); padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none;
   box-shadow: none; color: var(--ink); font: 400 16px/1.3 var(--s-sans); outline: none; transition: border-color 0.2s ease;
 }
-:root[data-look="serious"] .sch-answer input[type="text"]:focus { border-bottom-color: var(--ink); }
-:root[data-look="serious"] .sch-answer input[type="text"]::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="navira"] .sch-answer input[type="text"]:focus { border-bottom-color: var(--ink); }
+:root[data-look="navira"] .sch-answer input[type="text"]::placeholder { color: var(--ink-3); opacity: 1; }
 /* The card's buttons, the request's too: square in thin rules, filling with ink under the pointer; the main one in ink,
    turning green, and the one that says no in red. */
-:root[data-look="serious"] .ask-btn {
+:root[data-look="navira"] .ask-btn {
   min-height: var(--s-ctl); gap: 8px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 14px/1 var(--s-sans);
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
 }
-:root[data-look="serious"] .ask-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .ask-btn:active:not(:disabled) { scale: 0.97; }
-:root[data-look="serious"] .ask-btn.yes { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .ask-btn.yes:hover:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
-:root[data-look="serious"] .ask-btn.no { color: var(--bad); }
-:root[data-look="serious"] .ask-btn.no:hover:not(:disabled) { border-color: var(--bad); background: var(--bad); color: #fff; }
-:root[data-look="serious"] .sch-answer .ask-btn { flex: none; min-height: var(--s-ctl); padding-inline: 20px; font-size: 15px; }
+:root[data-look="navira"] .ask-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .ask-btn:active:not(:disabled) { scale: 0.97; }
+:root[data-look="navira"] .ask-btn.yes { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .ask-btn.yes:hover:not(:disabled) { border-color: var(--primary); background: var(--primary); color: #fff; }
+:root[data-look="navira"] .ask-btn.no { color: var(--bad); }
+/* The red turns light in the dark, so the words on it take the black cell's, white here and dark there. */
+:root[data-look="navira"] .ask-btn.no:hover:not(:disabled) { border-color: var(--bad); background: var(--bad); color: var(--s-black-on); }
+:root[data-look="navira"] .sch-answer .ask-btn { flex: none; min-height: var(--s-ctl); padding-inline: 20px; font-size: 15px; }
 /* A request to allow a step: the same small yellow square, its question in the page's words, what it would do on the paper. */
-:root[data-look="serious"] .ask-title { font: 400 16px/1.45 var(--s-sans); }
-:root[data-look="serious"] .ask-line { gap: 12px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-:root[data-look="serious"] .ask-line .pre { border: 1px solid var(--sch-soft); border-radius: 0; background: var(--paper); }
-:root[data-look="serious"] .ask-show { color: var(--ink-2); font: 400 13px/1 var(--s-sans); }
-/* Answered, a card fades and folds away before the line that says so takes its place (chat-serious.tsx Settle). */
+:root[data-look="navira"] .ask-title { font: 400 16px/1.45 var(--s-sans); }
+:root[data-look="navira"] .ask-line { gap: 12px; animation: s-rise 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+:root[data-look="navira"] .ask-line .pre { border: 1px solid var(--sch-soft); border-radius: 0; background: var(--paper); }
+:root[data-look="navira"] .ask-show { color: var(--ink-2); font: 400 13px/1 var(--s-sans); }
+/* Answered, a card fades and folds away before the line that says so takes its place (chat-parts.tsx Settle). */
 .sch-settle { min-width: 0; }
 .sch-settle.out { interpolate-size: allow-keywords; overflow: hidden; pointer-events: none; animation: sch-settle-out 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes sch-settle-out {
@@ -445,44 +468,44 @@
 }
 
 /* Questions to prepare as cards: square, on the paper, their backs the deep green with white words. */
-:root[data-look="serious"] .q-card, :root[data-look="serious"] .q-face { border-radius: 0; }
-:root[data-look="serious"] .q-face { border-color: var(--line); background: var(--paper); }
-:root[data-look="serious"] .q-card:hover .q-face { border-color: var(--ink); }
-:root[data-look="serious"] .q-face.back { border-color: var(--sch-green); background: var(--sch-green); color: #fff; }
-:root[data-look="serious"] .q-face.back :is(.q-label, .q-turn) { color: rgb(255 255 255 / 80%); }
-:root[data-look="serious"] .q-num { background: var(--ink); color: var(--bg); font: 400 12px/1 var(--s-mono); }
-:root[data-look="serious"] .q-question { font: 300 18px/1.4 var(--s-head); }
+:root[data-look="navira"] .q-card, :root[data-look="navira"] .q-face { border-radius: 0; }
+:root[data-look="navira"] .q-face { border-color: var(--line); background: var(--paper); }
+:root[data-look="navira"] .q-card:hover .q-face { border-color: var(--ink); }
+:root[data-look="navira"] .q-face.back { border-color: var(--sch-green); background: var(--sch-green); color: #fff; }
+:root[data-look="navira"] .q-face.back :is(.q-label, .q-turn) { color: rgb(255 255 255 / 80%); }
+:root[data-look="navira"] .q-num { background: var(--ink); color: var(--bg); font: 400 12px/1 var(--s-mono); }
+:root[data-look="navira"] .q-question { font: 300 18px/1.4 var(--s-head); }
 
 /* ---------- the box to write in: a square panel in a fine ink rule, the words over a row of its tools ---------- */
-:root[data-look="serious"] .composer { padding-bottom: 24px; }
-:root[data-look="serious"] .composer-box, :root[data-look="serious"] .composer-box.tall {
+:root[data-look="navira"] .composer { padding-bottom: 24px; }
+:root[data-look="navira"] .composer-box, :root[data-look="navira"] .composer-box.tall {
   grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "files files" "text text" "attach tools"; row-gap: 0; column-gap: 6px;
   min-height: 0; padding: 4px 10px 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none;
   transition: box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease, outline-color 0.3s ease, outline-offset 0.55s cubic-bezier(0.23, 1, 0.32, 1);
 }
-:root[data-look="serious"] .composer-box:is(:hover, :focus-within) { border-color: var(--ink); box-shadow: 0 0 0 4px rgb(27 25 23 / 7%); }
-:root[data-look="serious"] .composer-box.temp, :root[data-look="serious"] .composer-box.temp:focus-within { border-color: transparent; }
-:root[data-look="serious"] .composer-box.over { border-style: dashed; background: var(--soft); }
-:root[data-look="serious"] .composer textarea, :root[data-look="serious"] .composer textarea:is(:hover, :focus) { padding: 10px 10px 6px; color: var(--ink); font: 400 17px/24px var(--s-sans); }
-:root[data-look="serious"] .composer textarea::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="navira"] .composer-box:is(:hover, :focus-within) { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 7%, transparent); }
+:root[data-look="navira"] .composer-box.temp, :root[data-look="navira"] .composer-box.temp:focus-within { border-color: transparent; }
+:root[data-look="navira"] .composer-box.over { border-style: dashed; background: var(--soft); }
+:root[data-look="navira"] .composer textarea, :root[data-look="navira"] .composer textarea:is(:hover, :focus) { padding: 10px 10px 6px; color: var(--ink); font: 400 17px/24px var(--s-sans); }
+:root[data-look="navira"] .composer textarea::placeholder { color: var(--ink-3); opacity: 1; }
 /* Grown open, it grows and shrinks with the words smoothly (Composer sets its height; the conversation over it keeps
    its foot in place as it does, Conversation). */
-:root[data-look="serious"] .composer-box.tall textarea { transition: height 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) { :root[data-look="serious"] .composer-box.tall textarea { transition: none; } }
-:root[data-look="serious"] .composer-tools, :root[data-look="serious"] .composer-box.tall .composer-tools { align-self: center; justify-content: flex-end; gap: 6px; min-height: var(--s-ctl); margin: 0; }
+:root[data-look="navira"] .composer-box.tall textarea { transition: height 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { :root[data-look="navira"] .composer-box.tall textarea { transition: none; } }
+:root[data-look="navira"] .composer-tools, :root[data-look="navira"] .composer-box.tall .composer-tools { align-self: center; justify-content: flex-end; gap: 6px; min-height: var(--s-ctl); margin: 0; }
 /* The model and the access just after the +, the voice and the go at the far end. */
-:root[data-look="serious"] .composer-tools > .select.circle { margin-inline-end: auto; }
-:root[data-look="serious"] :is(.composer-attach, .composer .select.circle) {
+:root[data-look="navira"] .composer-tools > .select.circle { margin-inline-end: auto; }
+:root[data-look="navira"] :is(.composer-attach, .composer .select.circle) {
   width: var(--s-ctl); height: var(--s-ctl); min-height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-:root[data-look="serious"] :is(.composer-attach, .composer .select.circle):is(:hover, .open) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .composer-attach { align-self: center; }
-:root[data-look="serious"] .composer-attach .icon, :root[data-look="serious"] .composer .select.circle > .icon { width: 18px; height: 18px; }
+:root[data-look="navira"] :is(.composer-attach, .composer .select.circle):is(:hover, .open) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .composer-attach { align-self: center; }
+:root[data-look="navira"] .composer-attach .icon, :root[data-look="navira"] .composer .select.circle > .icon { width: 18px; height: 18px; }
 /* The access button's shield turns white with its ink, not left grey (Sean 2026-11-28: "כשזה הופך לשחור תעשה אותם
    לבנים"), fading with the ground. */
-:root[data-look="serious"] .composer .select.circle > .icon { transition: color 0.2s ease, rotate 0.2s ease; }
-:root[data-look="serious"] .composer .select.circle:is(:hover, .open) > .icon { color: var(--bg); }
-:root[data-look="serious"] .model-menu-btn {
+:root[data-look="navira"] .composer .select.circle > .icon { transition: color 0.2s ease, rotate 0.2s ease; }
+:root[data-look="navira"] .composer .select.circle:is(:hover, .open) > .icon { color: var(--bg); }
+:root[data-look="navira"] .model-menu-btn {
   height: var(--s-ctl); gap: 10px; padding: 0 12px 0 14px; overflow: hidden; border: 1px solid var(--line); color: var(--ink); font: 400 13.5px/1 var(--s-sans); white-space: nowrap;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
@@ -506,168 +529,169 @@
   .model-menu-btn .mm-out { display: none; }
   .model-menu-btn .mm-meter i { transition: none; }
 }
-:root[data-look="serious"] .model-menu-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .model-menu-btn.open, :root[data-look="serious"] .model-menu-btn.open:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .model-menu-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .model-menu-btn.open, :root[data-look="navira"] .model-menu-btn.open:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 /* The go is as large as the box's other squares, its place at the end as wide as it and the end's padding. */
-:root[data-look="serious"] .composer-box .seek-go { width: var(--s-ctl); height: var(--s-ctl); top: calc(50% - var(--s-ctl) / 2); }
-:root[data-look="serious"] .composer-box.slot-open .seek-go-slot { width: calc(var(--s-ctl) + 8px); }
+:root[data-look="navira"] .composer-box .seek-go { width: var(--s-ctl); height: var(--s-ctl); top: calc(50% - var(--s-ctl) / 2); }
+:root[data-look="navira"] .composer-box.slot-open .seek-go-slot { width: calc(var(--s-ctl) + 8px); }
 /* How the go comes, its frame first and then its colour, as a page builds (Sean 2026-11-29, the motion board, "קו ואז
    צבע", in place of the square rolling in from past the end): its place opens, a fine green line draws itself round
    the square, the green fills it from the side the page reads from, and the arrow rises into it last. Emptied, it goes
    at once and quietly (GO_ROLL_MS in kit.tsx), and then its place closes. The stop, ink, is drawn in and out from the
    same side. Under the pointer the green and the line turn to ink and the arrow lifts. */
-:root[data-look="serious"] .composer-box .seek-go { translate: none; rotate: none; transition: none; }
-:root[data-look="serious"] .composer-box .seek-go:not(.stop) { overflow: visible; background: none; color: #fff; }
+:root[data-look="navira"] .composer-box .seek-go { translate: none; rotate: none; transition: none; }
+:root[data-look="navira"] .composer-box .seek-go:not(.stop) { overflow: visible; background: none; color: #fff; }
 .composer-box .go-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .composer-box .go-frame rect { fill: none; stroke: var(--sch-green); stroke-width: 1.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.15s ease, stroke 0.2s ease; }
 .composer-box .go-fill { position: absolute; inset: 0; background: var(--sch-green); clip-path: inset(0 0 0 100%); transition: clip-path 0.15s ease, background-color 0.2s ease; }
 :root[dir="ltr"] .composer-box .go-fill { clip-path: inset(0 100% 0 0); }
-:root[data-look="serious"] .composer-box .seek-go:not(.stop) .icon { position: relative; opacity: 0; translate: 0 6px; transition: opacity 0.1s ease, translate 0.1s ease; }
+:root[data-look="navira"] .composer-box .seek-go:not(.stop) .icon { position: relative; opacity: 0; translate: 0 6px; transition: opacity 0.1s ease, translate 0.1s ease; }
 .composer-box.typing .go-frame rect { stroke-dashoffset: 0; transition: stroke-dashoffset 0.42s cubic-bezier(0.6, 0, 0.2, 1) 0.16s, stroke 0.2s ease; }
 :root .composer-box.typing .go-fill { clip-path: inset(0 0 0 0); transition: clip-path 0.32s cubic-bezier(0.6, 0, 0.2, 1) 0.5s, background-color 0.2s ease; }
-:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop) .icon { opacity: 1; translate: 0 0; transition: opacity 0.2s ease 0.74s, translate 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.74s; }
-:root[data-look="serious"] .composer-box.typing .seek-go:not(.stop):not(:disabled):hover .icon { translate: 0 -2px; transition: opacity 0.2s ease, translate 0.25s ease; }
+:root[data-look="navira"] .composer-box.typing .seek-go:not(.stop) .icon { opacity: 1; translate: 0 0; transition: opacity 0.2s ease 0.74s, translate 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.74s; }
+:root[data-look="navira"] .composer-box.typing .seek-go:not(.stop):not(:disabled):hover .icon { translate: 0 -2px; transition: opacity 0.2s ease, translate 0.25s ease; }
 .composer-box .seek-go:not(:disabled):hover .go-fill { background: var(--ink); }
 .composer-box .seek-go:not(:disabled):hover .go-frame rect { stroke: var(--ink); }
-:root[data-look="serious"] .composer-box .seek-go.stop { clip-path: inset(0 0 0 100%); transition: clip-path 0.15s ease; }
-:root[dir="ltr"][data-look="serious"] .composer-box .seek-go.stop { clip-path: inset(0 100% 0 0); }
-:root[data-look="serious"] .composer-box.typing .seek-go.stop { clip-path: inset(0 0 0 0); transition: clip-path 0.32s cubic-bezier(0.6, 0, 0.2, 1); }
+:root[data-look="navira"] .composer-box .seek-go:not(.stop):not(:disabled):hover { color: var(--s-black-on); }
+:root[data-look="navira"] .composer-box .seek-go.stop { clip-path: inset(0 0 0 100%); transition: clip-path 0.15s ease; }
+:root[dir="ltr"][data-look="navira"] .composer-box .seek-go.stop { clip-path: inset(0 100% 0 0); }
+:root[data-look="navira"] .composer-box.typing .seek-go.stop { clip-path: inset(0 0 0 0); transition: clip-path 0.32s cubic-bezier(0.6, 0, 0.2, 1); }
 /* What is attached: square cards in a fine rule, popping in. */
-:root[data-look="serious"] .composer-files { padding: 8px 0 4px; }
-:root[data-look="serious"] .attached { border-color: var(--line); border-radius: 0; background: var(--bg); animation: sch-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-:root[data-look="serious"] .attached.leaving { pointer-events: none; animation: sch-pop-out 0.2s ease-in forwards; }
+:root[data-look="navira"] .composer-files { padding: 8px 0 4px; }
+:root[data-look="navira"] .attached { border-color: var(--line); border-radius: 0; background: var(--bg); animation: sch-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+:root[data-look="navira"] .attached.leaving { pointer-events: none; animation: sch-pop-out 0.2s ease-in forwards; }
 @keyframes sch-pop-out { to { opacity: 0; scale: 0.85; } }
-:root[data-look="serious"] .attached.image img { border-radius: 0; }
-:root[data-look="serious"] .attached-mark { border-radius: 0; background: var(--soft); color: var(--ink-2); }
-:root[data-look="serious"] .attached.failed .attached-mark { color: var(--bad); }
-:root[data-look="serious"] .composer .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
+:root[data-look="navira"] .attached.image img { border-radius: 0; }
+:root[data-look="navira"] .attached-mark { border-radius: 0; background: var(--soft); color: var(--ink-2); }
+:root[data-look="navira"] .attached.failed .attached-mark { color: var(--bad); }
+:root[data-look="navira"] .composer .attached-name > span { font: 400 13px/1.3 var(--s-mono); }
 /* The model's panel: a square sheet of the paper, its rows turning to ink, leaving as it came (ModelMenu, closing). */
-:root[data-look="serious"] .model-panel {
+:root[data-look="navira"] .model-panel {
   border-color: var(--line); border-radius: 0; background: var(--paper); box-shadow: 0 24px 48px -28px rgb(27 25 23 / 40%), 0 2px 8px rgb(27 25 23 / 5%);
   top: 100%; inset-inline-end: 0; animation: sch-panel-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-:root[data-look="serious"] .model-panel.closing { pointer-events: none; animation: sch-panel-out 0.16s ease-in both; }
+:root[data-look="navira"] .model-panel.closing { pointer-events: none; animation: sch-panel-out 0.16s ease-in both; }
 /* Attached to its button (Sean 2026-11-29: "שזה תמיד יצא ליד הדבר"), it unrolls from the button's edge as the access menu does, its shadow left room at the sides and the foot. */
 @keyframes sch-panel-in { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(0 -40px -60px -40px); } }
 @keyframes sch-panel-out { from { clip-path: inset(0 -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); } }
-:root[data-look="serious"] .model-panel-title { color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
-:root[data-look="serious"] .model-option { border-radius: 0; font: 400 14px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease; }
-:root[data-look="serious"] .model-option:hover { background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .model-option:hover .icon { color: inherit; }
-:root[data-look="serious"] .model-option.on .icon:last-child { color: var(--primary); }
-:root[data-look="serious"] .model-option.on:hover .icon:last-child { color: var(--s-bright); }
+:root[data-look="navira"] .model-panel-title { color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
+:root[data-look="navira"] .model-option { border-radius: 0; font: 400 14px/1.2 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease; }
+:root[data-look="navira"] .model-option:hover { background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .model-option:hover .icon { color: inherit; }
+:root[data-look="navira"] .model-option.on .icon:last-child { color: var(--primary); }
+:root[data-look="navira"] .model-option.on:hover .icon:last-child { color: var(--s-ink-green); }
 
 /* ---------- a new conversation: the greeting large and thin, the box, and the starts as rows between faint rules ---------- */
-:root[data-look="serious"] .chat-new h1 { font: 300 40px/1.2 var(--s-head); }
-:root[data-look="serious"] .chat-new-body { gap: 24px; }
-:root[data-look="serious"] :is(.chat-temp, .chat-lists) { width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease; }
-:root[data-look="serious"] :is(.chat-temp, .chat-lists):hover, :root[data-look="serious"] .chat-temp.on, :root[data-look="serious"] .chat-temp.on:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .chat-new h1 { font: 300 40px/1.2 var(--s-head); }
+:root[data-look="navira"] .chat-new-body { gap: 24px; }
+:root[data-look="navira"] :is(.chat-temp, .chat-lists) { width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease; }
+:root[data-look="navira"] :is(.chat-temp, .chat-lists):hover, :root[data-look="navira"] .chat-temp.on, :root[data-look="navira"] .chat-temp.on:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 /* The temporary conversation's switch (Sean 2026-11-29, the board's option ב): its dashed bubble and its name in words,
    in the new conversation's top corner on the side away from the list (the right in Hebrew, where the list is on the
    left), filled in ink while on. */
-:root[data-look="serious"] .chat-new > .chat-top { align-self: stretch; justify-content: flex-start; padding: 22px 28px 0; }
-:root[data-look="serious"] .chat-temp { display: flex; gap: 10px; width: auto; padding: 0 14px; font: 400 14px/1 var(--s-sans); white-space: nowrap; }
-:root[data-look="serious"] .chat-temp .icon { width: 18px; height: 18px; }
-:root[data-look="serious"] .chat-temp:active { scale: 0.97; }
-:root[data-look="serious"] .chat-starts { gap: 0; border-top: 1px solid var(--sch-soft); }
+:root[data-look="navira"] .chat-new > .chat-top { align-self: stretch; justify-content: flex-start; padding: 22px 28px 0; }
+:root[data-look="navira"] .chat-temp { display: flex; gap: 10px; width: auto; padding: 0 14px; font: 400 14px/1 var(--s-sans); white-space: nowrap; }
+:root[data-look="navira"] .chat-temp .icon { width: 18px; height: 18px; }
+:root[data-look="navira"] .chat-temp:active { scale: 0.97; }
+:root[data-look="navira"] .chat-starts { gap: 0; border-top: 1px solid var(--sch-soft); }
 /* The starts (Sean 2026-11-29, the board's option ב): each start's icon in a square of its own colour, the site's four in
    order (green, blue, yellow, orange); under the pointer the colour runs out of its square along the row, as thick as the
    square, from the side it reads from, and the words turn white, ink on the yellow. */
-:root[data-look="serious"] .chat-start {
+:root[data-look="navira"] .chat-start {
   --c: var(--c-green); --on: #fff; position: relative; isolation: isolate; min-height: 56px; gap: 14px; padding: 0 12px; border-bottom: 1px solid var(--sch-soft); border-radius: 0;
   color: var(--ink); font: 400 15px/1.2 var(--s-sans); transition: color 0.18s ease 0.22s;
 }
-:root[data-look="serious"] .chat-start:nth-child(2) { --c: var(--c-blue); }
-:root[data-look="serious"] .chat-start:nth-child(3) { --c: var(--c-yellow); --on: var(--ink); }
-:root[data-look="serious"] .chat-start:nth-child(4) { --c: var(--c-orange); }
-:root[data-look="serious"] .chat-start-chip { display: grid; place-items: center; width: 34px; height: 34px; flex: none; background: var(--c); color: var(--on); }
-:root[data-look="serious"] .chat-start .chat-start-chip .icon { color: inherit; }
-:root[data-look="serious"] .chat-start-name { font-weight: 400; }
-:root[data-look="serious"] .chat-start-note { transition: color 0.3s ease; }
+:root[data-look="navira"] .chat-start:nth-child(2) { --c: var(--c-blue); }
+:root[data-look="navira"] .chat-start:nth-child(3) { --c: var(--c-yellow); --on: #1b1917; }
+:root[data-look="navira"] .chat-start:nth-child(4) { --c: var(--c-orange); }
+:root[data-look="navira"] .chat-start-chip { display: grid; place-items: center; width: 34px; height: 34px; flex: none; background: var(--c); color: var(--on); }
+:root[data-look="navira"] .chat-start .chat-start-chip .icon { color: inherit; }
+:root[data-look="navira"] .chat-start-name { font-weight: 400; }
+:root[data-look="navira"] .chat-start-note { transition: color 0.3s ease; }
 /* The fill: a band of the row's colour as tall as its square, in line with it (Sean 2026-11-29: "בעובי של הריבוע ולא על
    הכל"), shut to the square at the start and opened along the row to its other end. */
-:root[data-look="serious"] .chat-start::before { content: ""; position: absolute; inset-block: calc(50% - 17px); inset-inline: 12px; z-index: -1; background: var(--c); clip-path: inset(0 calc(100% - 34px) 0 0); transition: clip-path 0.45s cubic-bezier(0.6, 0, 0.2, 1); }
-[dir="rtl"]:root[data-look="serious"] .chat-start::before { clip-path: inset(0 0 0 calc(100% - 34px)); }
-:root[data-look="serious"] .chat-start:not(:disabled):hover { background: none; color: var(--on); transition: color 0.25s ease 0.1s; }
-:root[data-look="serious"] .chat-start:not(:disabled):hover::before { clip-path: inset(0 0 0 0); }
-:root[data-look="serious"] .chat-start:not(:disabled):hover .chat-start-note { color: var(--on); transition: color 0.25s ease 0.1s; }
-@media (prefers-reduced-motion: reduce) { :root[data-look="serious"] :is(.chat-start, .chat-start::before, .chat-start-note) { transition: none; } }
+:root[data-look="navira"] .chat-start::before { content: ""; position: absolute; inset-block: calc(50% - 17px); inset-inline: 12px; z-index: -1; background: var(--c); clip-path: inset(0 calc(100% - 34px) 0 0); transition: clip-path 0.45s cubic-bezier(0.6, 0, 0.2, 1); }
+[dir="rtl"]:root[data-look="navira"] .chat-start::before { clip-path: inset(0 0 0 calc(100% - 34px)); }
+:root[data-look="navira"] .chat-start:not(:disabled):hover { background: none; color: var(--on); transition: color 0.25s ease 0.1s; }
+:root[data-look="navira"] .chat-start:not(:disabled):hover::before { clip-path: inset(0 0 0 0); }
+:root[data-look="navira"] .chat-start:not(:disabled):hover .chat-start-note { color: var(--on); transition: color 0.25s ease 0.1s; }
+@media (prefers-reduced-motion: reduce) { :root[data-look="navira"] :is(.chat-start, .chat-start::before, .chat-start-note) { transition: none; } }
 
 /* ---------- a conversation's ⋯ and a project's (Sean 2026-11-28, the chat menus board, option o1 "דף של שורות") ---------- */
 /* A level's rows together (chat.tsx MenuRows). */
 .tm-level { display: contents; }
 /* The row whose menu is open keeps its green line under its title, as under the pointer. */
-:root[data-look="serious"] .threads :is(.thread-row, .project-row):has(> .thread-end > .thread-more[aria-expanded="true"], > .thread-more[aria-expanded="true"]) .thread-title { background-size: 100% 1.5px; }
+:root[data-look="navira"] .threads :is(.thread-row, .project-row):has(> .thread-end > .thread-more[aria-expanded="true"], > .thread-more[aria-expanded="true"]) .thread-title { background-size: 100% 1.5px; }
 /* The menu: a square sheet of the paper in an ink rule with a soft shadow, by its ⋯, dropping a little into place as it
    opens and lifting away quicker as it goes. */
-:root[data-look="serious"] .more-menu.tm {
+:root[data-look="navira"] .more-menu.tm {
   --tm-deeper: 16px; --tm-back: -16px;
   width: 268px; min-width: 0; max-width: calc(100vw - 16px); padding: 6px 0; border: 1px solid var(--ink); border-radius: 0; background: var(--paper);
   box-shadow: 0 24px 48px -30px rgb(27 25 23 / 40%); scale: 1; translate: 0 -6px;
   transition: opacity 0.14s ease-in, translate 0.14s ease-in, overlay 0.14s allow-discrete, display 0.14s allow-discrete;
 }
-:root[data-look="serious"][dir="rtl"] .more-menu.tm { --tm-deeper: -16px; --tm-back: 16px; }
-:root[data-look="serious"] .more-menu.tm:popover-open {
+:root[data-look="navira"][dir="rtl"] .more-menu.tm { --tm-deeper: -16px; --tm-back: 16px; }
+:root[data-look="navira"] .more-menu.tm:popover-open {
   opacity: 1; scale: 1; translate: 0 0;
   transition: opacity 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete;
 }
-@starting-style { :root[data-look="serious"] .more-menu.tm:popover-open { opacity: 0; scale: 1; translate: 0 -6px; } }
+@starting-style { :root[data-look="navira"] .more-menu.tm:popover-open { opacity: 0; scale: 1; translate: 0 -6px; } }
 /* Each level comes in from the side in the place of the last, at the menu's width: a deeper one from the side its row's
    arrow points to, the way back from the other. */
-:root[data-look="serious"] .tm-level { display: flex; flex-direction: column; min-width: 0; }
-:root[data-look="serious"] .tm-level.deeper { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-deeper); }
-:root[data-look="serious"] .tm-level.back { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-back); }
+:root[data-look="navira"] .tm-level { display: flex; flex-direction: column; min-width: 0; }
+:root[data-look="navira"] .tm-level.deeper { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-deeper); }
+:root[data-look="navira"] .tm-level.back { animation: tm-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; --tm-from: var(--tm-back); }
 @keyframes tm-in { from { opacity: 0; translate: var(--tm-from) 0; } }
 /* A row: its icon and its words, turning to ink under the pointer or the keys, its arrow stepping on; the delete in red,
    filling red under the pointer and while it asks (AskButton's aria-expanded). */
-:root[data-look="serious"] .tm-level > button {
+:root[data-look="navira"] .tm-level > button {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; border-radius: 0; background: none;
   color: var(--ink); font: 400 14.5px/1.2 var(--s-sans); text-align: start; animation: none; outline: none; transition: background-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .tm-level > button .icon { flex: none; width: 17px; height: 17px; color: var(--ink-2); transition: color 0.2s ease, translate 0.25s ease; }
-:root[data-look="serious"] .tm-level > button > .icon-onward { margin-inline-start: auto; }
-:root[data-look="serious"] .tm-level > button:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .tm-level > button:is(:hover, :focus-visible) .icon { color: inherit; }
-:root[data-look="serious"][dir="rtl"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: -3px 0; }
-:root[data-look="serious"][dir="ltr"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: 3px 0; }
-:root[data-look="serious"] .tm-level > button.danger, :root[data-look="serious"] .tm-level > button.danger .icon { color: var(--bad); }
-:root[data-look="serious"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--bad); color: #fff; }
-:root[data-look="serious"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) .icon { color: #fff; }
+:root[data-look="navira"] .tm-level > button .icon { flex: none; width: 17px; height: 17px; color: var(--ink-2); transition: color 0.2s ease, translate 0.25s ease; }
+:root[data-look="navira"] .tm-level > button > .icon-onward { margin-inline-start: auto; }
+:root[data-look="navira"] .tm-level > button:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .tm-level > button:is(:hover, :focus-visible) .icon { color: inherit; }
+:root[data-look="navira"][dir="rtl"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: -3px 0; }
+:root[data-look="navira"][dir="ltr"] .tm-level > button:is(:hover, :focus-visible) > .icon-onward { translate: 3px 0; }
+:root[data-look="navira"] .tm-level > button.danger, :root[data-look="navira"] .tm-level > button.danger .icon { color: var(--bad); }
+:root[data-look="navira"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--bad); color: var(--s-black-on); }
+:root[data-look="navira"] .tm-level > button.danger:is(:hover, :focus-visible, [aria-expanded="true"]) .icon { color: var(--s-black-on); }
 /* The way back: small and quiet in the mono letters, its arrow stepping back under the pointer. */
-:root[data-look="serious"] .tm-level > button.tm-back { min-height: 34px; color: var(--ink-2); font: 400 12.5px/1 var(--s-mono); letter-spacing: 0.04em; }
-:root[data-look="serious"] .tm-level > button.tm-back:is(:hover, :focus-visible) { color: var(--bg); }
-:root[data-look="serious"][dir="rtl"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: 3px 0; }
-:root[data-look="serious"][dir="ltr"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: -3px 0; }
+:root[data-look="navira"] .tm-level > button.tm-back { min-height: 34px; color: var(--ink-2); font: 400 12.5px/1 var(--s-mono); letter-spacing: 0.04em; }
+:root[data-look="navira"] .tm-level > button.tm-back:is(:hover, :focus-visible) { color: var(--bg); }
+:root[data-look="navira"][dir="rtl"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: 3px 0; }
+:root[data-look="navira"][dir="ltr"] .tm-level > button.tm-back:is(:hover, :focus-visible) .icon { translate: -3px 0; }
 /* The project it is in, ticked in green and a little heavier; a new project in green. */
-:root[data-look="serious"] .tm-level > button[aria-checked="true"] .icon { color: var(--primary); }
-:root[data-look="serious"] .tm-level > button[aria-checked="true"] { font-weight: 500; }
-:root[data-look="serious"] .tm-level > button[aria-checked="true"]:is(:hover, :focus-visible) .icon { color: var(--s-bright); }
-:root[data-look="serious"] .tm-level > button.tm-add, :root[data-look="serious"] .tm-level > button.tm-add .icon { color: var(--primary); }
-:root[data-look="serious"] .tm-level > button.tm-add:is(:hover, :focus-visible), :root[data-look="serious"] .tm-level > button.tm-add:is(:hover, :focus-visible) .icon { color: var(--bg); }
-:root[data-look="serious"] .tm-level > hr { width: auto; margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+:root[data-look="navira"] .tm-level > button[aria-checked="true"] .icon { color: var(--primary); }
+:root[data-look="navira"] .tm-level > button[aria-checked="true"] { font-weight: 500; }
+:root[data-look="navira"] .tm-level > button[aria-checked="true"]:is(:hover, :focus-visible) .icon { color: var(--s-ink-green); }
+:root[data-look="navira"] .tm-level > button.tm-add, :root[data-look="navira"] .tm-level > button.tm-add .icon { color: var(--primary); }
+:root[data-look="navira"] .tm-level > button.tm-add:is(:hover, :focus-visible), :root[data-look="navira"] .tm-level > button.tm-add:is(:hover, :focus-visible) .icon { color: var(--bg); }
+:root[data-look="navira"] .tm-level > hr { width: auto; margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
 /* A new project's name: a line to write on, and the green square tick that makes it. */
-:root[data-look="serious"] .tm-level > .menu-form { gap: 8px; padding: 6px 16px 10px; }
-:root[data-look="serious"] .tm-level > .menu-form input, :root[data-look="serious"] .tm-level > .menu-form input:focus {
+:root[data-look="navira"] .tm-level > .menu-form { gap: 8px; padding: 6px 16px 10px; }
+:root[data-look="navira"] .tm-level > .menu-form input, :root[data-look="navira"] .tm-level > .menu-form input:focus {
   height: 36px; min-height: 36px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none;
   color: var(--ink); font: 400 15px/1 var(--s-sans); outline: none;
 }
-:root[data-look="serious"] .tm-level > .menu-form input::placeholder { color: var(--ink-3); opacity: 1; }
-:root[data-look="serious"] .tm-level > .menu-form .menu-ok {
+:root[data-look="navira"] .tm-level > .menu-form input::placeholder { color: var(--ink-3); opacity: 1; }
+:root[data-look="navira"] .tm-level > .menu-form .menu-ok {
   display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--primary); color: #fff;
   animation: none; transition: background-color 0.2s ease, opacity 0.2s ease, scale 0.15s ease;
 }
-:root[data-look="serious"] .tm-level > .menu-form .menu-ok:not(:disabled):hover { background: var(--primary-edge); color: #fff; }
-:root[data-look="serious"] .tm-level > .menu-form .menu-ok:not(:disabled):active { scale: 0.92; }
-:root[data-look="serious"] .tm-level > .menu-form .menu-ok:disabled { opacity: 0.35; }
-:root[data-look="serious"] .tm-level > .menu-form .menu-ok .icon { width: 15px; height: 15px; stroke-width: 2; }
+:root[data-look="navira"] .tm-level > .menu-form .menu-ok:not(:disabled):hover { background: var(--primary-edge); color: #fff; }
+:root[data-look="navira"] .tm-level > .menu-form .menu-ok:not(:disabled):active { scale: 0.92; }
+:root[data-look="navira"] .tm-level > .menu-form .menu-ok:disabled { opacity: 0.35; }
+:root[data-look="navira"] .tm-level > .menu-form .menu-ok .icon { width: 15px; height: 15px; stroke-width: 2; }
 
 /* ---------- how hard Claude thinks: a thin ruler of four stations (Sean 2026-11-28, the effort board, option o1) ---------- */
 /* The panel as wide as the board's, so the four names stand apart under their stations. */
-:root[data-look="serious"] .model-panel:has(.effort-ruler) { width: 330px; }
-:root[data-look="serious"] .effort-head { min-height: 30px; }
-:root[data-look="serious"] .effort-note { color: var(--ink-3); font: 400 12px/1 var(--s-sans); }
-:root[data-look="serious"] .effort-back { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); font: 500 12.5px/1 var(--s-sans); }
-:root[data-look="serious"] .effort-back:hover { text-decoration: none; color: var(--primary-edge); }
+:root[data-look="navira"] .model-panel:has(.effort-ruler) { width: 330px; }
+:root[data-look="navira"] .effort-head { min-height: 30px; }
+:root[data-look="navira"] .effort-note { color: var(--ink-3); font: 400 12px/1 var(--s-sans); }
+:root[data-look="navira"] .effort-back { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); font: 500 12.5px/1 var(--s-sans); }
+:root[data-look="navira"] .effort-back:hover { text-decoration: none; color: var(--primary-edge); }
 .effort-back-icon { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.35s ease; }
 .effort-back:hover .effort-back-icon { rotate: -40deg; }
 /* The ruler: a hairline of ink, filling green to the level in a thicker line; small ticks between the stations; each
@@ -708,14 +732,14 @@
 @keyframes er-jump { 40% { scale: 1 2.1; } }
 
 /* ---------- something at work, small (Sean 2026-11-28: the sign-in board's flower in every mark of a conversation at work) ---------- */
-/* Navira's flower as it loads everywhere (FlowerLoader, chat-serious.tsx Turning), at a mark's size: in the list by a
+/* Navira's flower as it loads everywhere (FlowerLoader, chat-parts.tsx Turning), at a mark's size: in the list by a
    conversation at work and on the daily run's tile, under the title, by a step, on the steps' line and on a file
    going up. Small, its leaves rest at a little over a third rather than a fifth, so the one lighting reads against the
    rest. */
 .sch-fl { flex: none; gap: 0; line-height: 0; vertical-align: middle; }
 .sch-fl .fl-leaf { opacity: 0.38; animation-name: sch-fl-leaf; }
 @keyframes sch-fl-leaf { 0%, 100% { opacity: 0.38; scale: 0.88; } 30% { opacity: 1; scale: 1.1; } 60% { opacity: 0.6; scale: 0.96; } }
-:root[data-look="serious"] .thread-mark.sch-fl-mark { width: auto; height: auto; }
+:root[data-look="navira"] .thread-mark.sch-fl-mark { width: auto; height: auto; }
 
 /* ---------- the conversation's own notes, quiet lines (Sean took back the chat states board's ledger, 2026-11-28) ---------- */
 /* As they were before it ("ממש לא אהבתי את העיצוב של זה"), with Navira's flower (Turning) where the AI's orb stood. */
@@ -769,21 +793,21 @@
 /* Its button: square in a fine rule like the box's others, turning to ink under the pointer; listening, green with a
    small white square for stopping in it, the same size. The language it listens in, a square button beside it, comes in
    quietly, fading up into its place. */
-:root[data-look="serious"] .voice-go {
+:root[data-look="navira"] .voice-go {
   width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); background: none; color: var(--ink); isolation: auto;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
 }
-:root[data-look="serious"] .voice-go .icon { width: 19px; height: 19px; filter: none; }
-:root[data-look="serious"] .voice-go:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-:root[data-look="serious"] .voice-go.on { border-color: var(--primary); background: var(--primary); color: #fff; }
-:root[data-look="serious"] .voice-go.on:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
-:root[data-look="serious"] .voice-go:focus-visible { outline-color: var(--ink); }
+:root[data-look="navira"] .voice-go .icon { width: 19px; height: 19px; filter: none; }
+:root[data-look="navira"] .voice-go:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .voice-go.on { border-color: var(--primary); background: var(--primary); color: #fff; }
+:root[data-look="navira"] .voice-go.on:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
+:root[data-look="navira"] .voice-go:focus-visible { outline-color: var(--ink); }
 .voice-stop { width: 11px; height: 11px; background: currentColor; animation: sch-voice-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-:root[data-look="serious"] .voice-lang {
+:root[data-look="navira"] .voice-lang {
   width: var(--s-ctl); height: var(--s-ctl); border: 1px solid var(--line); color: var(--ink); font: 400 13px/1 var(--s-mono);
   animation: sch-voice-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-:root[data-look="serious"] .voice-lang:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+:root[data-look="navira"] .voice-lang:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 @keyframes sch-voice-in { from { opacity: 0; translate: 0 6px; } }
 /* The lights (voice.tsx VoiceLights): no strip and no rule round them, only the squares, the box's width, rising out
    of its top edge and cut there, so they come up out of the box and sink back into it. Eight high and faint, fading
@@ -798,7 +822,7 @@
 /* Only the lit squares show; the rest are not there at all (Sean 2026-11-29: "אל תראה את הריבועים שלא דולקים"). */
 .vl-grid i { background: transparent; transition: background-color 0.1s linear; }
 /* While they show, the box loses the faint grey ring it has under the pointer or the keys, fading it out. */
-:root[data-look="serious"] .composer-box:has(> .voice-lights.on) { box-shadow: none; }
+:root[data-look="navira"] .composer-box:has(> .voice-lights.on) { box-shadow: none; }
 /* On a new conversation the greeting rises out of their way while they show, and comes back down after (Sean
    2026-11-29: "להעלות את הטקסט יותר למעלה"). */
 .chat-new-head { transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -806,64 +830,64 @@
 @media (prefers-reduced-motion: reduce) { .chat-new-head { transition: none; } }
 .vl-grid i.lit { background: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
-  .vl-strip, .voice-lights:not(.on) .vl-strip, .voice-stop, :root[data-look="serious"] .voice-lang { animation: none; }
+  .vl-strip, .voice-lights:not(.on) .vl-strip, .voice-stop, :root[data-look="navira"] .voice-lang { animation: none; }
 }
 
 /* ---------- a temporary conversation (Sean 2026-11-28, the voice board, option o1) ---------- */
 /* Switched on, two dashed squares in the ink wash out from its button over the page, the second finer and a beat behind,
    as the board's do; switched off, they gather back into it (styles.css). The box's dashed rule closes in onto it
    (styles.css). */
-:root[data-look="serious"] .chat-temp-wave rect { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 7 8; }
-:root[data-look="serious"] .chat-temp-wave rect + rect { stroke-width: 1; }
-:root[data-look="serious"] .chat-temp-wave.out rect { animation: temp-wave-grow 1.2s cubic-bezier(0.22, 0.8, 0.3, 1) both, sch-wave-fade 1.2s linear both; }
-:root[data-look="serious"] .chat-temp-wave.out rect + rect { animation-delay: 0.14s; animation-name: temp-wave-grow, sch-wave-fine-fade; }
+:root[data-look="navira"] .chat-temp-wave rect { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 7 8; }
+:root[data-look="navira"] .chat-temp-wave rect + rect { stroke-width: 1; }
+:root[data-look="navira"] .chat-temp-wave.out rect { animation: temp-wave-grow 1.2s cubic-bezier(0.22, 0.8, 0.3, 1) both, sch-wave-fade 1.2s linear both; }
+:root[data-look="navira"] .chat-temp-wave.out rect + rect { animation-delay: 0.14s; animation-name: temp-wave-grow, sch-wave-fine-fade; }
 @keyframes sch-wave-fade { from { opacity: 0.5; } to { opacity: 0; } }
 @keyframes sch-wave-fine-fade { from { opacity: 0.38; } to { opacity: 0; } }
 
 /* ---------- narrower windows ---------- */
 @media (max-width: 1100px) {
-  :root[data-look="serious"] .chat > .threads { box-shadow: 0 0 40px rgb(27 25 23 / 18%); }
+  :root[data-look="navira"] .chat > .threads { box-shadow: 0 0 40px rgb(27 25 23 / 18%); }
 }
 @media (max-width: 860px) {
-  :root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-look="navira"] .s-cells.sch-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  :root[data-look="serious"] .s-cells.sch-cells { grid-template-columns: minmax(0, 1fr); }
-  :root[data-look="serious"] .sch-cells > :not(:last-child)::after { display: none; }
-  :root[data-look="serious"] .ask-option.s-cell { min-height: 0; gap: 14px; }
-  :root[data-look="serious"] .msg-user { max-width: 86%; }
+  :root[data-look="navira"] .s-cells.sch-cells { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look="navira"] .sch-cells > :not(:last-child)::after { display: none; }
+  :root[data-look="navira"] .ask-option.s-cell { min-height: 0; gap: 14px; }
+  :root[data-look="navira"] .msg-user { max-width: 86%; }
   /* On a phone the page keeps its height, so the words beside it still fit, a little closer to it, the name a little
      less large. */
-  :root[data-look="serious"] .doc-card { gap: 16px; }
-  :root[data-look="serious"] .doc-name { font-size: 19px; }
-  :root[data-look="serious"] .sch-answer { flex-wrap: wrap; }
-  :root[data-look="serious"] .chat-new h1 { font-size: 30px; }
+  :root[data-look="navira"] .doc-card { gap: 16px; }
+  :root[data-look="navira"] .doc-name { font-size: 19px; }
+  :root[data-look="navira"] .sch-answer { flex-wrap: wrap; }
+  :root[data-look="navira"] .chat-new h1 { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-look="serious"] .thread-mark.wave::before { animation: none !important; }
-  :root[data-look="serious"] :is(.sch-st, .sch-chips, .sch-chip, .msg-user, .settled, .ask-card, .ask-line, .ask-wait, .attached, .model-panel, .model-panel.closing, .sch-settle.out),
-  :root[data-look="serious"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty) { animation: none !important; }
-  :root[data-look="serious"] :is(.sch-draw, .sch-ring, .sch-ring .icon, .doc-page, .steps-head > .icon-down, .sch-newp .icon) { transition: none; }
+  :root[data-look="navira"] .thread-mark.wave::before { animation: none !important; }
+  :root[data-look="navira"] :is(.sch-st, .sch-chips, .sch-chip, .msg-user, .settled, .ask-card, .ask-line, .ask-wait, .attached, .model-panel, .model-panel.closing, .sch-settle.out),
+  :root[data-look="navira"] .threads :is(.thread-row, .project, .thread.editing, .threads-none, .project-empty) { animation: none !important; }
+  :root[data-look="navira"] :is(.sch-draw, .sch-ring, .sch-ring .icon, .doc-page, .steps-head > .icon-down, .sch-newp .icon) { transition: none; }
   .sch-ring::after { transition: none; }
-  :root[data-look="serious"] .ask-option.s-cell:hover .sch-draw { translate: none; rotate: none; }
-  :root[data-look="serious"] .doc-page.live > * { animation: none; }
+  :root[data-look="navira"] .ask-option.s-cell:hover .sch-draw { translate: none; rotate: none; }
+  :root[data-look="navira"] .doc-page.live > * { animation: none; }
   .doc-go { transition: none; }
   /* The list and the header's rule over it are simply there, and simply gone. */
-  :root[data-look="serious"] .chat > .threads.sch-side, :root[data-look="serious"][data-sch-side] .s-top-row::after { animation: none; }
-  :root[data-look="serious"] .chat > .threads.sch-side { transition-duration: 0.01s, 0s; }
-  :root[data-look="serious"][data-sch-side="shut"] .s-top-row::after { scale: 0 1; }
-  :root[data-look="serious"] .chat > .sch-open { animation: none; }
+  :root[data-look="navira"] .chat > .threads.sch-side, :root[data-look="navira"][data-sch-side] .s-top-row::after { animation: none; }
+  :root[data-look="navira"] .chat > .threads.sch-side { transition-duration: 0.01s, 0s; }
+  :root[data-look="navira"][data-sch-side="shut"] .s-top-row::after { scale: 0 1; }
+  :root[data-look="navira"] .chat > .sch-toggle { animation: none; }
   /* The menus fade with no drop, their levels change in place; the ruler, the
      voice's button and its language change at once. */
-  :root[data-look="serious"] .more-menu.tm, :root[data-look="serious"] .more-menu.tm:popover-open { translate: none; }
-  :root[data-look="serious"] :is(.tm-level, .voice-lang) { animation: none !important; }
+  :root[data-look="navira"] .more-menu.tm, :root[data-look="navira"] .more-menu.tm:popover-open { translate: none; }
+  :root[data-look="navira"] :is(.tm-level, .voice-lang) { animation: none !important; }
   :is(.effort-ruler .er-fill, .effort-ruler .er-ghost, .effort-ruler .er-major, .effort-ruler .er-mark, .effort-back-icon, .tm-level > button .icon) { transition: none !important; }
   .effort-ruler .er-major.land { animation: none; }
   .composer-box :is(.go-frame rect, .go-fill, .seek-go .icon) { transition: none !important; }
-  :root[data-look="serious"] .voice-go { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+  :root[data-look="navira"] .voice-go { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
   /* A row's pin and ⋯ are simply there under the pointer, and its title simply makes room. */
-  :root[data-look="serious"] .threads .thread.thread-row, :root[data-look="serious"] .threads .thread-row :is(.thread-pin, .thread-more, .thread-end > *) { transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  :root[data-look="navira"] .threads .thread.thread-row, :root[data-look="navira"] .threads .thread-row :is(.thread-pin, .thread-more, .thread-end > *) { transition-duration: 0.01s !important; transition-delay: 0s !important; }
   /* The small flower stands still, every leaf lit, as FlowerLoader does. */
   .sch-fl .fl-leaf { opacity: 1; }
 }

@@ -16,13 +16,13 @@ import { Markdown } from "../kit";
 import { type BuildResult, CODE_FILE, type EditorDoc, LIMITS, type Source, useAtsTerms, useChecks, useDocument, useEditor, useFileDoc, useFilesData, useTools, useViaChat } from "./docs";
 
 type T = ReturnType<typeof useApp>["t"];
-// This page's own words (ui/serious-text/docs.ts).
-const words = (t: T) => (key: string, params?: Record<string, string | number>) => t(`serious.docs.${key}`, params);
+// This page's own words (ui/page-text/docs.ts).
+const words = (t: T) => (key: string, params?: Record<string, string | number>) => t(`navira.docs.${key}`, params);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const baseName = (file: string) => file.slice(file.lastIndexOf("/") + 1);
 
-// What shows, and whether it is on its way out: a change waits while the old one fades (ms, as serious-docs.css's
+// What shows, and whether it is on its way out: a change waits while the old one fades (ms, as navira-docs.css's
 // .out), then the new one comes in. With less motion asked for, at once.
 function useSwap<V>(value: V, ms = 170): [V, boolean] {
   const [shown, setShown] = useState(value);
@@ -151,7 +151,7 @@ function CodeArea({ value, onChange, readOnly = false, lang, label, autoFocus = 
 
 // ---------- the tools ----------
 // Each group's cell: its colour and its white drawing (the board's), each stroke measured as 1 so the page's coming in
-// draws it (build-in.ts), and a move of its own under the pointer (serious-docs.css).
+// draws it (build-in.ts), and a move of its own under the pointer (navira-docs.css).
 const DRAWINGS: Record<string, string[]> = {
   sun: ["M8 54h56", "M18 54a18 18 0 0 1 36 0", "M36 22v-9M17 31l-6-6M55 31l6-6", "M26 62h20"],
   chart: ["M10 60h52", "M14 50l14-14 10 8 20-22", "M47 22h11v11"],
@@ -168,7 +168,7 @@ const GROUP_LOOK: Record<string, { tone: string; drawing: string }> = {
 };
 const LEGEND = ["daily", "growth", "showcase", "connect"];
 
-export function ToolsSerious() {
+export function ToolsView() {
   const { t } = useApp();
   const w = words(t);
   const { args, setArg, run } = useTools();
@@ -200,7 +200,7 @@ export function ToolsSerious() {
               {items.map((c) => {
                 const [title, , hint] = t(`tools.commands.${c.id}`) as string[];
                 // What to type, in this page's words where it has its own (a flag kept apart from the Hebrew round it).
-                const own = `serious.docs.tools.hint.${c.id}`;
+                const own = `navira.docs.tools.hint.${c.id}`;
                 const asked = c.arg ? (t(own) === own ? hint : t(own)) : "";
                 return (
                   <form key={c.id} className={`sdt-it ${c.danger ? "danger" : ""}`} onSubmit={(e) => { e.preventDefault(); run(c.id); }}>
@@ -289,7 +289,7 @@ function RulesDoc({ state }: { state: ReturnType<typeof useDocument> }) {
   );
 }
 
-export function RulesSerious() {
+export function RulesView() {
   const { t } = useApp();
   const w = words(t);
   const checks = useChecks();
@@ -487,7 +487,7 @@ function FilePane({ file }: { file: string }) {
   );
 }
 
-export function FilesSerious() {
+export function FilesView() {
   const { t } = useApp();
   const w = words(t);
   const { groups, sources, error } = useFilesData();
@@ -497,7 +497,7 @@ export function FilesSerious() {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const rows = useMemo(() => tableRows(sources ?? []), [sources]);
   const fileCount = groups?.reduce((n, g) => n + g.files.length, 0) ?? 0;
-  const groupName = (title: string) => { const key = `serious.docs.files.groups.${title}`; const name = t(key); return name === key ? title : name; };
+  const groupName = (title: string) => { const key = `navira.docs.files.groups.${title}`; const name = t(key); return name === key ? title : name; };
   return (
     <div className="sd sdf">
       <Hero crumb={[w("more"), w("files.title")]} title={w("files.title")} text={w("files.text")}
@@ -675,7 +675,7 @@ function Road({ list, busy }: { list: Step[]; busy: boolean }) {
   );
 }
 
-export function EditorSerious({ kind, name }: { kind: string; name: string }) {
+export function EditorView({ kind, name }: { kind: string; name: string }) {
   const { t } = useApp();
   const w = words(t);
   const { doc, text, setText, busy, status, output, result, stamp, build } = useEditor(kind, name);

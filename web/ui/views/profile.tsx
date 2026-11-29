@@ -1,13 +1,13 @@
 // The profile's shared parts: what a part of user/profile/01-candidate-profile.md is called, how much of a list shows
 // before "show more", how a role's length and an address are put, and a part edited as text in its place (PartEditor).
-// The page itself is views/profile-serious.tsx.
+// The page itself is views/profile-view.tsx.
 import React, { useRef, useState } from "react";
 import { useApp } from "../app";
 import { SaveNote, useAutoSave } from "../autosave";
 import { api, Btn } from "../kit";
 import { dirOf, parts } from "../profile-parse";
 import { type Doc } from "./docs";
-import { ProfileSerious } from "./profile-serious";
+import { ProfileView } from "./profile-view";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -67,4 +67,4 @@ export function PartEditor({ part, doc, onSaved, onDone }: { part: string; doc: 
   );
 }
 
-export const ProfilePage = ProfileSerious;
+export const ProfilePage = ProfileView;

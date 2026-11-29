@@ -289,7 +289,7 @@ export function useVoiceTyping(text: string, setText: (v: string) => void, box: 
 // green with a small white square for stopping in it, as the voice lights up over the box (VoiceLights; Sean
 // 2026-11-29, the round-two board, "לוח נורות" coming out of the box's top); before it then, the language it listens
 // in, a square button of its own. Each says what it does in the page's own floating label (.act-label); their look is
-// in serious-chat.css.
+// in navira-chat.css.
 export function VoiceTypingButton({ v }: { v: VoiceTyping }) {
   const { t } = useApp();
   const other: SpokenLang = v.lang === "he" ? "en" : "he";

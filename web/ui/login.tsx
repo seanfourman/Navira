@@ -1,7 +1,7 @@
 // The login, a page on paper (Sean 2026-11-28, the entry board's option א, "עמוד נייר"): a thin large heading on one
 // side and the fields as fine lines on the other. On the first visit (create) the same page makes the account: a name
 // and a password, typed twice, with what each needs (account-rules.ts) said in a small grey line under its field with
-// a dot in its state's colour (serious-entry.css). On the site (site), a phone signs in here before it reaches its
+// a dot in its state's colour (navira-entry.css). On the site (site), a phone signs in here before it reaches its
 // computer: the site passes the sign-in on (site/server.ts), and once it is in, the page loads again, now the
 // computer's own. A computer that opens the site is sent to Navira on itself first ("pc"), which knows from its own
 // folder whether to begin with the introduction or the login; signing in to another computer from there is a turn of
@@ -17,13 +17,13 @@ import { FlowerLoader } from "./flower-loader";
 import type { Lang } from "./i18n";
 import { api, copyText, desktopSystem, errorText, isComputer, macCommand, type ApiError } from "./kit";
 
-// How long the page's words take to fade out as it turns to another screen; matches flip-out in serious-entry.css.
+// How long the page's words take to fade out as it turns to another screen; matches flip-out in navira-entry.css.
 const FLIP_MS = 180;
 // How long the next screen takes to rise in, and how long the page takes to fade away once in; match flip-in and
-// leaving in serious-entry.css.
-const SERIOUS_IN_MS = 360;
-const SERIOUS_OUT_MS = 280;
-// How long its first rising in takes, its last line's delay and all (.sen.first in serious-entry.css).
+// leaving in navira-entry.css.
+const RISE_MS = 360;
+const LEAVE_MS = 280;
+// How long its first rising in takes, its last line's delay and all (.sen.first in navira-entry.css).
 const FIRST_IN_MS = 1200;
 // How long after the name stops changing the board asks whether it is free.
 const NAME_WAIT_MS = 500;
@@ -136,7 +136,7 @@ const ErrorIcon = () => <svg className="sen-ic" viewBox="0 0 20 20" aria-hidden=
 // A Mac's install, on its own line under the heading's words: a small pill that copies the command for
 // Terminal and then says so with a tick, and where the browser won't copy, the command after the words that say
 // so, for copying by hand.
-function MacInstallSerious() {
+function MacInstall() {
   const { t } = useApp();
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = () => copyText(macCommand()).then((ok) => {
@@ -145,18 +145,18 @@ function MacInstallSerious() {
   });
   return (
     <div className="sen-mac">
-      <span>{t("serious.entry.macLabel")}</span>
+      <span>{t("navira.entry.macLabel")}</span>
       <button type="button" className={`s-pill sm ${copied === "yes" ? "copied" : ""}`} onClick={copy}>
         <span key={copied} className="sen-swap">{copied === "yes" ? <CheckIcon /> : <CopyIcon />}{t(copied === "yes" ? "login.pc.macCopied" : "login.pc.macCopy")}</span>
       </button>
-      {copied === "no" && <span className="sen-by-hand"><span>{t("serious.entry.macFallback")}</span><code className="sen-cmd" dir="ltr">{macCommand()}</code></span>}
+      {copied === "no" && <span className="sen-by-hand"><span>{t("navira.entry.macFallback")}</span><code className="sen-cmd" dir="ltr">{macCommand()}</code></span>}
     </div>
   );
 }
 
 // The way to Navira on a computer, in fine ink lines: a screen whose desktop has Navira's shortcut on it, a pointer
 // that comes to the shortcut and clicks it twice (two rings), and Navira's window opening from it, again and again
-// (sen-mon in serious-entry.css).
+// (sen-mon in navira-entry.css).
 function ShortcutDrawing() {
   return (
     <svg className="sen-mon" viewBox="0 0 360 282" aria-hidden="true">
@@ -250,7 +250,7 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
   const short = PASSWORD_MIN - [...password].length;
   const passwordGood = checks.long && checks.common && checks.name;
   // The grey line's words, one plain sentence each.
-  const say = (key: string, params?: Record<string, string | number>) => t(`serious.entry.hint.${key}`, params);
+  const say = (key: string, params?: Record<string, string | number>) => t(`navira.entry.hint.${key}`, params);
   const passwordSays: [string, string] | null = !password ? (typing === "password" ? ["least", say("least", { n: PASSWORD_MIN })] : null)
     : !checks.name ? ["in", say("name")]
     : !checks.long ? ["short", short === 1 ? say("one") : say("more", { n: short })]
@@ -271,14 +271,14 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
 
   useEffect(() => { if (view === "form") userBox.current?.focus({ preventScroll: true }); }, [view]);
 
-  // The page's words fade out and the next screen's rise in (flip-out and flip-in in serious-entry.css). With reduced
+  // The page's words fade out and the next screen's rise in (flip-out and flip-in in navira-entry.css). With reduced
   // motion it just changes.
   const turn = (change: () => void) => {
     if (calm) { change(); return; }
     changing.current = true;
     setFlip("flip-out");
     setTimeout(() => { change(); setFlip("flip-in"); }, FLIP_MS);
-    setTimeout(() => { setFlip(""); changing.current = false; }, FLIP_MS + SERIOUS_IN_MS);
+    setTimeout(() => { setFlip(""); changing.current = false; }, FLIP_MS + RISE_MS);
   };
   // A new language.
   const pickLang = (next: Lang) => {
@@ -325,7 +325,7 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
       }
       // The page fades away and the next one builds itself in.
       setLeaving(true);
-      setTimeout(site ? () => location.reload() : onDone, calm ? 0 : SERIOUS_OUT_MS);
+      setTimeout(site ? () => location.reload() : onDone, calm ? 0 : LEAVE_MS);
     } catch (x) {
       // The site can also say that the computer didn't answer, or that there were too many tries; joining, that the
       // account's computers are off, or that there is no such account.
@@ -341,9 +341,9 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
   const hint = (field: string) => says && hintField === field && (
     <span key={says[0]} id="login-say" className={`sen-hint ${hintTone}`}>{says[1].replace(/\n/g, " ")}</span>
   );
-  const label = site ? t("serious.entry.labelRemote")
-    : joining ? t(onBack ? "serious.entry.labelMenu" : "serious.entry.labelOther")
-    : create ? t("serious.entry.labelNew")
+  const label = site ? t("navira.entry.labelRemote")
+    : joining ? t(onBack ? "navira.entry.labelMenu" : "navira.entry.labelOther")
+    : create ? t("navira.entry.labelNew")
     : new Date().toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const sub = String(t(joining ? "login.joinSub" : create ? "login.createSub" : site ? "login.siteSub" : "login.sub"));
   const back = (onClick: () => void) => (
@@ -357,7 +357,7 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
       <EntryCells />
       {/* That the program is running here (or that this is the site), small in the screen's lower left corner (Sean
           2026-11-29: "אינדיקטור שהתוכנה פתוחה בקטנה בצד שמאל למטה"). */}
-      <span className={`sen-on ${site ? "site" : ""}`}>{t(site ? "serious.entry.onSite" : "serious.entry.onPc")}</span>
+      <span className={`sen-on ${site ? "site" : ""}`}>{t(site ? "navira.entry.onSite" : "navira.entry.onPc")}</span>
       <div className="sen-side">
       <header className="sen-bar">
         <EntryLogo />
@@ -368,20 +368,20 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
               <button type="button" className={`s-pill sm ${lang === "en" ? "on" : ""}`} lang="en" aria-pressed={lang === "en"} onClick={() => pickLang("en")}>English</button>
             </span>
           )}
-          <span className={`sen-stat ${site ? "site" : ""}`}>{t(site ? "serious.entry.onSite" : "serious.entry.onPc")}</span>
+          <span className={`sen-stat ${site ? "site" : ""}`}>{t(site ? "navira.entry.onSite" : "navira.entry.onPc")}</span>
         </span>
       </header>
       <main className={`sen-main ${view === "pc" ? "pc" : ""} ${flip}`}>
         {view === "pc" ? (
           <>
             <div className="sen-say">
-              <p className="s-label">{t("serious.entry.labelPc")}</p>
+              <p className="s-label">{t("navira.entry.labelPc")}</p>
               <h1 className="sen-h1 md">{t("login.pc.title")}</h1>
               <p className="sen-text">{t("login.pc.text")}</p>
               {/* The install for what the computer runs, once it is up on the site; till then the pill says it is
                   coming. */}
               {system === "mac"
-                ? site?.mac ? <MacInstallSerious /> : <div className="sen-acts"><button type="button" className="s-pill on lg" disabled>{t("login.pc.mac")}<span className="sen-soon">{t("common.soon")}</span></button></div>
+                ? site?.mac ? <MacInstall /> : <div className="sen-acts"><button type="button" className="s-pill on lg" disabled>{t("login.pc.mac")}<span className="sen-soon">{t("common.soon")}</span></button></div>
                 : <div className="sen-acts">{site?.download
                   ? <a className="s-pill on lg" href={site.download} download><DownloadIcon />{t("welcome.download.get")}</a>
                   : <button type="button" className="s-pill on lg" disabled><DownloadIcon />{t("welcome.download.get")}<span className="sen-soon">{t("common.soon")}</span></button>}</div>}
@@ -431,7 +431,7 @@ export function Login({ onDone, intro, create = false, join = false, onBack, sit
                 </div>
               )}
               {error && <p className={`sen-err ${shake ? "again" : ""}`} role="alert"><ErrorIcon /><span>{error}</span></p>}
-              {(moving || (busy && joining)) && <p className="sen-wait" role="status"><FlowerLoader size={24} /><span>{moving || t("serious.entry.joinBusy")}</span></p>}
+              {(moving || (busy && joining)) && <p className="sen-wait" role="status"><FlowerLoader size={24} /><span>{moving || t("navira.entry.joinBusy")}</span></p>}
               {/* The button, and beside it on the other side the way to the other screen, in one row with no rule between
                   (Sean 2026-11-29). */}
               <div className="sen-end">

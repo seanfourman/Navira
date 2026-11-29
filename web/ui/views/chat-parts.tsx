@@ -2,11 +2,11 @@
 // question as the home page's flat colour cells, each with a white line drawing (option o3, "תאי צבע"); the marks under
 // a conversation's title; the flower at work (Turning); the place of the list of conversations at the window's left edge (its look option o4's box, "תמליל ממוספר"); and helpers
 // that let a card or a panel leave as well as come. The page itself is views/chat.tsx; their look is in
-// public/serious-chat.css. Nothing here knows about conversations.
+// public/navira-chat.css. Nothing here knows about conversations.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FlowerLoader } from "../flower-loader";
 
-// The line drawings, loose strokes in a 200 by 200 box drawn as the home page's are (views/home-serious.tsx).
+// The line drawings, loose strokes in a 200 by 200 box drawn as the home page's are (views/home.tsx).
 // For the choices, taken in turn: a card, a bell, two pages, a target, a lamp, a flag.
 const CHOICE_DRAWINGS = [
   ["M30 62 C76 59 124 59 170 62 C172 88 172 114 170 140 C124 143 76 143 30 140 C28 114 28 88 30 62 Z", "M30 86 C76 90 124 90 170 86", "M48 120 L86 120", "M134 120 L152 120"],
@@ -49,13 +49,13 @@ export function TitleChips({ chips }: { chips: Chip[] }) {
 // Something at work, small, wherever a conversation thinks or works (Sean 2026-11-28: "מה שעשית ב ה' הזה של הטעינה
 // עם הפרח והצבעים תשתמש בזה בכל הדברים של השיחות של החשיבה"): Navira's flower as it loads everywhere, its leaves in
 // the AI's colours lighting up one after another as it turns slowly (FlowerLoader), at a mark's size, its leaves
-// resting a little brighter so they read there (serious-chat.css, .sch-fl). Unseen by screen readers: what holds it
+// resting a little brighter so they read there (navira-chat.css, .sch-fl). Unseen by screen readers: what holds it
 // says what it means.
 export const Turning = ({ size = 16 }: { size?: number }) => <FlowerLoader size={size} className="sch-fl" />;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// A card that is answered (a question, a request) fades and folds away (serious-chat.css, .sch-settle.out) before the
+// A card that is answered (a question, a request) fades and folds away (navira-chat.css, .sch-settle.out) before the
 // line that says how it was settled takes its place; one settled before it was shown is that line at once.
 export function Settle({ done, then, children }: { done: boolean; then: () => React.ReactNode; children: React.ReactNode }) {
   const [gone, setGone] = useState(done);
@@ -84,7 +84,7 @@ export function useClosing(open: boolean, ms: number): [boolean, boolean] {
 // The list of conversations at the window's left edge in a wide window, always open (Sean 2026-11-27, the drawer that
 // widened out of a rail in the margin dropped: "בוא נוותר על הדבר הזה שזה כאילו סגור ותעשה את זה רגיל פשוט שזה מתחבר
 // ללמעלה"). While the page shows, <html> says so (data-sch-side), and the header's rule reaches on to the window's edge
-// over the list, so the list's hairline and the rule are one frame (serious-chat.css). It hangs from the rule (Sean
+// over the list, so the list's hairline and the rule are one frame (navira-chat.css). It hangs from the rule (Sean
 // 2026-11-27: "כשאני עובר לטאב הזה וחוזר ממנו החלק הזה אמור להפתח ולהסגר עם אנימציה ... ולהיות ממש חלק ממנו"): as the
 // page comes the rule draws on to the edge and the list unrolls down from it; as the page goes the list rolls back up
 // into the rule, and the rule draws back into its start ("out", until it has). The page is gone by then, so what rolls
@@ -92,7 +92,7 @@ export function useClosing(open: boolean, ms: number): [boolean, boolean] {
 // is said.
 // shut: closed to the side from its head (Sean 2026-11-28, as ChatGPT's). The list slides out past the window's left
 // edge and the rule draws back into its start ("shut"); opened again, the list slides back in and the rule draws on
-// again (serious-chat.css). A page that opens with the list shut has no rule past the header at all.
+// again (navira-chat.css). A page that opens with the list shut has no rule past the header at all.
 const ROLL_MS = 320;
 let drawingBack: ReturnType<typeof setTimeout> | undefined;
 export function useSideList(on: boolean, shut = false) {
@@ -136,7 +136,7 @@ export function useSideList(on: boolean, shut = false) {
 }
 
 // A copy of the list, over the next page where the list stood, rolling up into the header's rule and then gone. It
-// takes no clicks or focus, and its own entrances don't run again (serious-chat.css .sch-ghost).
+// takes no clicks or focus, and its own entrances don't run again (navira-chat.css .sch-ghost).
 function rollUp(list: HTMLElement) {
   const room = list.parentElement!.getBoundingClientRect();
   const frame = document.createElement("div");

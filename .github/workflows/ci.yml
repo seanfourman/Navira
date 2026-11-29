@@ -28,7 +28,7 @@ name: CI
 
 on:
   push:
-    # PIPeline's default branch. The upstream template's is master (release.yml
+    # Navira's default branch. The upstream template's is master (release.yml
     # and upstream-watch.yml still read upstream's master, which is right).
     branches: [main]
   pull_request:

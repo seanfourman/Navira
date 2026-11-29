@@ -1,8 +1,8 @@
 // The words for asking before something is done (ui/ask.tsx, Sean 2026-11-28: the popups board,
-// "לשאול לפני" option ב): t("serious.ask.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
+// "לשאול לפני" option ב): t("navira.ask.<key>"). Hebrew is impersonal, with no maqaf and no dashes; English says
 // the same. Each ask is its question (q), a line on what follows (note) and the action's pill (go); what it is about
 // (a name) is the caller's.
-import type { PageText } from "../serious-text";
+import type { PageText } from "../page-text";
 
 const text: PageText = {
   he: {
@@ -10,7 +10,7 @@ const text: PageText = {
     // Out of a conversation's ⋯ and a project's (views/chat.tsx).
     thread: { q: "למחוק את השיחה?", note: "אי אפשר להחזיר שיחה שנמחקה.", go: "מחיקה" },
     project: { q: "למחוק את הפרויקט?", note: "השיחות שבו יישארו ברשימה.", go: "מחיקה" },
-    // On the settings page (views/settings-serious.tsx): the grade sheet, the daily run now, phone access.
+    // On the settings page (views/settings-view.tsx): the grade sheet, the daily run now, phone access.
     transcript: { q: "להסיר את גיליון הציונים?", note: "אפשר להעלות אותו שוב בכל זמן.", go: "הסרה" },
     run: { q: "להריץ עכשיו?", note: "זה צורך מכסת Claude, בערך 10 דקות לכל משרה.", go: "הרצה עכשיו" },
     phone: { q: "לכבות את הגישה מהטלפון?", note: "אפשר להפעיל אותה שוב אחר כך.", go: "כיבוי" },

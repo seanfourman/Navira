@@ -6,7 +6,7 @@
 // does nothing; Escape or Cancel closes it and gives the focus back to the control, and a press anywhere else closes
 // it too. Only what happens before the action changes: the action is the caller's, run as it was.
 // It is a popover, in the page's top layer, so no box it sits in can clip it; inside a menu (a popover too) it is the
-// menu's own, so a press in it leaves the menu open. Its look: public/serious-ask.css; its words: serious-text/ask.ts.
+// menu's own, so a press in it leaves the menu open. Its look: public/navira-ask.css; its words: page-text/ask.ts.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app";
 import { Icon } from "./kit";
@@ -22,7 +22,7 @@ const GAP = 12;
 const EDGE = 12;
 // Where its point stands on its edge when it comes out of a menu: level with the row's middle.
 const POINT_AT = 43;
-// How long it takes to go (serious-ask.css), after which it leaves the page.
+// How long it takes to go (navira-ask.css), after which it leaves the page.
 const OUT_MS = 180;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -145,7 +145,7 @@ export function Ask({ open, anchor, words, strike, onGo, onCancel }: {
       {words.note && <p className="ask-note" id={`${id}n`}>{words.note}</p>}
       <div className="ask-acts">
         <button ref={go} type="button" className="ask-pill ask-go" onClick={onGo}>{words.icon && <Icon name={words.icon} />}{words.go}</button>
-        <button ref={cancel} type="button" className="ask-pill ask-no" data-keep="" onClick={back}>{t("serious.ask.cancel")}</button>
+        <button ref={cancel} type="button" className="ask-pill ask-no" data-keep="" onClick={back}>{t("navira.ask.cancel")}</button>
       </div>
     </div>
   );

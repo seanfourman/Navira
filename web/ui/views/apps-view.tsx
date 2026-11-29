@@ -35,7 +35,7 @@ const QUIET_SHOWN = 4;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 // How long the list of statuses takes to go, the applications to fade before another filter's come, a row to fold
-// away when a status takes it out of the filter, and the wait mark to go; they match serious-apps.css.
+// away when a status takes it out of the filter, and the wait mark to go; they match navira-apps.css.
 const MENU_OUT_MS = 180;
 const FILTER_OUT_MS = 180;
 const ROW_OUT_MS = 300;
@@ -69,7 +69,7 @@ function byMonth(rows: Row[], locale: string, t: T): Month[] {
     const key = row.day ? `${row.day.getFullYear()}-${row.day.getMonth()}` : "none";
     let month = out.find((m) => m.key === key);
     if (!month) {
-      const label = row.day ? row.day.toLocaleDateString(locale, row.day.getFullYear() === year ? { month: "long" } : { month: "long", year: "numeric" }) : t("serious.apps.undated");
+      const label = row.day ? row.day.toLocaleDateString(locale, row.day.getFullYear() === year ? { month: "long" } : { month: "long", year: "numeric" }) : t("navira.apps.undated");
       month = { key, label, rows: [] };
       out.push(month);
     }
@@ -84,9 +84,9 @@ function docOf(path: string, rows: Row[], t: T): React.ReactNode {
   const file = path.split("/").pop() ?? path;
   const pdf = (rel: unknown) => inUserFolder(rel).replace(/\.tex$/i, ".pdf");
   const cv = rows.find((r) => r.a.cv_file && pdf(r.a.cv_file) === path);
-  if (cv) return <>{t("serious.apps.docCv")}, <bdi>{String(cv.a.company ?? "")}</bdi></>;
+  if (cv) return <>{t("navira.apps.docCv")}, <bdi>{String(cv.a.company ?? "")}</bdi></>;
   const letter = rows.find((r) => r.a.cover_letter_file && pdf(r.a.cover_letter_file) === path);
-  if (letter) return <>{t("serious.apps.docLetter")}, <bdi>{String(letter.a.company ?? "")}</bdi></>;
+  if (letter) return <>{t("navira.apps.docLetter")}, <bdi>{String(letter.a.company ?? "")}</bdi></>;
   if (path.startsWith("user/reports/")) {
     const base = file.replace(/\.\w+$/, "").toLowerCase();
     if (base.includes("interview")) {
@@ -94,9 +94,9 @@ function docOf(path: string, rows: Row[], t: T): React.ReactNode {
         const word = String(r.a.company ?? "").toLowerCase().match(/[a-z0-9]{3,}/)?.[0];
         return !!word && base.includes(word);
       });
-      return <>{t("serious.apps.docPlan")}{firm && <>, <bdi>{String(firm.a.company ?? "")}</bdi></>}</>;
+      return <>{t("navira.apps.docPlan")}{firm && <>, <bdi>{String(firm.a.company ?? "")}</bdi></>}</>;
     }
-    if (base.includes("tracker")) return t("serious.apps.docTracker");
+    if (base.includes("tracker")) return t("navira.apps.docTracker");
   }
   return <bdi dir="ltr">{file}</bdi>;
 }
@@ -152,7 +152,7 @@ function useLeaving(on: boolean, ms: number): "" | "in" | "out" {
   return state;
 }
 
-export function AppsSerious() {
+export function AppsView() {
   const { s, t, lang, start, refresh, say, err } = useApp();
   const locale = lang === "he" ? "he-IL" : "en-GB";
   const [error, setError] = useState("");
@@ -214,10 +214,10 @@ export function AppsSerious() {
   const last = days.length ? new Date(Math.max(...days.map((d) => d.getTime()))) : null;
   const span = first && last ? (last.getFullYear() - first.getFullYear()) * 12 + last.getMonth() - first.getMonth() + 1 : 0;
   const label = first
-    ? t("serious.apps.since", { date: first.toLocaleDateString(locale, first.getFullYear() === today.getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }) })
+    ? t("navira.apps.since", { date: first.toLocaleDateString(locale, first.getFullYear() === today.getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }) })
     : today.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-  const told = rows.length === 1 ? t("serious.apps.textOne") : span <= 1 ? t("serious.apps.textMonth", { n: rows.length }) : t("serious.apps.textMany", { n: rows.length, m: span });
-  const quietWords = quiet.length ? t(quiet.length === 1 ? "serious.apps.quietOne" : "serious.apps.quietMany", { n: quiet.length }) : t("serious.apps.quietNone");
+  const told = rows.length === 1 ? t("navira.apps.textOne") : span <= 1 ? t("navira.apps.textMonth", { n: rows.length }) : t("navira.apps.textMany", { n: rows.length, m: span });
+  const quietWords = quiet.length ? t(quiet.length === 1 ? "navira.apps.quietOne" : "navira.apps.quietMany", { n: quiet.length }) : t("navira.apps.quietNone");
 
   return (
     <div className="sap">
@@ -227,7 +227,7 @@ export function AppsSerious() {
         <div className="sap-hero-row">
           <p className="s-hero-text">
             {rows.length > 0 && <span>{told}</span>}
-            <span>{t("serious.apps.quota")}</span>
+            <span>{t("navira.apps.quota")}</span>
           </p>
           <div className="sap-nextw">
             <p className="s-next-label">{quietWords}</p>
@@ -236,17 +236,17 @@ export function AppsSerious() {
         </div>
       </section>
 
-      {error && <p className="error-line sap-error" role="alert" dir="auto" data-kind={t("serious.parts.kind.status")}>{error}</p>}
+      {error && <p className="error-line sap-error" role="alert" dir="auto" data-kind={t("navira.parts.kind.status")}>{error}</p>}
 
       <div className="sap-cols">
         <div key={filter} className={`sap-tl ${leaving ? "leaving" : ""}`}>
           {!rows.length ? (
             <div className="sap-empty">
-              <p>{t("serious.apps.empty")}</p>
+              <p>{t("navira.apps.empty")}</p>
               <a className="s-next" href="/jobs">{t("apps.find")}{ARROW}</a>
             </div>
           ) : !shown.length ? (
-            <p className="s-empty sap-none">{t("serious.apps.noneHere")}</p>
+            <p className="s-empty sap-none">{t("navira.apps.noneHere")}</p>
           ) : months.map((m, mi) => {
             if (m.rows[0].at >= at.shown) return null;
             const foldable = filter === "all" && mi > 0 && !wasOpen.current.has(m.key) && m.rows.every(({ row }) => groupOf(row.current) === "closed");
@@ -256,8 +256,8 @@ export function AppsSerious() {
             if (foldable && !state) return (
               <div key={m.key} className="sap-sep">
                 <h2>{m.label}</h2>
-                <span className="sap-sep-text">{n === 1 ? t("serious.apps.foldOne") : n === 2 ? t("serious.apps.foldTwo") : t("serious.apps.foldMany", { n })}</span>
-                <button type="button" className="s-pill" aria-expanded={false} onClick={() => unfold(m.key)}>{t("serious.apps.show")}</button>
+                <span className="sap-sep-text">{n === 1 ? t("navira.apps.foldOne") : n === 2 ? t("navira.apps.foldTwo") : t("navira.apps.foldMany", { n })}</span>
+                <button type="button" className="s-pill" aria-expanded={false} onClick={() => unfold(m.key)}>{t("navira.apps.show")}</button>
               </div>
             );
             return (
@@ -265,8 +265,8 @@ export function AppsSerious() {
                 <div className="sap-month-head">
                   <h2>{m.label}</h2>
                   <span className="sap-month-end">
-                    <span className="s-next-label">{n === 1 ? t("serious.apps.countOne") : t("serious.apps.count", { n })}</span>
-                    {foldable && <button type="button" className="s-pill sap-fold" aria-expanded={state === "open"} onClick={() => refold(m.key)}>{t("serious.apps.hide")}</button>}
+                    <span className="s-next-label">{n === 1 ? t("navira.apps.countOne") : t("navira.apps.count", { n })}</span>
+                    {foldable && <button type="button" className="s-pill sap-fold" aria-expanded={state === "open"} onClick={() => refold(m.key)}>{t("navira.apps.hide")}</button>}
                   </span>
                 </div>
                 <Fold className="sap-month-body" appear={foldable} shut={state === "closing"} onShut={() => folded(m.key)}>
@@ -284,12 +284,12 @@ export function AppsSerious() {
           {rows.length > 0 && <QuietCell quiet={quiet} onGo={() => start("/outcome followup")} />}
           {rows.length > 0 && (
             <div className="sap-box">
-              <div className="sap-ah"><h3>{t("serious.apps.byStatus")}</h3><span className="s-next-label">{t("serious.apps.filter")}</span></div>
-              <div className="sap-filt" role="radiogroup" aria-label={t("serious.apps.byStatus")}>
+              <div className="sap-ah"><h3>{t("navira.apps.byStatus")}</h3><span className="s-next-label">{t("navira.apps.filter")}</span></div>
+              <div className="sap-filt" role="radiogroup" aria-label={t("navira.apps.byStatus")}>
                 {GROUPS.map((g) => (
                   <button key={g} type="button" role="radio" aria-checked={chosen === g} className={chosen === g ? "on" : ""} disabled={!counts[g] && chosen !== g} onClick={() => pick(g)}>
                     {g !== "all" && <i className={`sap-d ${g === "closed" ? "" : TONE[g]}`} />}
-                    <span>{g === "all" ? t("serious.apps.all") : g === "closed" ? t("serious.apps.closed") : t(`status.${g}`)}</span>
+                    <span>{g === "all" ? t("navira.apps.all") : g === "closed" ? t("navira.apps.closed") : t(`status.${g}`)}</span>
                     <b>{counts[g]}</b>
                   </button>
                 ))}
@@ -325,16 +325,16 @@ function QuietCell({ quiet, onGo }: { quiet: Row[]; onGo: () => void }) {
       {/* Its hands go round once under the pointer. */}
       <svg className="s-draw sap-clock" viewBox="0 0 200 200" aria-hidden="true"><path d={CLOCK[0]} /><path className="sap-hands" d={CLOCK[1]} /></svg>
       <div className="s-cell-top">
-        <span className="s-label s-tag" style={{ color: "inherit" }}><span className="s-tag-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 L12 4 M5.5 4 H12 V10.5" /></svg></span>{t("serious.apps.cellLabel")}</span>
+        <span className="s-label s-tag" style={{ color: "inherit" }}><span className="s-tag-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 L12 4 M5.5 4 H12 V10.5" /></svg></span>{t("navira.apps.cellLabel")}</span>
       </div>
-      <h3>{quiet.length ? t(quiet.length === 1 ? "serious.apps.cellOne" : "serious.apps.cellMany", { n: quiet.length }) : t("serious.apps.cellNone")}</h3>
+      <h3>{quiet.length ? t(quiet.length === 1 ? "navira.apps.cellOne" : "navira.apps.cellMany", { n: quiet.length }) : t("navira.apps.cellNone")}</h3>
       {quiet.length > 0 ? (
         <ul>
-          {quiet.slice(0, QUIET_SHOWN).map((r) => <li key={r.key}><bdi>{String(r.a.company ?? "")}</bdi><span>{t("serious.apps.days", { n: r.quiet! })}</span></li>)}
-          {quiet.length > QUIET_SHOWN && <li className="sap-wmore">{t("serious.apps.cellMore", { n: quiet.length - QUIET_SHOWN })}</li>}
+          {quiet.slice(0, QUIET_SHOWN).map((r) => <li key={r.key}><bdi>{String(r.a.company ?? "")}</bdi><span>{t("navira.apps.days", { n: r.quiet! })}</span></li>)}
+          {quiet.length > QUIET_SHOWN && <li className="sap-wmore">{t("navira.apps.cellMore", { n: quiet.length - QUIET_SHOWN })}</li>}
         </ul>
-      ) : <p className="s-cell-meta">{t("serious.apps.cellNoneMeta")}</p>}
-      <button type="button" className="s-next" onClick={(e) => { e.stopPropagation(); onGo(); }}>{quiet.length ? t("serious.apps.cellGo") : t("apps.noReply")}{ARROW}</button>
+      ) : <p className="s-cell-meta">{t("navira.apps.cellNoneMeta")}</p>}
+      <button type="button" className="s-next" onClick={(e) => { e.stopPropagation(); onGo(); }}>{quiet.length ? t("navira.apps.cellGo") : t("apps.noReply")}{ARROW}</button>
     </div>
   );
 }
@@ -396,8 +396,8 @@ function Event({ row, index, gone, locale, onChange }: { row: Row; index: number
   // an interview, else the outcome; the others after it in grey, and all in grey once it has closed.
   const outcome = { label: t("apps.outcome"), run: `/outcome ${a.company} ${a.role}` };
   const prep = { label: t("apps.prep"), run: `/interview ${a.company} ${a.role}` };
-  const acts = quiet !== null ? [{ label: t("serious.apps.remind"), run: `/outcome followup ${a.company}` }, outcome, prep] : current === "interview" ? [prep, outcome] : [outcome, prep];
-  const scored = [ats && `${t("serious.apps.ats")} ${ats.score ?? ""}`, card && `${t("apps.cols.card")} ${card.overall ?? ""}`].filter(Boolean).join(", ");
+  const acts = quiet !== null ? [{ label: t("navira.apps.remind"), run: `/outcome followup ${a.company}` }, outcome, prep] : current === "interview" ? [prep, outcome] : [outcome, prep];
+  const scored = [ats && `${t("navira.apps.ats")} ${ats.score ?? ""}`, card && `${t("apps.cols.card")} ${card.overall ?? ""}`].filter(Boolean).join(", ");
 
   return (
     <Fold shut={gone} appear={false} style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
@@ -407,7 +407,7 @@ function Event({ row, index, gone, locale, onChange }: { row: Row; index: number
       <div className="sap-body">
         <span className="sap-co">
           <bdi>{company}</bdi>
-          {chip && <span className={`sap-waitc ${chip === "out" ? "out" : ""}`}><i className="sap-d int" />{t("serious.apps.waited", { n: waited.current ?? 0 })}</span>}
+          {chip && <span className={`sap-waitc ${chip === "out" ? "out" : ""}`}><i className="sap-d int" />{t("navira.apps.waited", { n: waited.current ?? 0 })}</span>}
         </span>
         <span className="sap-role"><bdi>{shortTitle(a.role, a)}</bdi></span>
         <div className="sap-line">
@@ -433,13 +433,13 @@ function Event({ row, index, gone, locale, onChange }: { row: Row; index: number
           {menu && <StatusMenu current={current} closing={menu === "closing"} named={named} choose={choose} />}
         </span>
         {ats || card ? (
-          <button type="button" className={`sap-scores ${xp === "open" ? "open" : ""}`} aria-expanded={xp === "open"} aria-label={`${t("serious.apps.scoresOpen")}: ${scored}`}
+          <button type="button" className={`sap-scores ${xp === "open" ? "open" : ""}`} aria-expanded={xp === "open"} aria-label={`${t("navira.apps.scoresOpen")}: ${scored}`}
             onClick={() => setXp(xp === "open" ? "closing" : "open")}>
-            {ats && <span>{t("serious.apps.ats")}<b>{ats.score ?? "·"}</b></span>}
+            {ats && <span>{t("navira.apps.ats")}<b>{ats.score ?? "·"}</b></span>}
             {card && <span>{t("apps.cols.card")}<b>{card.overall ?? "·"}</b></span>}
             {CHEVRON}
           </button>
-        ) : <span className="sap-scores none">{t("serious.apps.notChecked")}</span>}
+        ) : <span className="sap-scores none">{t("navira.apps.notChecked")}</span>}
       </div>
       {xp && (
         <Fold className="sap-xp-fold" shut={xp === "closing"} onShut={() => setXp("")}>
@@ -455,7 +455,7 @@ function Event({ row, index, gone, locale, onChange }: { row: Row; index: number
 function StatusMenu({ current, closing, named, choose }: { current: string; closing: boolean; named: (status: string) => string; choose: (status: string) => void }) {
   const { t } = useApp();
   const open = STATUSES.includes(current) ? OPEN : [current, ...OPEN];
-  const cols: [string, string[]][] = [[t("serious.apps.stillOpen"), open], [t("serious.apps.ended"), ENDED]];
+  const cols: [string, string[]][] = [[t("navira.apps.stillOpen"), open], [t("navira.apps.ended"), ENDED]];
   let k = 0;
   return (
     <div className={`sap-menu ${closing ? "closing" : ""}`} role="menu">
@@ -485,7 +485,7 @@ function Scores({ ats, card }: { ats: Ats; card: Card }) {
     <div className="sap-xp">
       <div>
         <div className="sap-big">
-          {ats && <div><b>{ats.score ?? "·"}</b><span>{t("serious.apps.ats")}</span></div>}
+          {ats && <div><b>{ats.score ?? "·"}</b><span>{t("navira.apps.ats")}</span></div>}
           {card && <div><b>{card.overall ?? "·"}</b><span>{t("apps.cols.card")}</span></div>}
         </div>
         {gaps.length > 0 && <p className="sap-warn">{ats!.problems.length ? t("apps.problem") : t("apps.missing")}: <bdi>{gaps.join(", ")}</bdi></p>}
