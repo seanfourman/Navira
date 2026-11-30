@@ -1,11 +1,12 @@
-// A job's own page (Sean 2026-11-28, the remaining pages board in user/mockups/navira-redesign:
-// job option ב "תאים בצבע", and its states option ב). Read, it opens as the home page does: the title large with
-// applying beside it as the next step, then four flat colour cells with what matters for the decision (the score, the
-// pay, the workplace and the date to apply by), then a part each for how well it fits, the skills it asks for, its
-// details and the posting in its own words. Every other state speaks in one colour cell under the job's line: the AI at
-// work in black, a page that couldn't be read in yellow, a job not found in blue, the program to start again in green;
-// loading is a large flower on the paper. The job is read with views/job.tsx's hooks: its reading, polling and AI
-// analysis; applying, saving and the way back are the lists' own.
+// A job's own page. Read, it is the job page board's option 1 "שורת עובדות" (Sean 2026-11-30, the board in
+// user/mockups/navira-redesign/pages/jobpage.html): the title large with applying beside it as the next step, then one
+// dense line of the facts that matter for the decision between ink rules (the score, the pay, the workplace and the
+// date to apply by), colour only in a small square at each, and then a part each, its heading at its side, for how well
+// it fits, the skills it asks for, its details and the posting in its own words. Every other state (the job states
+// option ב of 2026-11-28) speaks in one colour cell under the job's line: the AI at work in black, a page that couldn't
+// be read in yellow, a job not found in blue, the program to start again in green; loading is a large flower on the
+// paper. The job is read with views/job.tsx's hooks: its reading, polling and AI analysis; applying, saving and the way
+// back are the lists' own.
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { Icon, safeUrl, Words } from "../kit";
@@ -43,14 +44,11 @@ function Flower({ className }: { className: string }) {
   );
 }
 
-// The cells' line drawings, in white on their colour (the board's): money, a building, a calendar with a tick, a page
-// whose lines didn't come out, a page lost under a magnifier, a computer starting again, and a sign taken down. Each
-// stroke has a length of 1, so the page's build draws it in (build-in.ts); a dashed one says its dashes in that length.
+// The states' line drawings, in white on their colour (the board's): a page whose lines didn't come out, a page lost
+// under a magnifier, a computer starting again, and a sign taken down. Each stroke has a length of 1, so the page's
+// build draws it in (build-in.ts); a dashed one says its dashes in that length.
 type Stroke = string | [string, string];
 const DRAWINGS: Record<string, Stroke[]> = {
-  pay: ["M10 20h52a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V22a2 2 0 0 1 2-2z", "M43 36a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M16 28v16", "M56 28v16"],
-  place: ["M12 62V22h26v40", "M38 34h22v28", "M8 62h56", "M19 30h4M27 30h4M19 39h4M27 39h4M19 48h4M27 48h4M45 42h8M45 50h8"],
-  deadline: ["M12 16h48a2 2 0 0 1 2 2v42a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2z", "M10 28h52", "M24 10v12M48 10v12", "M27 45l6 6 12-12"],
   page: ["M18 6h26l12 12v48H18z", "M44 6v12h12", "M26 30h22", ["M26 39h8M40 39h8", "0.094 0.3125"], ["M26 48h16", "0.094 0.3125"], ["M26 57h10", "0.15 0.5"]],
   lost: [["M14 6h26l12 12v14", "0.035 0.088"], ["M14 6v58h18", "0.026 0.066"], "M57 46a11 11 0 1 1-22 0a11 11 0 1 1 22 0z", "M54 54l11 11"],
   restart: ["M12 14h48v32H12z", "M4 56h64l-6-10H10z", "M42 30a6 6 0 1 1-2.4-4.8", "M40.5 21.5l-1 4 4 .8"],
@@ -157,7 +155,27 @@ function AppliedNote({ applied }: { applied: NonNullable<View["applied"]> }) {
   );
 }
 
-// Applying as the next step, the green pill, with saving and opening it on its site under it as two small ones, and
+// A small square mark: a white tick on green for what the profile has, an outlined dash for what it doesn't. With a
+// label it says so to a screen reader too.
+function Tick({ no = false, label }: { no?: boolean; label?: string }) {
+  return (
+    <span className={`sjb-t ${no ? "no" : ""}`} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      <Icon name={no ? "minus" : "check"} />
+    </span>
+  );
+}
+
+// A row of small squares, the first of them filled: the line of facts' little counts (the reasons for and against,
+// the days in the office). They fill one after another as the page comes.
+function Bits({ on, of, tone }: { on: number; of: number; tone: "y" | "d" }) {
+  return (
+    <span className="sjb-bits" aria-hidden="true">
+      {Array.from({ length: of }, (_, i) => <i key={i} className={i < on ? tone : ""} style={{ "--i": i } as React.CSSProperties} />)}
+    </span>
+  );
+}
+
+// Applying as the next step, the large green button, with saving and opening it on its site under it side by side, and
 // under them whether the user applied.
 function NextStep({ job, applied }: { job: Job; applied: View["applied"] }) {
   const { t, start } = useApp();
@@ -205,71 +223,83 @@ function Hero({ view, job }: { view: View; job: Job }) {
   );
 }
 
-// Above the level searched for: why it isn't on the list, over the cells.
+// Above the level searched for: why it isn't on the list, over the line of facts.
 function Above({ level }: { level: View["level"] }) {
   const { t } = useApp();
   if (level?.verdict !== "FAIL") return null;
   return <p className="sjb-note" role="note"><Icon name="minus" />{level.why === "senior" ? t("job.above.senior") : t("job.above.years", { n: level.years ?? 3 })}</p>;
 }
 
-// A colour cell: its label, its drawing, and its words at its foot.
-function Cell({ tone, label, drawing, title, meta, titleClass = "" }: { tone: string; label: string; drawing: keyof typeof DRAWINGS; title: string; meta: string; titleClass?: string }) {
-  return (
-    <div><div className={`s-cell ${tone}`}>
-      <div className="s-cell-top"><span className="s-label s-dot">{label}</span></div>
-      <Drawing kind={drawing} />
-      <div><h3 className={titleClass}><Words text={title} /></h3>{meta && <p className="s-cell-meta"><Words text={meta} /></p>}</div>
-    </div></div>
-  );
-}
+// One fact in the line: its key, its share of the line's width, the colour of its small square (and of the bar drawn
+// over it under the pointer), its mark and name, its value large, and a short line under it.
+type Fact = { key: string; fr: number; acc: string; mark: React.ReactNode; label: string; value: React.ReactNode; sub?: React.ReactNode; nowrap?: boolean };
 
-// The four cells, each only when the posting gives what it says: the score (the AI's in black with the flower, or before
-// it the automatic one on a light cell), the pay in blue, the workplace in yellow, and the date to apply by in green.
-function Cells({ view }: { view: View }) {
+// The line of facts, each only when the posting gives what it says: the score (the AI's with the flower and its reasons
+// for and against as small squares, or before it the automatic one with an outlined square), the pay with a blue
+// square, the workplace with a yellow one and its days in the office as squares, and the date to apply by with a green
+// one. Their widths are the board's.
+function Ledger({ view }: { view: View }) {
   const { t, s, lang } = useApp();
   const f = view.posting.facts;
-  const cells: React.ReactNode[] = [];
-  if (view.match) {
-    const band = bandOf(view.match.score);
-    cells.push(
-      <div key="ai"><div className="s-cell s-black sjb-ai-cell">
-        <div className="s-cell-top"><span className="sjb-ai"><Flower className="sjb-fl-mark" />{t("navira.job.aiScore")}</span></div>
-        <Flower className="sjb-fl-big" />
-        <div>
-          <div className="sjb-big" role="img" aria-label={t("jobs.score", { n: view.match.score })}><b aria-hidden="true">{view.match.score}</b><h3 aria-hidden="true">{t(`job.bands.${band}`)}</h3></div>
-          <p className="s-cell-meta">{t("job.match.note")}</p>
-        </div>
-      </div></div>,
-    );
-  } else if (view.auto) {
-    cells.push(
-      <div key="auto"><div className="s-cell light sjb-auto-cell">
-        <div className="s-cell-top"><span className="sjb-kind">{t("navira.job.autoScore")}</span></div>
-        <div>
-          <div className="sjb-big" role="img" aria-label={t("jobs.score", { n: view.auto.score })}><b aria-hidden="true">{view.auto.score}</b><h3 aria-hidden="true">{t(`job.bands.${bandOf(view.auto.score)}`)}</h3></div>
-          <p className="s-cell-meta">{t("job.auto.note")}</p>
-        </div>
-      </div></div>,
-    );
+  const out: Fact[] = [];
+  const square = <i className="sjb-sq" aria-hidden="true" />;
+  const scored = view.match ?? view.auto;
+  if (scored) {
+    const n = scored.score;
+    const value = <span className="sjb-score" role="img" aria-label={t("jobs.score", { n })}><b aria-hidden="true">{n}</b><small aria-hidden="true">{t(`job.bands.${bandOf(n)}`)}</small></span>;
+    if (view.match) {
+      const good = view.match.strengths.length;
+      const all = good + view.match.gaps.length;
+      out.push({ key: "ai", fr: 1.05, acc: "var(--ink)", mark: <Flower className="sjb-fl-mark" />, label: t("navira.job.aiScore"), value,
+        sub: all ? <><Bits on={Math.min(good, 10)} of={Math.min(all, 10)} tone="y" /><span>{t("navira.job.reasons", { good, bad: all - good })}</span></> : <span>{t("job.match.note")}</span> });
+    } else {
+      out.push({ key: "auto", fr: 1.05, acc: "var(--ink-3)", mark: <i className="sjb-sq out" aria-hidden="true" />, label: t("navira.job.autoScore"), value, sub: <span>{t("navira.job.autoSub")}</span> });
+    }
   }
   if (f.salary) {
     const per = f.salary.unit && ["hour", "day", "week", "month", "year"].includes(f.salary.unit) ? t(`job.per.${f.salary.unit}`) : "";
-    cells.push(<Cell key="pay" tone="s-blue" label={t("job.facts.salary")} drawing="pay" title={payText(f.salary, t, lang)} titleClass={f.salary.text ? "" : "sjb-pay"}
-      meta={per ? capital(t("navira.job.payAs", { per })) : t("navira.job.payAsNone")} />);
+    out.push({ key: "pay", fr: 1.3, acc: "var(--sky-3)", mark: square, label: t("job.facts.salary"), value: <span><Words text={payText(f.salary, t, lang)} /></span>, nowrap: !f.salary.text,
+      sub: <span>{per ? capital(t("navira.job.payAs", { per })) : t("navira.job.payAsNone")}</span> });
   }
   const place = view.job.location ? placeShown(view.job.location, lang) : "";
-  const mode = f.workMode ? (f.workMode === "hybrid" && f.officeDays ? t("job.workMode.days", { n: f.officeDays }) : t(`job.workMode.${f.workMode}`)) : "";
+  const modeWord = f.workMode ? t(`job.workMode.${f.workMode}`) : "";
+  const mode = modeWord.startsWith("job.") ? "" : modeWord;
   const tier = view.auto && s.settings.areas?.length ? t(`navira.job.area.${view.auto.tier}`) : "";
   const area = tier.startsWith("navira.") ? "" : tier;
-  if (mode || place) cells.push(<Cell key="place" tone="s-yellow light" label={t("job.facts.workMode")} drawing="place" title={mode || place} meta={[mode ? place : "", area].filter(Boolean).join(", ")} />);
-  if (f.deadline) cells.push(<Cell key="deadline" tone="s-green" label={t("job.facts.deadline")} drawing="deadline" title={fullDate(f.deadline, lang)} meta={closesIn(daysTo(f.deadline), t)} />);
-  if (!cells.length) return null;
-  return <div className="s-cells sjb-cells" style={{ "--n": Math.max(cells.length, 2) } as React.CSSProperties}>{cells}</div>;
+  const days = f.workMode === "hybrid" && f.officeDays ? Math.max(1, Math.round(f.officeDays)) : 0;
+  if (place || mode) {
+    const said = [days ? (days === 1 ? t("navira.job.officeDay") : t("navira.job.officeDays", { n: days })) : "", area].filter(Boolean).join(", ");
+    out.push({ key: "place", fr: 1, acc: "var(--sky-4)", mark: square, label: t("job.facts.workMode"), value: <span><Words text={[place, mode].filter(Boolean).join(", ")} /></span>,
+      sub: said ? <>{days > 0 && <Bits on={Math.min(days, 5)} of={5} tone="d" />}<span>{said}</span></> : undefined });
+  }
+  if (f.deadline) {
+    const when = closesIn(daysTo(f.deadline), t);
+    out.push({ key: "deadline", fr: 0.85, acc: "var(--primary)", mark: square, label: t("job.facts.deadline"), value: <span>{fullDate(f.deadline, lang)}</span>, sub: when ? <span>{when}</span> : undefined });
+  }
+  if (!out.length) return null;
+  // Fewer than three facts keep the widths three would have, so one or two don't stretch across the page.
+  const cols = [...out.map((c) => `minmax(0, ${c.fr}fr)`), ...Array(Math.max(0, 3 - out.length)).fill("minmax(0, 1fr)")].join(" ");
+  return (
+    <div className="sjb-ledger" style={{ "--cols": cols } as React.CSSProperties}>
+      {out.map((c) => (
+        <div key={c.key} className={`sjb-lc ${c.key}`} style={{ "--acc": c.acc } as React.CSSProperties}>
+          <p className="sjb-lab">{c.mark}{c.label}</p>
+          <div className={`sjb-val ${c.nowrap ? "nowrap" : ""}`}>{c.value}</div>
+          {c.sub && <p className="sjb-lsub">{c.sub}</p>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
-// A part's head: its name large, and a word about it at the line's other end.
-function Sec({ title, side }: { title: string; side?: React.ReactNode }) {
-  return <div className="sjb-sec"><h2>{title}</h2>{side && <p>{side}</p>}</div>;
+// A part of the page: its name large at its side with a word about it under it, and what it holds beside them.
+function Part({ title, side, children }: { title: string; side?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="sjb-part">
+      <div className="sjb-sec"><h2>{title}</h2>{side && <p>{side}</p>}</div>
+      <div className="sjb-body">{children}</div>
+    </section>
+  );
 }
 
 // Asking the AI: an outlined pill with the flower, turning to ink under the pointer, and under it what it gives, or why
@@ -299,34 +329,34 @@ function Parts({ auto }: { auto: Auto }) {
   );
 }
 
-// Numbered rows: why it fits, each with a tick, or what's missing, each with a dash.
+// Numbered rows under their name and count: why it fits, each with a green tick, or what's missing, each with a dash.
 function Rows({ label, items, good }: { label: string; items: string[]; good: boolean }) {
   return (
     <div>
-      <p className="sjb-lh">{label}</p>
+      <p className="sjb-lh"><span>{label}</span><span>{items.length}</span></p>
       <ul className={`sjb-rows ${good ? "good" : "gap"}`}>
-        {items.map((x, i) => <li key={i}><b>{String(i + 1).padStart(2, "0")}</b><span><Words text={x} /></span><Icon name={good ? "check" : "minus"} /></li>)}
+        {items.map((x, i) => <li key={i}><b>{String(i + 1).padStart(2, "0")}</b><span><Words text={x} /></span><Tick no={!good} /></li>)}
       </ul>
     </div>
   );
 }
 
 // How well it fits. Scored by the AI: a line for a place or a language check that didn't pass, then why it fits and
-// what's missing side by side. Not yet: what the automatic score is made of, and the AI's pill, which has the AI read the
-// job (only when asked).
+// what's missing side by side. Not yet: what the automatic score is made of, and the AI's button, which has the AI read
+// the job (only when asked).
 function Fit({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
   const { t } = useApp();
   const m = view.match;
+  const ai = <><Flower className="sjb-fl-mark" />{t("navira.job.fitSide")}</>;
   if (!m) {
     const why = aiFailed(view, t);
     return (
-      <section className="sjb-part">
-        <Sec title={t("job.match.title")} side={t(view.auto ? "navira.job.autoSide" : "navira.job.fitSide")} />
+      <Part title={t("job.match.title")} side={view.auto ? t("navira.job.autoSide") : ai}>
         <div className="sjb-auto">
           {view.auto && <Parts auto={view.auto} />}
           <Ask title={t(view.aiError ? "job.match.again" : "job.match.rank")} note={why || t("job.match.rankNote")} failed={Boolean(why)} onClick={onAnalyze} />
         </div>
-      </section>
+      </Part>
     );
   }
   const gate = (which: "location" | "language", verdict: string) => verdict !== "PASS" && (
@@ -336,8 +366,7 @@ function Fit({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
   );
   const both = m.strengths.length > 0 && m.gaps.length > 0;
   return (
-    <section className="sjb-part" aria-label={t("job.match.title")}>
-      <Sec title={t("job.match.title")} side={t("navira.job.fitSide")} />
+    <Part title={t("job.match.title")} side={ai}>
       {gate("location", m.location)}{gate("language", m.language)}
       {(m.strengths.length > 0 || m.gaps.length > 0) && (
         <div className={`sjb-two ${both ? "" : "one"}`}>
@@ -345,60 +374,53 @@ function Fit({ view, onAnalyze }: { view: View; onAnalyze: () => void }) {
           {m.gaps.length > 0 && <Rows label={t("job.match.gaps")} items={m.gaps} good={false} />}
         </div>
       )}
-    </section>
+    </Part>
   );
 }
 
-// The skills it asks for, the required ones and the advantages side by side, each saying whether the profile shows it.
+// The skills it asks for: a row for the required ones and one for the advantages, each with how many of them the
+// profile has, and the skills as square tags, a green tick on those it has and a dashed frame on those it doesn't.
 function Asks({ skills }: { skills: Skill[] }) {
   const { t } = useApp();
   if (!skills.length) return null;
-  const must = skills.filter((k) => k.must);
-  const plus = skills.filter((k) => !k.must);
-  const list = (label: string, items: Skill[]) => (
-    <div>
-      <p className="sjb-lh">{label}</p>
-      <ul className="sjb-skills">
+  const group = (label: string, items: Skill[]) => items.length > 0 && (
+    <div className="sjb-sk">
+      <p className="sjb-skl">{label}<b>{t("navira.job.skillsOf", { have: items.filter((k) => k.have).length, n: items.length })}</b></p>
+      <ul className="sjb-tags">
         {items.map((k) => (
-          <li key={k.name} className={k.have ? "have" : ""}>
-            <bdi>{k.name}</bdi>
-            <span>{k.have ? <><Icon name="check" />{t("navira.job.have")}</> : t("navira.job.notHave")}</span>
-          </li>
+          <li key={k.name} className={k.have ? "" : "no"}><Tick no={!k.have} label={t(k.have ? "navira.job.have" : "navira.job.notHave")} /><bdi>{k.name}</bdi></li>
         ))}
       </ul>
     </div>
   );
   return (
-    <section className="sjb-part">
-      <Sec title={t("job.skills.title")} side={skills.some((k) => k.have) ? <span className="sjb-key"><Icon name="check" />{t("job.skills.key")}</span> : null} />
-      <div className={`sjb-two ${must.length && plus.length ? "" : "one"}`}>
-        {must.length > 0 && list(t("navira.job.must"), must)}
-        {plus.length > 0 && list(t("navira.job.plus"), plus)}
-      </div>
-    </section>
+    <Part title={t("job.skills.title")} side={skills.some((k) => k.have) ? <><Tick />{t("job.skills.key")}</> : null}>
+      {group(t("navira.job.must"), skills.filter((k) => k.must))}
+      {group(t("navira.job.plus"), skills.filter((k) => !k.must))}
+    </Part>
   );
 }
 
-// Its details in a row of columns: those the cells don't already show (the pay, the workplace and the date to apply by
-// are there when the posting gives them).
+// Its details, three to a row: those the line of facts doesn't already show (the pay, the workplace and the date to
+// apply by are there when the posting gives them). The job's number in the typewriter letters.
 function FactsRow({ view }: { view: View }) {
   const { t, lang } = useApp();
   const rows = factsOf(view, t, lang).filter(([key]) => !["workMode", "deadline", "salary"].includes(key));
   if (!rows.length) return null;
   return (
-    <section className="sjb-part">
-      <Sec title={t("navira.job.facts")} side={t("navira.job.factsSide")} />
-      {/* A third of the row at the least, so one or two facts don't stretch across the page. */}
-      <dl className="sjb-facts" style={{ "--n": Math.max(rows.length, 3) } as React.CSSProperties}>
-        {rows.map(([key, name, value]) => <div key={key}><dt>{name}</dt><dd><Words text={value} /></dd></div>)}
+    <Part title={t("navira.job.facts")} side={t("navira.job.factsSide")}>
+      <dl className="sjb-facts">
+        {/* A long one (a site's address) takes a whole row on a phone, where two to a row would break it mid word. */}
+        {rows.map(([key, name, value]) => <div key={key} className={value.length > 14 ? "wide" : undefined}><dt>{name}</dt><dd className={key === "jobNumber" ? "mono" : ""}><Words text={value} /></dd></div>)}
       </dl>
-    </section>
+    </Part>
   );
 }
 
-// The posting in its own words: its parts in two columns, each under its heading. Before the AI has read it, the page's
-// words as they came, under a note that they aren't tidied yet, fading out, and the rest on asking ("להמשך הקריאה"),
-// unrolling down. kept: what a closed job kept, in one column beside its facts.
+// The posting in its own words: its opening part across the column in larger letters, and the parts after it in two
+// columns, each under its heading. Before the AI has read it, the page's words as they came, under a note that they
+// aren't tidied yet, fading out, and the rest on asking ("להמשך הקריאה"), unrolling down. kept: what a closed job kept,
+// in one column beside its facts.
 function About({ posting, kept = false }: { posting: View["posting"]; kept?: boolean }) {
   const { t } = useApp();
   const [all, setAll] = useState(false);
@@ -417,12 +439,13 @@ function About({ posting, kept = false }: { posting: View["posting"]; kept?: boo
   if (!lines.length) return null;
   const shown = cut ? lines.slice(0, RAW_LINES) : lines;
   const dir = postingDir(posting);
-  const words = sections.length ? sections.map((s, i) => (
+  const part = (s: (typeof sections)[number], i: number) => (
     <section key={i} className="sjb-desc-part">
       {s.title && <h3 dir="auto">{s.title.replace(/\s*[:：]\s*$/, "")}</h3>}
       <Blocks lines={lines.slice(s.from, s.to + 1)} list={s.list} />
     </section>
-  )) : <Blocks lines={shown} />;
+  );
+  const words = sections.length ? sections.map(part) : <Blocks lines={shown} />;
   const more = () => { from.current = box.current?.offsetHeight ?? 0; setAll(true); };
   const rawText = (
     <>
@@ -432,19 +455,19 @@ function About({ posting, kept = false }: { posting: View["posting"]; kept?: boo
     </>
   );
   if (kept) return <><h2 className="sjb-kept-h">{t("job.about")}</h2>{raw ? rawText : <div className="sjb-desc kept" dir={dir}>{words}</div>}</>;
-  if (raw) {
-    return (
-      <section className="sjb-raw">
-        <div><p className="sjb-cap">{t("navira.job.rawCap")}</p><h2>{t("job.about")}</h2></div>
-        <div>{rawText}</div>
-      </section>
-    );
-  }
+  if (raw) return <Part title={t("job.about")} side={t("navira.job.rawCap")}>{rawText}</Part>;
+  // An opening part in sentences (not a list) leads, when parts follow it.
+  const lead = sections.length > 1 && !sections[0].list;
+  const rest = lead ? sections.slice(1) : sections;
   return (
-    <section className="sjb-part">
-      <Sec title={t("job.about")} side={t("navira.job.aboutSide")} />
-      <div className="sjb-desc two" dir={dir}>{words}</div>
-    </section>
+    <Part title={t("job.about")} side={t("navira.job.aboutSide")}>
+      <div className="sjb-desc" dir={dir}>
+        {!sections.length ? <div className="sjb-grid one">{words}</div> : <>
+          {lead && <div className="sjb-lead">{part(sections[0], 0)}</div>}
+          <div className={`sjb-grid ${rest.length > 1 ? "" : "one"}`}>{rest.map((s, i) => part(s, i + (lead ? 1 : 0)))}</div>
+        </>}
+      </div>
+    </Part>
   );
 }
 
@@ -607,7 +630,7 @@ function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
         : read && view && job ? <>
           <Hero view={view} job={job} />
           <Above level={view.level} />
-          <Cells view={view} />
+          <Ledger view={view} />
           <Fit view={view} onAnalyze={analyze} />
           <Asks skills={view.posting.skills} />
           <FactsRow view={view} />

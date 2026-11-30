@@ -1,6 +1,7 @@
-/* Navira: the job's own page and its states (Sean 2026-11-28, the remaining pages board: job option ב "תאים בצבע", job
-   states option ב). views/job-view.tsx. The page opens as the home page does, the title large with applying beside
-   it, four flat colour cells under it, then its parts between ink rules; each other state speaks in one colour cell. */
+/* Navira: the job's own page and its states. views/job-view.tsx. Read, it is the job page board's option 1 "שורת
+   עובדות" (Sean 2026-11-30): the title large with applying beside it, one dense line of the facts between ink rules,
+   colour only in a small square at each, then its parts, each with its heading at its side. Each other state speaks in
+   one colour cell (the job states option ב of 2026-11-28). */
 .sjb { --sjb-soft: #d9d6cf; max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding: 0 var(--s-gutter) 120px; color: var(--ink); }
 /* In the dark the soft rules and bars are a dark grey. */
 @media (prefers-color-scheme: dark) {
@@ -23,21 +24,23 @@
 .sjb-co.unnamed { color: var(--ink-3); text-transform: none; letter-spacing: 0; }
 
 /* ---------- the opening ---------- */
-.sjb-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 72px; padding: 52px 0 8px; }
-.sjb-line { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; font: 400 14px/1.2 var(--s-mono); color: var(--ink); }
+.sjb-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 72px; padding: 44px 0 40px; }
+.sjb-line { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; font: 400 13px/1.2 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-2); }
+.sjb-line .sjb-co { color: var(--ink); }
 .sjb-line > i, .sjb-head-co > i { margin-inline: 8px; font-style: normal; color: var(--ink-3); }
-.sjb-title { margin: 22px 0; font: 300 72px/1.08 var(--s-head); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
-.sjb-sum { max-width: 620px; margin: 0; color: var(--ink-2); font: 400 16px/1.6 var(--s-sans); }
-.sjb-next { display: grid; justify-items: start; gap: 14px; padding-bottom: 6px; }
-.sjb-kicker { margin: 0; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
+.sjb-title { margin: 18px 0 0; font: 300 84px/1.04 var(--s-head); letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.sjb-sum { max-width: 780px; margin: 20px 0 0; color: var(--ink-2); font: 400 17px/1.6 var(--s-sans); }
+/* The next step: applying across the column, saving and opening it side by side under it. */
+.sjb-next { display: flex; flex-direction: column; gap: 10px; width: 380px; }
+.sjb-kicker { margin: 0 0 4px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
 .sjb-next .icon { width: 18px; height: 18px; transition: translate 0.25s ease, scale 0.3s ease; }
-.sjb-apply { min-height: var(--s-ctl-lg); gap: 10px; padding-inline: 32px; font-size: 18px; }
+.sjb-apply { width: 100%; min-height: var(--s-ctl-lg); gap: 10px; padding-inline: 30px; font-size: 17px; }
 .sjb-apply:hover { border-color: var(--primary-edge); background: var(--primary-edge); }
 [dir="rtl"] .sjb-apply:hover .icon { translate: -3px -3px; }
 [dir="ltr"] .sjb-apply:hover .icon { translate: 3px -3px; }
 .sjb-apply:active, .sjb-po:active { scale: 0.97; }
-.sjb-pair { display: flex; flex-wrap: wrap; gap: 8px; }
-.sjb-po { min-height: var(--s-ctl-sm); padding: 4px 14px; font-size: 13px; }
+.sjb-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.sjb-po { min-height: var(--s-ctl); padding: 4px 14px; font-size: 15px; }
 .sjb-po .icon { width: 16px; height: 16px; }
 .sjb-po:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sjb-po:hover .icon { translate: 0 -2px; }
@@ -52,9 +55,11 @@
 @keyframes sjb-fade { from { opacity: 0; } }
 
 /* Whether the user applied: a short grey line, its status as a square tag with its mark, and a green link to the applications
-   whose line draws in under the pointer. */
+   whose line draws in under the pointer. In the next step, under a thin rule. */
 .sjb-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 0; color: var(--ink-2); font: 400 14px/1.4 var(--s-sans); }
-.sjb-applied > .icon { width: 16px; height: 16px; }
+.sjb-next .sjb-applied { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink); }
+.sjb-next .sjb-applied:first-child { margin-top: 0; }
+.sjb-applied > .icon { width: 16px; height: 16px; color: var(--primary); }
 .sjb-applied a { position: relative; color: var(--primary); font-weight: 500; text-decoration: none; }
 .sjb-applied a::after { content: ""; position: absolute; inset-inline: 0; bottom: -3px; height: 1px; background: currentColor; scale: 0 1; transform-origin: right; transition: scale 0.3s ease; }
 [dir="ltr"] .sjb-applied a::after { transform-origin: left; }
@@ -70,65 +75,74 @@
 
 /* Above the level searched for, and a check that didn't pass: a line on the warm wash, the mark in its colour. */
 .sjb-note, .sjb-gate { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 14px 18px; background: var(--warn-soft); font: 400 15px/1.5 var(--s-sans); }
-.sjb-note { align-items: center; margin-top: 40px; }
+.sjb-note { align-items: center; }
 .sjb-note .icon, .sjb-gate .icon { width: 18px; height: 18px; color: var(--warn); }
-.sjb-gate { gap: 10px; padding: 12px 16px; margin-top: 24px; }
+.sjb-gate { gap: 10px; padding: 12px 16px; margin-bottom: 24px; }
 .sjb-gate .icon { margin-top: 2px; }
 .sjb-gate.bad { background: color-mix(in srgb, var(--bad) 9%, var(--bg)); }
 .sjb-gate.bad .icon { color: var(--bad); }
-.sjb-gate + .sjb-gate { margin-top: 8px; }
+.sjb-gate + .sjb-gate { margin-top: -16px; }
 
-/* ---------- the four cells ---------- */
-.sjb-cells { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin-top: 56px; }
-.sjb-note + .sjb-cells { margin-top: 40px; }
-.sjb-cells .s-cell { min-height: 310px; }
-.sjb-cells .s-cell h3 { margin: 0; color: inherit; font: 300 26px/1.25 var(--s-head); }
-.sjb-cells .s-cell h3.sjb-pay { font-size: 24px; white-space: nowrap; }
-.sjb-cells .s-cell.light:not(.s-yellow) { background: var(--soft); color: var(--ink); }
-.sjb-cells .s-label { color: inherit; }
-/* Their drawings stand in the cell, at its start side, the board's size; under the pointer each grows a little. */
-.sjb .s-cell .sjb-draw { position: static; width: 72px; height: 72px; transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), rotate 0.5s ease; }
-.sjb .sjb-draw path { stroke-width: 2.2; }
-.sjb-cells .s-cell:hover .sjb-draw { scale: 1.1; }
-/* The AI's: its mark and word at the top, the flower large in it, turning a quarter under the pointer. */
-.sjb-ai { display: inline-flex; align-items: center; gap: 7px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: inherit; }
-.sjb-fl-mark { width: 16px; height: 16px; overflow: visible; }
-.sjb-fl-big { width: 76px; height: 76px; overflow: visible; transition: rotate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sjb-ai-cell:hover .sjb-fl-big { rotate: 90deg; }
-.sjb-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-.sjb-big b { font: 300 80px/0.9 var(--s-head); }
-/* Whose score it is, before the AI's: a small square outline and the words. */
-.sjb-kind { display: inline-flex; align-items: center; gap: 7px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-3); }
-.sjb-kind::before { content: ""; width: var(--s-dot-sz); height: var(--s-dot-sz); border: 1px solid currentColor; border-radius: 0; }
-.sjb-auto-cell .s-cell-meta { color: var(--ink-2); opacity: 1; }
+/* ---------- the line of facts ---------- */
+/* One line between ink rules, its facts between thin uprights; under the pointer a bar in the fact's colour draws
+   across its top from the side the page reads from, and the AI's flower turns a quarter. */
+.sjb-ledger { display: grid; grid-template-columns: var(--cols); border-block: 1px solid var(--ink); }
+.sjb-note + .sjb-ledger { margin-top: 28px; }
+.sjb-lc { position: relative; min-width: 0; padding: 22px 26px 24px; border-inline-start: 1px solid var(--line); }
+.sjb-lc:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.sjb-lc::before { content: ""; position: absolute; top: -1px; inset-inline: 0; height: 4px; background: var(--acc); scale: 0 1; transform-origin: right; transition: scale 0.4s cubic-bezier(0.2, 0.8, 0.3, 1); }
+[dir="ltr"] .sjb-lc::before { transform-origin: left; }
+.sjb-lc:hover::before { scale: 1 1; }
+.sjb-fl-mark { width: 16px; height: 16px; flex: none; overflow: visible; transition: rotate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sjb-lc:hover .sjb-fl-mark, .sjb-sec:hover .sjb-fl-mark { rotate: 90deg; }
+.sjb-lab { display: flex; align-items: center; gap: 9px; margin: 0; font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: var(--ink-2); }
+.sjb-sq { width: 10px; height: 10px; flex: none; background: var(--acc); }
+.sjb-sq.out { border: 1px solid var(--ink-3); background: none; }
+/* The value large, standing on the line under it, so the four read across at one height. */
+.sjb-val { display: flex; align-items: flex-end; min-height: 66px; margin-top: 8px; font: 300 29px/1.15 var(--s-head); color: var(--ink); }
+.sjb-val > span { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.sjb-val.nowrap > span { white-space: nowrap; overflow-wrap: normal; }
+.sjb-score { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; }
+.sjb-score b { font: 300 64px/0.9 var(--s-head); }
+.sjb-score small { padding-bottom: 4px; font: 300 22px/1.2 var(--s-head); }
+.sjb-lsub { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; color: var(--ink-2); font: 400 14px/1.4 var(--s-sans); }
+/* The small counts: squares filling one after another as the page comes. */
+.sjb-bits { display: inline-flex; flex: none; gap: 3px; }
+.sjb-bits i { width: 10px; height: 10px; border: 1px solid var(--ink-3); }
+.sjb-bits i.y { border-color: var(--primary); background: var(--primary); }
+.sjb-bits i.d { border-color: #c98a1e; background: var(--sky-4); }
+.sjb-bits i:is(.y, .d) { animation: sjb-bit 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; animation-delay: calc(var(--i, 0) * 70ms + 450ms); }
+@keyframes sjb-bit { from { scale: 0; } }
 
-/* ---------- the parts, each under a head between it and an ink rule ---------- */
-.sjb-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 88px 0 22px; border-bottom: 1px solid var(--ink); }
-.sjb-sec h2 { margin: 0; font: 300 40px/1.1 var(--s-head); }
-.sjb-sec p { margin: 0; color: var(--ink-2); font: 400 14px/1.4 var(--s-sans); }
-.sjb-key { display: inline-flex; align-items: center; gap: 6px; font: 400 13px/1 var(--s-mono); }
-.sjb-key .icon { width: 14px; height: 14px; color: var(--primary); }
-.sjb-lh { margin: 0 0 8px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: var(--ink-2); }
-.sjb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.sjb-two > div { padding-top: 26px; }
-.sjb-two > div:first-child { padding-inline-end: 48px; }
-.sjb-two > div + div { padding-inline-start: 48px; border-inline-start: 1px solid var(--line); }
+/* ---------- the parts: each its heading at its side, under a thin rule ---------- */
+.sjb-part { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px; padding: 40px 0 44px; border-top: 1px solid var(--line); }
+:not(.sjb-part) + .sjb-part { margin-top: 64px; }
+/* The last part leaves the space under it to the page's foot, as the page had it. */
+.sjb-part:last-child { padding-bottom: 0; }
+.sjb-sec h2 { margin: 0; font: 300 34px/1.15 var(--s-head); }
+.sjb-sec p { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--ink-2); font: 400 12px/1.5 var(--s-mono); letter-spacing: 0.04em; }
+.sjb-body { min-width: 0; }
+.sjb-lh { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--ink); font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: var(--ink-2); }
+.sjb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 .sjb-two.one { grid-template-columns: minmax(0, 1fr); }
-.sjb-two.one > div { padding-inline: 0; }
 .sjb ul { margin: 0; padding: 0; list-style: none; }
 
-/* Why it fits, what's missing: numbered rows turning to ink under the pointer. */
-.sjb-rows li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 20px; align-items: center; gap: 16px; min-height: 76px; padding: 14px 10px; border-bottom: 1px solid var(--line); font: 400 17px/1.45 var(--s-sans); transition: background-color 0.2s ease, color 0.2s ease, padding 0.25s ease; }
-.sjb-rows li b { font: 300 30px/1 var(--s-head); transition: color 0.2s ease; }
-.sjb-rows .icon { width: 18px; height: 18px; transition: color 0.2s ease; }
-.sjb-rows.good .icon { color: var(--primary); }
-.sjb-rows.gap li { color: var(--ink-2); }
-.sjb-rows.gap li b, .sjb-rows.gap .icon { color: var(--ink-3); }
+/* The small square ticks: white on green, or an outlined dash in grey. */
+.sjb-t { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border: 1px solid var(--primary); background: var(--primary); color: #fff; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.sjb-t .icon { width: 12px; height: 12px; stroke-width: 2.6; }
+.sjb-t.no { border-color: var(--ink-3); background: transparent; color: var(--ink-3); }
+
+/* Why it fits, what's missing: numbered rows turning to ink under the pointer, their ticks to the bright green. */
+.sjb-rows li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 14px; min-height: 64px; padding: 12px; border-bottom: 1px solid var(--line); font: 400 16px/1.45 var(--s-sans); transition: background-color 0.22s ease, color 0.22s ease, padding 0.25s ease; }
+.sjb-rows li b { font: 300 26px/1 var(--s-head); transition: color 0.22s ease; }
+.sjb-rows.gap li b { color: var(--ink-3); }
 .sjb-rows li:hover { padding-inline: 18px; background: var(--ink); color: var(--bg); }
-.sjb-rows li:hover :is(b, .icon) { color: var(--bg); }
+.sjb-rows.gap li:hover b { color: color-mix(in srgb, var(--bg) 60%, transparent); }
+:is(.sjb-rows, .sjb-tags) li:hover .sjb-t:not(.no) { border-color: var(--s-bright); background: var(--s-bright); }
+:is(.sjb-rows, .sjb-tags) li:hover .sjb-t.no { border-color: var(--bg); color: var(--bg); }
 
 /* The automatic score's parts, each with a bar growing to its share, thicker under the pointer; and the AI's button. */
-.sjb-auto { max-width: 936px; padding-top: 30px; }
+.sjb-auto { max-width: 936px; }
 .sjb-parts { margin: 0 0 26px; border-top: 1px solid var(--ink); }
 .sjb-parts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr) 110px; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--sjb-soft); }
 .sjb-parts dt { font: 400 12px/1 var(--s-mono); color: var(--ink-2); }
@@ -140,8 +154,8 @@
 .sjb-parts .fair .sjb-bar i { background: var(--sky-4); }
 .sjb-parts .low .sjb-bar i { background: var(--sky-5); }
 .sjb-parts > div:hover .sjb-bar { height: 7px; }
-.sjb-ask { display: inline-flex; align-items: center; gap: 12px; min-height: var(--s-ctl); margin: 0; padding-block: 0; padding-inline: 10px 24px; border: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font: 500 16px/1 var(--s-sans); cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, scale 0.15s ease; }
-.sjb-fl-ask { width: 32px; height: 32px; flex: none; overflow: visible; transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sjb-ask { display: inline-flex; align-items: center; gap: 12px; min-height: var(--s-ctl-lg); margin: 0; padding-block: 0; padding-inline: 10px 22px; border: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font: 500 16px/1 var(--s-sans); cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease, scale 0.15s ease; }
+.sjb-fl-ask { width: 30px; height: 30px; flex: none; overflow: visible; transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sjb-arr { width: 22px; height: 12px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.25s ease; }
 [dir="rtl"] .sjb-arr { scale: -1 1; }
 .sjb-ask:is(:hover, :focus-visible) { background: var(--ink); color: var(--bg); }
@@ -153,40 +167,44 @@
 .sjb-ask-note.failed { color: var(--warn); animation: s-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .sjb-ask-note .icon { width: 16px; height: 16px; margin-top: 2px; }
 
-/* The skills: rows of names in the headings' letters, whether the profile has each at the other end. */
-.sjb-skills li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 10px; border-bottom: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease, padding 0.25s ease; }
-.sjb-skills bdi { font: 400 23px/1.2 var(--s-head); transition: color 0.2s ease; }
-.sjb-skills li:not(.have) bdi { color: var(--ink-2); }
-.sjb-skills span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font: 400 12px/1 var(--s-mono); white-space: nowrap; transition: color 0.2s ease; }
-.sjb-skills span .icon { width: 14px; height: 14px; }
-.sjb-skills li.have span { color: var(--primary); }
-.sjb-skills li:hover { padding-inline: 18px; background: var(--ink); color: var(--bg); }
-.sjb-skills li:hover :is(bdi, span) { color: var(--bg); }
+/* The skills: a row each for the required and the advantages, how many the profile has under its name, and the
+   skills as square tags in the headings' letters, turning to ink under the pointer. */
+.sjb-sk { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sjb-sk:first-child { padding-top: 0; }
+.sjb-skl { margin: 0; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-2); }
+.sjb-skl b { display: block; margin-top: 6px; color: var(--ink); font-weight: 400; }
+.sjb-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.sjb-tags li { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-block: 0; padding-inline: 14px 18px; border: 1px solid var(--line); font: 400 18px/1 var(--s-head); transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease; }
+.sjb-tags li.no { border-style: dashed; color: var(--ink-3); }
+.sjb-tags li:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 
-/* The details: a row of columns between thin uprights, each turning to ink under the pointer. */
-.sjb-facts { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--line); }
-.sjb-facts > div { min-width: 0; padding: 24px 18px 26px; border-inline-start: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease; }
-.sjb-facts > div:first-child { border-inline-start: 0; }
-.sjb-facts dt { font: 400 12px/1 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-2); transition: color 0.2s ease; }
-.sjb-facts dd { margin: 14px 0 0; font: 300 23px/1.25 var(--s-head); overflow-wrap: anywhere; }
-.sjb-facts > div:hover { background: var(--ink); color: var(--bg); }
-.sjb-facts > div:hover dt { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+/* The details, three to a row under an ink rule, each stepping in a little under the pointer. */
+.sjb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--ink); }
+.sjb-facts > div { min-width: 0; padding-block: 16px 18px; padding-inline: 0 16px; border-bottom: 1px solid var(--line); transition: padding 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.sjb-facts > div:hover { padding-inline-start: 10px; }
+.sjb-facts dt { font: 400 12px/1 var(--s-mono); letter-spacing: 0.06em; color: var(--ink-2); }
+.sjb-facts dd { margin: 10px 0 0; font: 300 21px/1.2 var(--s-head); overflow-wrap: anywhere; }
+.sjb-facts dd.mono { font: 400 16px/1.5 var(--s-mono); letter-spacing: 0.06em; }
 
-/* The posting in its own words, its headings in the headings' letters, its lists with a short dash at their side. */
-.sjb-desc { margin-top: 30px; color: var(--ink); font: 400 16.5px/1.7 var(--s-sans); }
-.sjb-desc.two { columns: 2; column-gap: 72px; }
-.sjb-desc p { margin: 0 0 14px; }
-.sjb-desc :is(h3, h4) { margin: 30px 0 10px; font: 400 21px/1.3 var(--s-head); break-after: avoid; }
-.sjb-desc > :is(h3, h4):first-child, .sjb-desc > .sjb-desc-part:first-child > h3:first-child { margin-top: 0; }
-.sjb-desc.two > :is(h3, h4):first-child, .sjb-desc.two > .sjb-desc-part:first-child > h3:first-child { margin-top: 18px; }
-.sjb-desc ul { display: grid; gap: 6px; margin: 0 0 14px; break-inside: avoid; }
-.sjb-desc li { position: relative; padding-inline-start: 22px; }
-.sjb-desc li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 0.85em; width: 10px; height: 1px; background: var(--ink-2); }
+/* The posting in its own words: its opening part larger in the headings' letters, the parts after it in two columns,
+   its headings in the headings' letters, its lists with small squares at their side. */
+.sjb-desc { color: var(--ink); font: 400 16px/1.65 var(--s-sans); }
+.sjb-desc p { margin: 0 0 12px; }
+.sjb-desc :is(h3, h4) { margin: 0 0 12px; font: 400 20px/1.25 var(--s-head); break-after: avoid; }
+.sjb-desc h4 { margin-top: 22px; font-size: 18px; }
+.sjb-desc-part { margin-bottom: 30px; break-inside: avoid; }
+.sjb-desc-part > :last-child { margin-bottom: 0; }
+.sjb-lead { max-width: 880px; margin-bottom: 34px; }
+.sjb-lead p { font: 400 19px/1.65 var(--s-head); }
+.sjb-lead .sjb-desc-part { margin-bottom: 0; }
+.sjb-grid { columns: 2; column-gap: 56px; padding-top: 30px; border-top: 1px solid var(--line); }
+.sjb-grid.one { columns: 1; max-width: 880px; }
+.sjb-desc > .sjb-grid:first-child { padding-top: 0; border-top: 0; }
+.sjb-desc ul { margin: 0 0 12px; }
+.sjb-desc li { position: relative; padding-block: 3px; padding-inline-start: 20px; }
+.sjb-desc li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 0.825em; width: 6px; height: 6px; background: var(--ink); }
 .sjb-desc a { color: var(--primary); overflow-wrap: anywhere; }
-/* Before it is tidied: the page's words as they came, beside their heading, fading out until asked for the rest. */
-.sjb-raw { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 48px; padding-top: 88px; }
-.sjb-raw h2 { margin: 0; font: 300 32px/1.15 var(--s-head); }
-.sjb-cap { margin: 0 0 18px; font: 400 12px/1 var(--s-mono); letter-spacing: 0.08em; color: var(--ink-3); }
+/* Before it is tidied: the page's words as they came, fading out until asked for the rest. */
 .sjb-raw-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 0; border-block: 1px solid var(--sjb-soft); color: var(--ink-2); font: 400 14px/1.5 var(--s-sans); }
 .sjb-raw-note .icon { width: 18px; height: 18px; }
 .sjb-desc.sjb-raw-text { margin-top: 16px; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
@@ -286,7 +304,7 @@
 .sjb-kept-skills li:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .sjb-kept-skills li:hover small { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .sjb-desc.kept { max-width: 700px; margin-top: 0; color: var(--ink-2); font-size: 16px; }
-.sjb-desc.kept :is(h3, h4) { margin-top: 26px; color: var(--ink); font-size: 20px; }
+.sjb-desc.kept :is(h3, h4) { color: var(--ink); font-size: 20px; }
 .sjb-kept-facts { align-self: start; margin: 0; border-top: 1px solid var(--ink); }
 .sjb-kept-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 4px; border-bottom: 1px solid var(--line); transition: background-color 0.2s ease, color 0.2s ease, padding 0.25s ease; }
 .sjb-kept-facts dt { color: var(--ink-2); font: 400 12px/1.2 var(--s-mono); transition: color 0.2s ease; }
@@ -302,36 +320,41 @@
 /* ---------- narrower windows ---------- */
 @media (max-width: 1100px) {
   .sjb-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .sjb-title { font-size: 56px; }
-  .sjb-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Every cell keeps its rule under it, whatever the count (the home page's rule takes it off the first two). */
-  .sjb-cells > *::after { display: block; }
-  .sjb-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sjb-facts > div:nth-child(3n + 1) { border-inline-start: 0; }
-  .sjb-facts > div:nth-child(n + 4) { border-top: 1px solid var(--line); }
-  .sjb-raw { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .sjb-next { width: auto; max-width: 460px; }
+  .sjb-title { font-size: 60px; }
+  /* The line of facts two to a row, each row under a thin rule. */
+  .sjb-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sjb-lc { padding-inline: 24px; border-top: 1px solid var(--line); }
+  .sjb-lc:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+  .sjb-lc:nth-child(-n + 2) { border-top: 0; }
+  .sjb-part { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .sjb-kept { grid-template-columns: minmax(0, 1fr); gap: 48px; }
   .sjb-skel { grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; }
 }
 @media (max-width: 767px) {
   .sjb-hero { padding-top: 32px; }
-  .sjb-title { font-size: 40px; margin: 16px 0; }
-  .sjb-cells { grid-template-columns: minmax(0, 1fr); }
-  .sjb-cells .s-cell { min-height: 240px; }
-  .sjb-big b { font-size: 64px; }
-  .sjb-sec { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 64px; }
+  .sjb-title { font-size: 40px; margin-top: 16px; }
+  .sjb-next { max-width: none; }
+  /* One fact to a row. */
+  .sjb-ledger { grid-template-columns: minmax(0, 1fr); }
+  .sjb-lc, .sjb-lc:nth-child(odd) { padding: 18px 0 20px; border-inline-start: 0; }
+  .sjb-lc:nth-child(n + 2) { border-top: 1px solid var(--line); }
+  .sjb-val { min-height: 0; font-size: 26px; }
+  .sjb-score b { font-size: 56px; }
+  .sjb-part { padding: 32px 0 36px; }
+  :not(.sjb-part) + .sjb-part { margin-top: 40px; }
   .sjb-sec h2 { font-size: 28px; }
   .sjb-two { grid-template-columns: minmax(0, 1fr); }
-  .sjb-two > div, .sjb-two > div + div { padding-inline: 0; border-inline-start: 0; }
-  .sjb-rows li { grid-template-columns: 36px minmax(0, 1fr) 18px; gap: 12px; min-height: 0; font-size: 16px; }
+  .sjb-rows li { grid-template-columns: 36px minmax(0, 1fr) 18px; gap: 12px; min-height: 0; }
   .sjb-rows li b { font-size: 24px; }
   .sjb-parts > div { grid-template-columns: 70px minmax(0, 1fr); }
   .sjb-parts .sjb-bar { grid-column: 1 / -1; }
-  .sjb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sjb-facts > div:nth-child(n) { border-inline-start: 1px solid var(--line); border-top: 0; }
-  .sjb-facts > div:nth-child(2n + 1) { border-inline-start: 0; }
-  .sjb-facts > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .sjb-desc.two { columns: 1; }
+  .sjb-sk { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sjb-tags li { min-height: 40px; font-size: 16px; }
+  .sjb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; }
+  .sjb-facts > div.wide { grid-column: 1 / -1; }
+  .sjb-grid { columns: 1; }
+  .sjb-lead p { font-size: 17px; }
   .sjb-head { grid-template-columns: auto minmax(0, 1fr); }
   .sjb-head .result-actions { grid-column: 1 / -1; }
   .sjb-head h1 { font-size: 28px; }
@@ -346,6 +369,6 @@
   .sjb-skel > div:last-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sjb :is(.sjb-frame, .sjb-band, .sjb-error, .sjb-bar i, .sjb-skel i, .sjb-swap, .sjb-ask-note, .sjb-po .icon, .result-act .icon) { animation: none !important; }
-  .sjb :is(.sjb-fl-big, .sjb-fl-ask, .sjb-draw, .sjb-arr, .sjb-back .icon, .sjb-more .icon, .sjb-next .icon) { transition: none !important; }
+  .sjb :is(.sjb-frame, .sjb-band, .sjb-error, .sjb-bar i, .sjb-bits i, .sjb-skel i, .sjb-swap, .sjb-ask-note, .sjb-po .icon, .result-act .icon) { animation: none !important; }
+  .sjb :is(.sjb-fl-mark, .sjb-fl-ask, .sjb-draw, .sjb-arr, .sjb-back .icon, .sjb-more .icon, .sjb-next .icon, .sjb-lc::before, .sjb-facts > div) { transition: none !important; }
 }

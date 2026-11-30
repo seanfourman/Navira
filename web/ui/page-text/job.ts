@@ -13,11 +13,14 @@ const text: PageText = {
     sumNumber: "מספר משרה {n}", sumFound: "נמצאה ב{site}", sumPosted: "פורסמה {date}",
     yearsRange: "{min} עד {max} שנים",
     applied: "הגשת למשרה הזאת בתאריך {date}",
-    // The four cells.
+    // The facts under the title.
     aiScore: "ציון AI", autoScore: "ציון אוטומטי",
     payRange: "{min} עד {max}", payAs: "{per}, כפי שכתוב במשרה", payAsNone: "כפי שכתוב במשרה",
     area: { near: "אזור מועדף", ok: "אזור מקובל", edge: "אזור גבולי", far: "מחוץ לאזורים שנבחרו", unknown: "אזור לא ברור" },
     closesToday: "נסגרת היום", closesTomorrow: "נסגרת מחר", closesIn: "נסגרת בעוד {n} ימים", closesPast: "המועד כבר עבר",
+    // The line of facts under the title (option 1 "שורת עובדות", 2026-11-30): the small counts under each.
+    reasons: "בעד {good}, נגד {bad}", autoSub: "לפי הכישורים, הניסיון, התפקיד והאזור",
+    officeDays: "{n} ימים במשרד", officeDay: "יום אחד במשרד", skillsOf: "{have} מתוך {n}",
     // The parts of the page.
     fitSide: "ניתוח AI", autoSide: "ציון אוטומטי, בלי AI",
     must: "חובה", plus: "יתרון", have: "יש לך", notHave: "לא בפרופיל",
@@ -39,6 +42,8 @@ const text: PageText = {
     payRange: "{min} to {max}", payAs: "{per}, as the job states", payAsNone: "As the job states",
     area: { near: "a preferred area", ok: "an acceptable area", edge: "a borderline area", far: "outside your areas", unknown: "an unclear area" },
     closesToday: "Closes today", closesTomorrow: "Closes tomorrow", closesIn: "Closes in {n} days", closesPast: "The date has passed",
+    reasons: "{good} for, {bad} against", autoSub: "From the skills, years, role and area",
+    officeDays: "{n} days in the office", officeDay: "One day in the office", skillsOf: "{have} of {n}",
     fitSide: "AI analysis", autoSide: "Automatic, with no AI",
     must: "Required", plus: "Advantage", have: "You have it", notHave: "Not in your profile",
     facts: "Details", factsSide: "What the job says", aboutSide: "In the job's own words", rawCap: "Text not tidied yet",
