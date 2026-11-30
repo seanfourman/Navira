@@ -61,10 +61,11 @@
 .sv-w.open .icon { rotate: 180deg; translate: 0 0; }
 .sv-w:focus-visible { outline: none; }
 
-/* A word's choices: a square sheet of paper in an ink rule under it, unrolling down with its choices rising in one
-   after another, rolling back up as it closes (closing, views/saved-view.tsx). The clip leaves room at its sides
-   and under it for its soft shadow. */
-.sv-drop { position: absolute; top: calc(100% + 14px); inset-inline-start: 0; z-index: 6; width: 270px; padding: 6px 16px 10px; border: 1px solid var(--ink); background: var(--paper); box-shadow: 0 30px 50px -34px rgb(27 25 23 / 40%);
+/* A word's choices: a square sheet of paper in an ink rule hanging from the word, its top rule on the word's line
+   (Sean 2026-11-30: attached to what it comes out of, no gap), unrolling down from it with its choices coming in one
+   after another, rolling back up into it as it closes (closing, views/saved-view.tsx). The clip leaves room at its
+   sides and under it for its soft shadow. */
+.sv-drop { position: absolute; top: calc(100% - 3px); inset-inline-start: 0; z-index: 6; width: 270px; padding: 6px 16px 10px; border: 1px solid var(--ink); background: var(--paper); box-shadow: 0 30px 50px -34px rgb(27 25 23 / 40%);
   animation: sv-drop 0.34s var(--sv-ease) both; }
 @keyframes sv-drop { from { clip-path: inset(0 -60px 100% -60px); } to { clip-path: inset(0 -60px -80px -60px); } }
 /* One rolling up as another opens goes under it. */
@@ -286,10 +287,11 @@
   .sv-tab b { font-size: 38px; }
   .sv-tab span { font-size: 12px; white-space: normal; }
   .sv-words { gap: 2px 20px; }
-  /* A word's choices hang from the whole row, as wide as the page. */
+  /* A word's choices as wide as the page, still hanging from the word's own line, whichever line of words it is on (no
+     top: the place it would stand in, right under the word; Sean 2026-11-30, attached to what it comes out of). */
   .sv-slot { position: static; }
   .sv-slot-end { margin-inline-start: 0; }
-  .sv-drop, .sv-drop-wide { top: calc(100% - 2px); inset-inline: 0; width: auto; }
+  .sv-drop, .sv-drop-wide { top: auto; margin-top: -3px; inset-inline: 0; width: auto; }
   /* The heads keep only those that sort, in a line that wraps. */
   .sv-thead { display: flex; flex-wrap: wrap; gap: 10px 20px; padding-inline: 4px; }
   .sv-thead > .sv-th:not(.can) { display: none; }

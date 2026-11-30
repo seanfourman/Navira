@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { cardLine, classifyLocation, documentPaths, matchesQuery, parseCsv, portalArgs, queryFit, readAts, readCard, resolveDocument, withoutJobSiteCopies } from "./data";
+import { cardLine, classifyLocation, documentPaths, matchesQuery, parseCsv, portalArgs, queryFit, readAts, readCard, resolveDocument, savedFiles, withoutJobSiteCopies } from "./data";
 import { REGION_PRESETS, type Area, type Tier } from "./settings";
 
 const israel = (tiers: Tier[]): Area[] => REGION_PRESETS.IL.map((a, i) => ({ ...a, tier: tiers[i] }));
@@ -257,5 +257,14 @@ describe("documentPaths", () => {
     expect(documentPaths("Saved `cv/main_acme_dev.pdf` and documents/applications/acme_dev/Resume.pdf"))
       .toEqual(["user/cv/main_acme_dev.pdf", "user/documents/applications/acme_dev/Resume.pdf"]);
     expect(documentPaths("nothing here, not even CV_RULES.md")).toEqual([]);
+  });
+});
+
+describe("savedFiles", () => {
+  test("finds the CV the build says it saved, and nothing else in a step's output", () => {
+    const output = "Built user/cv/main_acme_dev.pdf\nOK: 1 page\nSaved user/documents/applications/acme_dev/Dana Cohen - Resume.pdf\nATS 82";
+    expect(savedFiles(output)).toEqual(["user/documents/applications/acme_dev/Dana Cohen - Resume.pdf"]);
+    expect(savedFiles("Saved user\\documents\\applications\\acme_dev\\Dana Cohen - Resume.pdf\r\n")).toEqual(["user/documents/applications/acme_dev/Dana Cohen - Resume.pdf"]);
+    expect(savedFiles("ls user/documents/applications/acme_dev/Dana Cohen - Resume.pdf\nnot Saved user/documents/applications/x/a.pdf")).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { Icon, safeUrl, Words } from "../kit";
 import { FlowerLoader } from "../flower-loader";
-import { buildIn } from "../build-in";
+import { buildPart } from "../build-in";
 import { shortTitle } from "../job-title";
 import { placeShown } from "../places";
 import { unnamed } from "../employer";
@@ -473,8 +473,9 @@ function About({ posting, kept = false }: { posting: View["posting"]; kept?: boo
 
 // ---------- the page's other states ----------
 
-// The job as its row had it, over a state: the employer's initial in a thin ring, the employer and place, the title,
-// how long ago it was posted and whether it closes soon, and its round buttons (save, open, apply), unless it is closed.
+// The job as its row had it, over a state: the employer's initial in a thin square, the employer and place, the title,
+// how long ago it was posted and whether it closes soon, with the line about applying or a draft beside them on the
+// same row (Sean 2026-11-30, the page is long enough), and its square buttons (save, open, apply), unless it is closed.
 function StateHead({ view, basics, actions }: { view: View | null; basics?: Basics; actions: boolean }) {
   const { t, lang } = useApp();
   const job = view?.job ?? { ...basics!, key: "", portal: "", status: "" };
@@ -492,6 +493,7 @@ function StateHead({ view, basics, actions }: { view: View | null; basics?: Basi
           {days !== null && days >= 0 && days <= 7 && (
             <span className="sjb-chip warn">{days === 0 ? t("jobs.flags.closesToday") : days === 1 ? t("jobs.flags.closesTomorrow") : t("jobs.flags.closesIn", { n: days })}</span>
           )}
+          {view?.applied && <AppliedNote applied={view.applied} />}
         </div>
       </div>
       {actions && <JobActions job={{ url: job.url, title: job.title, company: job.company, location: job.location, date: basics?.date ?? posted ?? "" }} />}
@@ -499,8 +501,9 @@ function StateHead({ view, basics, actions }: { view: View | null; basics?: Basi
   );
 }
 
-// While the page is opened: the flower large on the paper, what is happening, and grey bars where the page will be.
-// While the AI reads it: the same words in a black cell, the flower turning in it.
+// While the page is opened: only the flower, large, in the middle of the space under the job's line (Sean 2026-11-30:
+// no words and no grey bars); what is happening is said to a screen reader only. While the AI reads it: its words in a
+// black cell, the flower turning in it.
 function Waiting({ stage }: { stage: "page" | "ai" }) {
   const { t } = useApp();
   if (stage === "ai") {
@@ -512,14 +515,9 @@ function Waiting({ stage }: { stage: "page" | "ai" }) {
     );
   }
   return (
-    <div className="sjb-frame"><div className="sjb-wait" aria-live="polite">
+    <div className="sjb-frame"><div className="sjb-wait" role="status">
       <FlowerLoader size={112} />
-      <strong>{t("job.reading.page")}</strong>
-      <small>{t("job.reading.note")}</small>
-      <div className="sjb-skel" aria-hidden="true">
-        <div><i className="h" style={{ width: "30%" }} /><i className="chip" /><i className="chip" /><i className="chip" /><i className="chip" /><i className="h g" style={{ width: "18%" }} /><i style={{ width: "94%" }} /><i style={{ width: "86%" }} /><i style={{ width: "60%" }} /></div>
-        <div><i className="pill" /><i className="g" /><i /><i /></div>
-      </div>
+      <span className="sjb-hide">{t("job.reading.page")}</span>
     </div></div>
   );
 }
@@ -597,7 +595,9 @@ function Closed({ view }: { view: View }) {
 }
 
 // The page goes from state to state as it is read: the first page after a wait that was seen (the flower) builds itself
-// in, its frame and then its words (build-in.ts); any other change fades in quickly. The AI's black cell, asked for from
+// in, its frame and then its words (build-in.ts), each of its parts drawn in whole with its lines (Sean 2026-11-30: the
+// lines stood there first), the way back and the job's line that stood through the wait left as they are; any other
+// change fades in quickly. The AI's black cell, asked for from
 // far down the page, is brought into sight, as the page above it is all that is left.
 function useEntrance(root: React.RefObject<HTMLElement>, phase: string) {
   const was = useRef({ phase, since: performance.now() });
@@ -608,7 +608,7 @@ function useEntrance(root: React.RefObject<HTMLElement>, phase: string) {
     if (phase === "wait-ai") document.getElementById("main")?.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
     const el = root.current;
     if (!el || still() || typeof el.animate !== "function") return;
-    if (before.phase.startsWith("wait") && performance.now() - before.since >= SEEN_WAIT) buildIn(el);
+    if (before.phase.startsWith("wait") && performance.now() - before.since >= SEEN_WAIT) buildPart(el, ".sjb-back, .sjb-head");
     else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
   }, [phase]);
 }
@@ -637,7 +637,6 @@ function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
           <About posting={view.posting} />
         </> : <>
           {(view || basics) && <StateHead view={view} basics={basics} actions={!closed} />}
-          {view?.applied && <AppliedNote applied={view.applied} />}
           {phase === "outdated" ? <Outdated url={basics?.url ?? ""} />
             : !view || view.reading ? <Waiting stage={view?.reading ?? "page"} />
             : closed ? <Closed view={view} />

@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { PermissionResult } from "@anthropic-ai/claude-agent-sdk";
 import { chatStyle } from "./chat-style";
+import { savedFiles } from "./data";
 import { loadSettings } from "./settings";
 import { REPO } from "./policy";
 
@@ -251,7 +252,11 @@ ${chatStyle(loadSettings().language)}`,
     }
     if (method === "item/completed") {
       if (item.type === "agentMessage" && !aside && String(item.text ?? "").trim()) return this.hooks.emit({ t: "text", text: String(item.text) });
-      if (item.type === "commandExecution") return this.hooks.emit({ t: "tool_result", id, isError: item.status !== "completed" || (item.exitCode ?? 0) !== 0, preview: String(item.aggregatedOutput ?? "").slice(0, 1500) });
+      // The documents its output says it saved (savedFiles: the CV build's own line), for the chat to show under the answer.
+      if (item.type === "commandExecution") {
+        const output = String(item.aggregatedOutput ?? ""), saved = savedFiles(output);
+        return this.hooks.emit({ t: "tool_result", id, isError: item.status !== "completed" || (item.exitCode ?? 0) !== 0, preview: output.slice(0, 1500), ...(saved.length ? { files: saved } : {}) });
+      }
       if (item.type === "fileChange") { this.changes.delete(id); return this.hooks.emit({ t: "tool_result", id, isError: item.status !== "completed", preview: "" }); }
       if (item.type === "webSearch" && !this.searches.delete(id)) this.hooks.emit({ t: "tool", id, name: "WebSearch", target: short(String(item.query || item.action?.query || "")), nested: aside, files: [] });
       if (item.type === "webSearch" || item.type === "mcpToolCall" || item.type === "imageView") return this.hooks.emit({ t: "tool_result", id, isError: item.status === "failed", preview: "" });

@@ -20,7 +20,7 @@ export function chatStyle(lang: "he" | "en") {
     "- Never write the Hebrew maqaf (־) or a dash between words (— or –): use a space, a comma or other words.",
     "- Write every tool call's description, and every helper's (Agent) description, in that same language: they are what the user sees as your steps.",
     "- Don't show the user file paths, the names of instruction files or tools (CLAUDE.md, CV_RULES.md, SKILL.md, a command's .md file, posting_guard.py, a CLI), a workflow's step numbers, or quotes from your instructions. Say what the rule or the check is in plain words in the user's language: \"by the CV rules\", not \"by CV_RULES.md\".",
-    "- A document you make (a CV, a cover letter, a report) appears by itself as a card under your answer, to open or download. Name it in words; don't print its path or link to it. Give a path only when the user asks where a file is.",
+    "- A document you make (a CV, a cover letter, a report) appears by itself as a card under your answer, to open or download, when you wrote it, built it or opened it in this same turn. To give the user one again from earlier in the conversation, open its PDF in this turn first, so its card is under this answer. Name it in words; don't print its path or link to it. Give a path only when the user asks where a file is.",
     "- Link only to web pages (https). Never link to a file on this computer.",
     "- A tool's raw output (a verdict line, an error, JSON, English text a script printed) is for you: tell the user what it means, briefly, in their language.",
     "- Keep to the formatting the page draws: paragraphs, bold, headings, tables, and bullet or numbered lists with at most one level of nesting. No HTML, no checkboxes, no images.",

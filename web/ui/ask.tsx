@@ -1,8 +1,10 @@
 // Asking before something is done, one way for the whole site (Sean 2026-11-28, the popups board, "לשאול לפני" option
-// ב, "ליד מה שנלחץ"): a bubble beside the control that was pressed, its point at it, and the page left as it is, nothing
-// dimmed. Something that can't be taken back has a red edge along the bubble's top and its pill in red, and what it
-// would remove is struck through while it asks. Out of a menu, the bubble comes out at the menu's side, its point at
-// the row that asked, the menu staying open behind it. Cancel takes the focus as it opens, so a key pressed by habit
+// ב, "ליד מה שנלחץ"): a bubble hanging from the control that was pressed, and the page left as it is, nothing dimmed.
+// Like every dropdown it is attached to what it comes out of, no gap and no point standing off it, and it unrolls out
+// of that edge (Sean 2026-11-30, yes to attaching it to the row it comes from). Something that can't be taken back has
+// a red edge along the bubble's top and its pill in red, and what it would remove is struck through while it asks.
+// Out of a menu, the bubble comes out of the menu's side, level with the row that asked, the menu staying open behind
+// it. Cancel takes the focus as it opens, so a key pressed by habit
 // does nothing; Escape or Cancel closes it and gives the focus back to the control, and a press anywhere else closes
 // it too. Only what happens before the action changes: the action is the caller's, run as it was.
 // It is a popover, in the page's top layer, so no box it sits in can clip it; inside a menu (a popover too) it is the
@@ -17,43 +19,41 @@ export type AskWords = { question: string; what?: string; note?: string; go: str
 // What would be removed, struck through while it asks: an element, or a way to find it from the control.
 export type Strike = React.RefObject<HTMLElement> | ((control: HTMLElement) => Element | null | undefined);
 
-// Its gap from what it points at, and how near the window's edges it may come.
-const GAP = 12;
+// How near the window's edges it may come.
 const EDGE = 12;
-// Where its point stands on its edge when it comes out of a menu: level with the row's middle.
-const POINT_AT = 43;
 // How long it takes to go (navira-ask.css), after which it leaves the page.
 const OUT_MS = 180;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-// The edge of the bubble its point is on, and where along that edge.
+// The edge of the bubble that touches what it comes out of.
 type Side = "top" | "bottom" | "left" | "right";
-type Place = { left: number; top: number; point: number; side: Side };
+type Place = { left: number; top: number; side: Side };
+// Where it starts from as it unrolls: only its touching edge showing. Open, its shadow is left out of the clip.
+const SHUT: Record<Side, string> = { top: "inset(0 0 100% 0)", bottom: "inset(100% 0 0 0)", left: "inset(0 100% 0 0)", right: "inset(0 0 0 100%)" };
+const OPEN = "inset(-40px -40px -70px -40px)";
 
-// Out of a menu's row, at the menu's side with the room, level with the row; otherwise (or when neither side of the
-// menu has room, as on a phone) under the control, over it when the window's foot is too near, reaching away from the
-// window's nearer side, its point at the control's middle.
+// Out of a menu's row, out of the menu's side with the room, its edge on the menu's so their rules are one line, its
+// top level with the row's; otherwise (or when neither side of the menu has room, as on a phone) hanging from the
+// control, its top rule on the control's foot (its foot on the control's top when the window's foot is too near), from
+// the control's edge on the window's nearer side, reaching towards the middle.
 function placeBubble(control: HTMLElement, bubble: HTMLElement): Place {
   const vw = document.documentElement.clientWidth, vh = innerHeight;
   const w = bubble.offsetWidth, h = bubble.offsetHeight;
   const a = control.getBoundingClientRect();
   const menu = control.closest<HTMLElement>(".more-menu")?.getBoundingClientRect();
-  if (menu && Math.max(vw - menu.right, menu.left) >= w + GAP + EDGE) {
-    const toRight = vw - menu.right >= w + GAP + EDGE || vw - menu.right >= menu.left;
-    const left = toRight ? Math.min(menu.right + GAP, vw - w - EDGE) : Math.max(EDGE, menu.left - GAP - w);
-    const mid = a.top + a.height / 2;
-    const top = clamp(mid - POINT_AT, EDGE, vh - h - EDGE);
-    return { left: Math.round(left), top: Math.round(top), point: Math.round(clamp(mid - top, 20, h - 20)), side: toRight ? "left" : "right" };
+  if (menu && Math.max(vw - menu.right, menu.left) >= w + EDGE) {
+    const toRight = vw - menu.right >= w + EDGE || vw - menu.right >= menu.left;
+    const left = toRight ? menu.right - 1 : menu.left + 1 - w;
+    return { left: Math.round(left), top: Math.round(clamp(a.top, EDGE, vh - h - EDGE)), side: toRight ? "left" : "right" };
   }
-  const below = a.bottom + GAP + h <= vh - EDGE || a.top - GAP - h < EDGE;
-  const mid = a.left + a.width / 2;
-  const left = clamp(mid < vw / 2 ? a.left - 6 : a.right + 6 - w, EDGE, vw - w - EDGE);
-  const top = below ? a.bottom + GAP : a.top - GAP - h;
-  return { left: Math.round(left), top: Math.round(top), point: Math.round(clamp(mid - left, 22, w - 22)), side: below ? "top" : "bottom" };
+  const below = a.bottom + h <= vh - EDGE || a.top - h < EDGE;
+  const left = clamp(a.left + a.width / 2 < vw / 2 ? a.left : a.right - w, EDGE, vw - w - EDGE);
+  const top = below ? a.bottom - 1 : a.top + 1 - h;
+  return { left: Math.round(left), top: Math.round(top), side: below ? "top" : "bottom" };
 }
-const same = (a: Place | null, b: Place) => Boolean(a) && a!.left === b.left && a!.top === b.top && a!.point === b.point && a!.side === b.side;
+const same = (a: Place | null, b: Place) => Boolean(a) && a!.left === b.left && a!.top === b.top && a!.side === b.side;
 
 // The bubble itself, shown while open; anchor is the control that was pressed. onGo runs the action (and closes it),
 // onCancel closes it.
@@ -73,18 +73,24 @@ export function Ask({ open, anchor, words, strike, onGo, onCancel }: {
   latest.current = { open, onCancel };
   const replace = () => {
     const el = bubble.current, control = anchor.current;
-    if (!el || !control) return;
+    if (!el || !control) return null;
     const next = placeBubble(control, el);
     setPlace((cur) => (same(cur, next) ? cur : next));
+    return next;
   };
 
-  // Shown as it opens, placed before it is painted, Cancel holding the focus; hidden as it closes, fading as it goes.
+  // Shown as it opens, placed before it is painted and unrolled out of the edge it touches (its rows coming after
+  // it, navira-ask.css), Cancel holding the focus; hidden as it closes, rolling back into that edge as it goes.
   useLayoutEffect(() => {
     const el = bubble.current;
     if (!el) return;
     if (open) {
-      if (!el.matches(":popover-open")) el.showPopover();
-      replace();
+      const opening = !el.matches(":popover-open");
+      if (opening) el.showPopover();
+      const next = replace();
+      if (opening && next && typeof el.animate === "function" && !still()) {
+        el.animate([{ clipPath: SHUT[next.side] }, { clipPath: OPEN }], { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+      }
       cancel.current?.focus({ preventScroll: true });
     } else if (el.matches(":popover-open")) el.hidePopover();
   }, [open, mounted]);
@@ -138,7 +144,7 @@ export function Ask({ open, anchor, words, strike, onGo, onCancel }: {
     <div
       ref={bubble} {...{ popover: "auto" }} role="alertdialog" aria-labelledby={`${id}q`} aria-describedby={words.note ? `${id}n` : undefined}
       className={`ask-bubble at-${side}${words.danger ? " danger" : ""}`} onKeyDown={keys}
-      style={{ left: place?.left ?? 0, top: place?.top ?? 0, "--point": `${place?.point ?? 36}px` } as React.CSSProperties}
+      style={{ left: place?.left ?? 0, top: place?.top ?? 0 }}
     >
       <h3 className="ask-q" id={`${id}q`}>{words.question}</h3>
       {words.what && <p className="ask-what"><bdi>{words.what}</bdi></p>}
@@ -151,7 +157,7 @@ export function Ask({ open, anchor, words, strike, onGo, onCancel }: {
   );
 }
 
-// A button that asks first: pressed, the bubble opens beside it; its action runs only from the bubble's pill. The rest
+// A button that asks first: pressed, the bubble opens out of it; its action runs only from the bubble's pill. The rest
 // of what it is given goes to the button as it is (its class, disabled, data-keep in a menu). While it asks, it says so
 // (aria-expanded), which a menu's row shows.
 export function AskButton({ ask, onGo, strike, children, ...button }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "type"> & {

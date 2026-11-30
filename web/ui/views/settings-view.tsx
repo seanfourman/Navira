@@ -137,10 +137,10 @@ const GoLink = ({ to, onClick, children }: { to?: string; onClick?: () => void; 
   <button type="button" className="sset-go" onClick={onClick ?? (() => to && goToPara(to))}>{children}<Icon name="onward" /></button>
 );
 
-type Pos = { left: number; top: number; caret: number };
-// A popover: a sheet of paper in a thin ink rule with a soft shadow, under its word, its start level with the word's
-// start, kept inside the window, its point at the word's middle. It rises out of its word, and as it goes it fades back
-// into it (leaving, while its last content stays). Opened, the first thing to type in, or the choice in use, has the
+type Pos = { left: number; top: number };
+// A popover: a sheet of paper in a thin ink rule with a soft shadow, hanging from its word's last line with no gap, its
+// start level with the word's start, kept inside the window (Sean 2026-11-30: "צמוד לריבוע שזה יוצא ממנו"). It unrolls
+// out of its word, and as it goes it rolls back up into it (leaving, while its last content stays). Opened, the first thing to type in, or the choice in use, has the
 // focus; one reaching past the window's foot brings itself into view.
 function PopBox({ id, leaving }: { id: string; leaving: boolean }) {
   const p = usePops();
@@ -164,9 +164,9 @@ function PopBox({ id, leaving }: { id: string; leaving: boolean }) {
     // Inside the page's gutters where it fits, else 12 pixels from the window's sides.
     const lo = Math.max(12, r.left + parseFloat(style.paddingLeft)), hi = Math.min(width - 12, r.right - parseFloat(style.paddingRight));
     const [from, to] = hi - lo >= w ? [lo, hi] : [12, width - 12];
-    const x = Math.max(from, Math.min(rtl ? a.right + 20 - w : a.left - 20, to - w));
-    const next = { left: Math.round(x - r.left), top: Math.round(a.bottom - r.top + 16), caret: Math.round(Math.max(24, Math.min(w - 24, a.left + a.width / 2 - x))) };
-    setPos((cur) => (cur && cur.left === next.left && cur.top === next.top && cur.caret === next.caret ? cur : next));
+    const x = Math.max(from, Math.min(rtl ? a.right - w : a.left, to - w));
+    const next = { left: Math.round(x - r.left), top: Math.round(a.bottom - r.top) };
+    setPos((cur) => (cur && cur.left === next.left && cur.top === next.top ? cur : next));
   });
   useEffect(() => {
     if (leaving) return;
@@ -191,7 +191,7 @@ function PopBox({ id, leaving }: { id: string; leaving: boolean }) {
   }, [pos]);
   return (
     <div ref={box} className={`sset-pop${leaving ? " out" : ""}`} role="dialog" aria-label={entry?.label}
-      style={pos ? ({ left: pos.left, top: pos.top, "--caret": `${pos.caret}px` } as React.CSSProperties) : { left: 0, top: 0, visibility: "hidden" }}>
+      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}>
       {kept.current}
     </div>
   );

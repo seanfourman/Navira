@@ -62,10 +62,12 @@
 .sd-round.sm { width: var(--s-ctl-sm); height: var(--s-ctl-sm); }
 .sd-round.sm .sd-ico { width: 15px; height: 15px; }
 
-/* While something loads: the flower, then grey bars where its lines will be. */
-.sd-wait { display: grid; gap: 22px; margin-top: 28px; animation: sd-fade 0.3s ease 0.12s backwards; }
-.sd-bars { display: grid; gap: 12px; }
-.sd-bars i { display: block; height: 10px; border-radius: 2px; background: var(--sd-soft); }
+/* While something loads: the flower alone in the middle of where it will be, as on the job page; the whole of a
+   page under its top (the editor's) with the job page's large flower in the middle of what is left of the screen.
+   Its word is for a screen reader only. */
+.sd-wait { display: grid; place-items: center; min-height: 150px; margin-top: 12px; animation: sd-fade 0.3s ease 0.12s backwards; }
+.sd-wait.page { min-height: max(280px, calc(100dvh - 400px)); margin-top: 0; }
+.sd-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A blank page with lines, for what isn't there yet. */
 .sd-blank { width: 56px; height: 56px; fill: none; stroke: var(--ink-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -392,6 +394,7 @@
   .sde-full { gap: 0; }
 }
 @media (max-width: 767px) {
+  .sd-wait.page { min-height: max(240px, calc(100dvh - 520px)); }
   .sd-hero h1 { font-size: 48px; }
   .sdt-it { grid-template-columns: minmax(0, 1fr) 44px; }
   .sdt-arg { grid-row: 2; grid-column: 1 / -1; }

@@ -10,7 +10,7 @@ import { chatStyle } from "./chat-style";
 import { CHAT_SYSTEM, ChatbotError, providerOf, type Turn } from "./chatbots";
 import { CODEX_LOGIN_FAILED, cliSignedIn, loginRefused, onSignedIn } from "./clis";
 import { CodexAgent } from "./codex";
-import { documentPaths } from "./data";
+import { documentPaths, savedFiles } from "./data";
 import { effortsFrom, isEffort, type Effort } from "./efforts";
 import { ACCESS, createPolicy, REPO, type Access } from "./policy";
 import { loadSettings } from "./settings";
@@ -644,7 +644,7 @@ class Session {
       } else if (message.type === "user") {
         const content = (message.message as { content: unknown }).content;
         for (const block of Array.isArray(content) ? (content as any[]) : []) {
-          if (block.type === "tool_result") this.emit({ t: "tool_result", id: block.tool_use_id, isError: Boolean(block.is_error), preview: resultPreview(block.content) });
+          if (block.type === "tool_result") this.emit(resultEvent(block));
         }
       } else if (message.type === "result") {
         this.cost += message.total_cost_usd ?? 0;
@@ -777,20 +777,25 @@ function helperOf(name: string, input: any): { subagent?: string; seat?: string 
 }
 
 // The project files a tool call writes, relative to the project, for the chat to offer once they exist: a file
-// written or edited, and the documents a command names. Nothing here is trusted; the server only serves the ones
-// in its document folders (resolveDocument in data.ts).
+// written or edited, the documents a command names, and a finished document (a PDF or a report) opened, as a turn
+// that only brings back a CV made earlier opens it and then says it is under the answer (chat-style.ts). Nothing
+// here is trusted; the server only serves the ones in its document folders (resolveDocument in data.ts).
 function toolFiles(name: string, input: any): string[] {
   const rel = (p: string) => (path.isAbsolute(p) ? path.relative(REPO, p) : p).replaceAll("\\", "/");
   if (name === "Write" || name === "Edit" || name === "NotebookEdit") return input.file_path || input.notebook_path ? [rel(String(input.file_path ?? input.notebook_path))] : [];
+  if (name === "Read") return documentPaths(rel(String(input.file_path ?? ""))).filter((p) => /\.(pdf|html)$/i.test(p));
   if (name === "Bash") return documentPaths(String(input.command ?? ""));
   return [];
 }
 
-function resultPreview(content: unknown): string {
-  const text = typeof content === "string"
-    ? content
-    : Array.isArray(content) ? content.map((c: any) => c.text ?? "").join("\n") : "";
-  return text.slice(0, 1500);
+const resultText = (content: unknown): string => typeof content === "string"
+  ? content
+  : Array.isArray(content) ? content.map((c: any) => c.text ?? "").join("\n") : "";
+const resultPreview = (content: unknown) => resultText(content).slice(0, 1500);
+// A step's result, and the documents its output says it saved (savedFiles), for the chat to show under the answer.
+function resultEvent(block: any) {
+  const saved = savedFiles(resultText(block.content));
+  return { t: "tool_result", id: block.tool_use_id, isError: Boolean(block.is_error), preview: resultPreview(block.content), ...(saved.length ? { files: saved } : {}) };
 }
 
 const sessions = new Map<string, Session>();
@@ -832,6 +837,12 @@ for (const name of readdirSync(DATA)) {
     // Saved before conversations knew how they were paid for: their ends showed the SDK's dollar figure, which on a
     // Claude plan is no bill, so it goes. On a key, that figure is all that is lost.
     if (session.metered === undefined) for (const e of session.events) if (e.t === "result") delete e.cost;
+    // Saved before a step's result carried the documents the CV build said it saved: read from what was kept of its
+    // output, so a CV rebuilt in an older conversation shows under the answer that said it was there too.
+    for (const e of session.events) {
+      const found = e.t === "tool_result" && !Array.isArray(e.files) ? savedFiles(String(e.preview ?? "")) : [];
+      if (found.length) e.files = found;
+    }
     session.status = saved.status === "running" || saved.status === "waiting" ? "error" : saved.status;
     // Its process didn't outlive the server, nor did the helpers it had in the background.
     const aside = [...session.events].reverse().find((e) => e.t === "background");

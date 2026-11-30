@@ -336,9 +336,10 @@ function AccountMenu() {
   );
 }
 
-// A menu that pops out of its button (the header's More and account, a conversation's ⋯): small and beside its
-// button, under it or above it where there is no room, kept on the screen. It pops out of the button's middle and goes
-// back into it (styles.css). It is a popover, so it stands above everything, and a click outside, Escape, an item
+// A menu that comes out of its button (the header's More and account, a conversation's ⋯): small and beside its
+// button, under it or above it where there is no room, kept on the screen. Its edge on the button's, it unrolls out of
+// the button from that edge and rolls back into it as it goes (Sean 2026-11-30: "צמוד לריבוע שזה יוצא ממנו", not
+// rising over it; navira.css). It is a popover, so it stands above everything, and a click outside, Escape, an item
 // picked in it, the page scrolling or the window changing size close it, as they do Select's list. Opened with the
 // keys, its first item takes the focus, the arrow keys go up and down it, and Tab out of either end closes it. face is
 // what the button shows, and label names one that shows only an icon. An item marked data-keep (one that opens the
@@ -377,8 +378,14 @@ export function PopMenu({ className, face, label, children, onToggle, menuClass 
     const at = el.getBoundingClientRect(), width = pop.offsetWidth, height = pop.offsetHeight;
     const rtl = getComputedStyle(el).direction === "rtl";
     const left = Math.max(MORE_EDGE, Math.min(innerWidth - width - MORE_EDGE, rtl ? at.left : at.right - width));
-    const top = at.bottom + MORE_GAP + height <= innerHeight - MORE_EDGE ? at.bottom + MORE_GAP : Math.max(MORE_EDGE, at.top - MORE_GAP - height);
+    const below = at.bottom + MORE_GAP + height <= innerHeight - MORE_EDGE;
+    const top = below ? at.bottom + MORE_GAP : Math.max(MORE_EDGE, at.top - MORE_GAP - height);
+    // Which edge it hangs from, the one it rolls back into as it goes (navira.css).
+    pop.dataset.from = below ? "top" : "bottom";
     Object.assign(pop.style, { left: `${left}px`, top: `${top}px`, transformOrigin: `${at.left + at.width / 2 - left}px ${at.top + at.height / 2 - top}px` });
+    if (typeof pop.animate === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pop.animate([{ clipPath: below ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)" }, { clipPath: "inset(-60px -40px -60px -40px)" }], { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+    }
     if (keys) pop.querySelector<HTMLElement>("a, button, input")?.focus({ preventScroll: true });
   };
   const keys = (e: React.KeyboardEvent) => {

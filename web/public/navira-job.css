@@ -70,8 +70,8 @@
 .sjb-st.interview::before { background: var(--sky-4); }
 .sjb-st:is(.offer, .hired)::before { background: var(--primary); }
 .sjb-st.rejected::before { background: var(--sky-5); }
-/* Under the job's line in a state, at the page's side. */
-.sjb-head + .sjb-applied { margin: -8px 0 22px; }
+/* In a state, on the job's line beside how long ago it was posted (Sean 2026-11-30: the page is long enough). */
+.sjb-chips .sjb-applied { margin: 0; margin-inline-start: 8px; }
 
 /* Above the level searched for, and a check that didn't pass: a line on the warm wash, the mark in its colour. */
 .sjb-note, .sjb-gate { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 14px 18px; background: var(--warn-soft); font: 400 15px/1.5 var(--s-sans); }
@@ -221,7 +221,7 @@
 .sjb-head:hover .sjb-ini { background: var(--ink); color: var(--bg); }
 .sjb-head-co { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; font: 400 13px/1.2 var(--s-mono); letter-spacing: 0.04em; color: var(--ink-2); }
 .sjb-head h1 { margin: 10px 0 12px; font: 300 40px/1.15 var(--s-head); overflow-wrap: anywhere; }
-.sjb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sjb-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sjb-chip { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 0; color: var(--ink-2); font: 400 12px/1.4 var(--s-mono); white-space: nowrap; }
 .sjb-chip.warn { border-color: var(--warn); color: var(--warn); }
 /* Its square buttons (JobActions): thin frames turning to ink under the pointer, apply and saved in green. */
@@ -244,19 +244,10 @@
 .sjb-frame { padding-block: 16px; border-block: 1px solid var(--line); animation: sjb-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .sjb-back + .sjb-frame { margin-top: 26px; }
 @keyframes sjb-in { from { opacity: 0; translate: 0 10px; } }
-/* Opening the page: the flower large on the paper, the words under it, and grey bars in the page's shape, breathing. */
-.sjb-wait { display: grid; justify-items: center; gap: 22px; padding: 64px 0 20px; text-align: center; }
-.sjb-wait strong { font: 300 30px/1.3 var(--s-head); }
-.sjb-wait small { color: var(--ink-2); font: 400 16px/1.5 var(--s-sans); }
-.sjb-skel { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 96px; width: 100%; padding-top: 36px; text-align: start; }
-.sjb-skel i { display: block; height: 11px; margin-bottom: 15px; border-radius: 2px; background: color-mix(in srgb, var(--sjb-soft) 70%, var(--bg)); animation: sjb-breathe 1.8s ease-in-out infinite; }
-.sjb-skel i.h { height: 22px; margin-bottom: 24px; background: var(--sjb-soft); }
-.sjb-skel i.g { margin-top: 36px; }
-/* Where a button and the tags will be, plain bars as the others (no longer pill shaped, Sean 2026-11-28). */
-.sjb-skel i.pill { height: var(--s-ctl-lg); margin-bottom: 12px; }
-.sjb-skel i.chip { display: inline-block; width: 92px; height: var(--s-ctl-sm); margin: 0 0 10px; margin-inline-end: 8px; }
-.sjb-skel > div:last-child i:not(.pill) { margin-bottom: 26px; }
-@keyframes sjb-breathe { 50% { opacity: 0.45; } }
+/* Opening the page: only the flower, large, in the middle of the space left under the job's line, with no words and no
+   grey bars (Sean 2026-11-30). What is happening is there for a screen reader only. */
+.sjb-wait { display: grid; place-items: center; min-height: max(280px, calc(100dvh - 400px)); }
+.sjb-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The AI at work: a black cell, the flower turning in it beside what it does. */
 .sjb-ai-wait { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 36px; min-height: 200px; padding: 28px 32px; background: var(--ink); color: var(--bg); }
 .sjb-ai-wait .s-label { display: inline-flex; margin-bottom: 18px; color: var(--bg); }
@@ -329,7 +320,6 @@
   .sjb-lc:nth-child(-n + 2) { border-top: 0; }
   .sjb-part { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .sjb-kept { grid-template-columns: minmax(0, 1fr); gap: 48px; }
-  .sjb-skel { grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; }
 }
 @media (max-width: 767px) {
   .sjb-hero { padding-top: 32px; }
@@ -361,14 +351,13 @@
   .sjb-cell { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 20px 24px; }
   .sjb .sjb-cell .sjb-draw.big { order: -1; width: 88px; height: 88px; }
   .sjb-cell h2 { font-size: 28px; }
+  .sjb-wait { min-height: max(240px, calc(100dvh - 520px)); }
   .sjb-ai-wait { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px 20px; }
   .sjb-ai-wait strong { font-size: 24px; }
   .sjb-band, .sjb-band.gone { grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 18px 20px; }
   .sjb-band.gone .s-pill { grid-column: 1 / -1; justify-self: start; }
-  .sjb-skel { grid-template-columns: minmax(0, 1fr); }
-  .sjb-skel > div:last-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sjb :is(.sjb-frame, .sjb-band, .sjb-error, .sjb-bar i, .sjb-bits i, .sjb-skel i, .sjb-swap, .sjb-ask-note, .sjb-po .icon, .result-act .icon) { animation: none !important; }
+  .sjb :is(.sjb-frame, .sjb-band, .sjb-error, .sjb-bar i, .sjb-bits i, .sjb-swap, .sjb-ask-note, .sjb-po .icon, .result-act .icon) { animation: none !important; }
   .sjb :is(.sjb-fl-mark, .sjb-fl-ask, .sjb-draw, .sjb-arr, .sjb-back .icon, .sjb-more .icon, .sjb-next .icon, .sjb-lc::before, .sjb-facts > div) { transition: none !important; }
 }

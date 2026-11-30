@@ -137,21 +137,20 @@ const DRAWINGS: Record<string, React.ReactNode> = {
 // ---------- what stands in one place and changes ----------
 
 // The one going fades out over the one coming in, in the same cell, and the place eases to the new one's height rather
-// than jumping to it (.pfs-swap). quick: an id whose going isn't shown when it lasted only a moment (the page's wait for
-// its data), so what comes after it only fades in, fast.
+// than jumping to it (.pfs-swap). quick: an id whose going isn't shown (the page's wait for its data): what comes after
+// it builds in with the whole page, or only fades in when the wait was too short to see (build-in.ts, Sean 2026-11-30).
 function Swap({ id, children, className = "", quick = "" }: { id: string; children: React.ReactNode; className?: string; quick?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const last = useRef({ id, node: children, at: 0 });
+  const last = useRef({ id, node: children });
   const from = useRef(0);
   const [going, setGoing] = useState<{ id: string; node: React.ReactNode } | null>(null);
   if (last.current.id !== id) {
     const was = last.current;
-    const skip = still() || (was.id === quick && performance.now() - was.at < 400);
+    const skip = still() || was.id === quick;
     from.current = skip ? 0 : box.current?.offsetHeight ?? 0;
-    last.current = { id, node: children, at: performance.now() };
+    last.current = { id, node: children };
     setGoing(skip ? null : { id: was.id, node: was.node });
   } else last.current.node = children;
-  if (!last.current.at) last.current.at = performance.now();
   useEffect(() => {
     if (!going) return;
     const timer = setTimeout(() => setGoing(null), 260);

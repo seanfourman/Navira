@@ -4,7 +4,7 @@
    new jobs at /new (notif-page, option ב). ui/notices.tsx and views/new-jobs.tsx draw them. Square, flat, 1px rules;
    every change moves, and nothing moves for someone who asks for less motion. */
 
-/* The header's row holds the panel and the band, which hang from its line. */
+/* The header's row holds the band, which hangs from its line, and the bell's panel, which hangs from the bell. */
 :root[data-look="navira"] .s-top-row { position: relative; }
 /* A job's group, by its colour: high-tech blue, a known employer yellow, another pink, as on the board. */
 :is(.snb-it, .snt-g, .snp-it, .snp-chip)[data-g="hitech"], .snp-chip[data-f="hitech"] { --gc: #1f8ac4; }
@@ -33,10 +33,12 @@
 @keyframes snb-out { to { translate: 0 -100%; opacity: 0; } }
 
 /* ---------- its panel (option ג, with option ב's unread line) ---------- */
-/* A square sheet of the paper under the bell, its end edge on the account's, unrolling down from the header. */
-.snb-pan { --line-soft: color-mix(in srgb, var(--ink) 15%, var(--bg)); position: absolute; z-index: 7; top: 100%; inset-inline-end: 0; width: min(440px, calc(100vw - 2 * var(--s-gutter))); border: 1px solid var(--ink); background: var(--bg); color: var(--ink); clip-path: inset(0 0 100% 0); opacity: 0; visibility: hidden;
-  transition: clip-path 0.42s cubic-bezier(0.6, 0, 0.2, 1), opacity 0.2s ease 0.1s, visibility 0s linear 0.45s; }
-.snb-pan.open { clip-path: inset(0 0 0 0); opacity: 1; visibility: visible; transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.15s ease, visibility 0s; }
+/* A square sheet of the paper hanging from the bell itself, its top rule on the bell's bottom one and its end edge on the
+   bell's (placed by Bell in ui/notices.tsx; Sean 2026-11-30: "צמוד לריבוע שזה יוצא ממנו"), unrolling down out of the
+   bell as it opens and rolling back up into it as it closes. */
+.snb-pan { --line-soft: color-mix(in srgb, var(--ink) 15%, var(--bg)); position: absolute; z-index: 7; top: 100%; left: 0; width: min(440px, calc(100vw - 2 * var(--s-gutter))); border: 1px solid var(--ink); background: var(--bg); color: var(--ink); clip-path: inset(0 0 100% 0); visibility: hidden;
+  transition: clip-path 0.2s cubic-bezier(0.5, 0, 0.75, 0), visibility 0s linear 0.2s; }
+.snb-pan.open { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 0.3s cubic-bezier(0.2, 0.8, 0.3, 1), visibility 0s; }
 .snb-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 18px 18px 16px; border-bottom: 1px solid var(--line); }
 .snb-head { flex-basis: 100%; margin: 0; font: 300 20px/1.1 var(--s-head); animation: snb-fade 0.3s ease both; }
 @keyframes snb-fade { from { opacity: 0; } }

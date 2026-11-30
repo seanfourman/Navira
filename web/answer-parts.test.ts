@@ -91,6 +91,34 @@ describe("documents in the conversation", () => {
     expect(placeDocs([{ t: "text", text: `Saved to ${cv.path.replace("user/", "")}` }], [cv]).after.get(0)).toEqual([cv]);
   });
 
+  test("shows a document again under each turn that changed it, after that turn's last answer", () => {
+    const events = [
+      { t: "user", text: "CV for Wix" },
+      { t: "tool", id: "a", name: "Bash", files: [] },
+      { t: "tool_result", id: "a", files: [cv.path] },
+      { t: "text", text: "Building it." },
+      { t: "text", text: "The CV is below." },
+      { t: "user", text: "Shorter summary" },
+      { t: "tool", id: "b", name: "Edit", files: ["cv/main_wix_backend.tex"] },
+      { t: "tool", id: "c", name: "Bash", files: [] },
+      { t: "tool_result", id: "c", files: [cv.path] },
+      { t: "text", text: "The updated CV is below." },
+      { t: "user", text: "Thanks" },
+      { t: "text", text: "Good luck." },
+    ];
+    const placed = placeDocs(events, [cv]);
+    expect([...placed.after.entries()]).toEqual([[4, [cv]], [9, [cv]]]);
+    expect(placed.end).toEqual([]);
+    // Its working copy is the same CV: shown once, as the saved one, also under a turn that only edited the copy.
+    const copy = { path: "user/cv/main_wix_backend.pdf", name: "main_wix_backend.pdf" };
+    const edited = [...events, { t: "user" }, { t: "tool", id: "d", name: "Edit", files: ["user/cv/main_wix_backend.tex"] }, { t: "text", text: "Done." }];
+    expect([...placeDocs(edited, [cv, copy]).after.entries()]).toEqual([[4, [cv]], [9, [cv]], [14, [cv]]]);
+    expect([...placeDocs([{ t: "tool", files: [copy.path] }, { t: "text" }], [copy]).after.entries()]).toEqual([[1, [copy]]]);
+    // Changed in an earlier turn that has no answer after it (stopped), it shows after that turn's last answer.
+    const stopped = [{ t: "user" }, { t: "text", text: "On it." }, { t: "tool", id: "a", files: [cv.path] }, { t: "user" }, { t: "text", text: "Hi" }];
+    expect([...placeDocs(stopped, [cv]).after.entries()]).toEqual([[1, [cv]]]);
+  });
+
   test("puts each turn's steps in one block at its top, under the message, with its words after it in order", () => {
     const shape = (events: { t: string; id?: string }[]) =>
       turnItems(events).map((x) => (x.kind === "tools" ? `${x.key}:${x.tools.map((s) => s.id).join(",")}` : x.ev.t));

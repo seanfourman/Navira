@@ -34,7 +34,7 @@ function blocks(body: HTMLElement) {
 // The rows of a list: three or more children of one element with the same class, each about as wide as it.
 function rows(scope: HTMLElement) {
   const out: HTMLElement[][] = [];
-  for (const parent of Array.from(scope.querySelectorAll<HTMLElement>("*"))) {
+  for (const parent of [scope, ...Array.from(scope.querySelectorAll<HTMLElement>("*"))]) {
     if (parent.closest(SKIP)) continue;
     const kids = Array.from(parent.children) as HTMLElement[];
     if (kids.length < 3) continue;
@@ -49,15 +49,20 @@ function rows(scope: HTMLElement) {
 // Every element with words of its own (a text node with something in it), but not inside drawings or skipped parts.
 function wordy(scope: HTMLElement) {
   const out: HTMLElement[] = [];
-  for (const el of Array.from(scope.querySelectorAll<HTMLElement>("*"))) {
+  for (const el of [scope, ...Array.from(scope.querySelectorAll<HTMLElement>("*"))]) {
     if (el instanceof SVGElement || el.closest(SKIP) || el.closest("svg")) continue;
     if (Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())) out.push(el);
   }
   return out;
 }
 
-// A page that waits for its own data shows the flower in its place meanwhile (the profile, the settings, the new jobs).
-const PAGE_WAIT = ".spf-wait, .sset-loading, .snp-wait";
+// A page that waits for its own data shows the flower in its place meanwhile (the profile, the settings, the new jobs,
+// the portfolio): it builds in whole once its data is in.
+const PAGE_WAIT = ".spf-wait, .sset-loading, .snp-wait, .pfs-wait";
+// A part of a page that waits for its own data with the flower in its place, the page around it already shown (the
+// documents' parts: the rules, the files and a file opened, a CV or letter in the editor): what takes the flower's
+// place builds in where it stands (watchParts). The job page does the same for itself (job-view.tsx).
+const PART_WAIT = ".sd-wait";
 // A wait shorter than this was never seen, so what comes after it counts as ready at once.
 const SEEN_WAIT = 250;
 
@@ -84,10 +89,11 @@ function quickIn(body: HTMLElement) {
 // with the site opening even while the page still waits. Gives back what stops the watch, for when the page goes first.
 export function pageIn(body: HTMLElement | null, header: HTMLElement | null, waited: boolean): () => void {
   if (!body) return () => {};
+  const parts = watchParts(body);
   if (!body.querySelector(PAGE_WAIT)) {
     if (waited) buildIn(body, header);
     else quickIn(body);
-    return () => {};
+    return parts;
   }
   if (header) buildIn(null, header);
   const since = performance.now();
@@ -99,12 +105,67 @@ export function pageIn(body: HTMLElement | null, header: HTMLElement | null, wai
     else quickIn(body);
   });
   watch.observe(body, { childList: true, subtree: true });
+  return () => { watch.disconnect(); parts(); };
+}
+
+// While a page is shown: when a part's flower goes after it was seen, what came in its place (in the same commit, in
+// the same parent) builds in as a page does, the rest of the page staying as it is (Sean 2026-11-30: the pages that
+// wait for their own data didn't build in like the rest of the site). Gives back what stops the watch.
+function watchParts(body: HTMLElement) {
+  const since = new WeakMap<Element, number>();
+  const waitsIn = (el: HTMLElement) => (el.matches(PART_WAIT) ? [el] : Array.from(el.querySelectorAll<HTMLElement>(PART_WAIT)));
+  waitsIn(body).forEach((el) => since.set(el, performance.now()));
+  const watch = new MutationObserver((records) => {
+    const at = performance.now();
+    const came = new Map<Node, HTMLElement[]>();
+    const went = new Set<Node>();
+    for (const r of records) {
+      for (const n of Array.from(r.addedNodes)) {
+        if (!(n instanceof HTMLElement)) continue;
+        waitsIn(n).forEach((el) => since.set(el, at));
+        came.set(r.target, [...(came.get(r.target) ?? []), n]);
+      }
+      for (const n of Array.from(r.removedNodes)) {
+        if (n instanceof HTMLElement && waitsIn(n).some((el) => at - (since.get(el) ?? at) >= SEEN_WAIT)) went.add(r.target);
+      }
+    }
+    for (const parent of went) buildBlocks((came.get(parent) ?? []).filter((el) => el.isConnected && !waitsIn(el).length));
+  });
+  watch.observe(body, { childList: true, subtree: true });
   return () => watch.disconnect();
+}
+
+// A page, or a part of one, that came after a wait of its own that was seen (the job page once its posting is read):
+// built in as a page is, but its own children are its blocks, so the rules drawn on them (the lines over and under a
+// row of facts, the line over each part) draw in with them rather than standing there first (Sean 2026-11-30). What
+// stood through the wait and stays (skip) is left as it is.
+export function buildPart(root: HTMLElement | null, skip = "") {
+  if (!root) return;
+  buildBlocks((Array.from(root.children) as HTMLElement[]).filter((el) => !el.matches(SKIP) && !(skip && el.matches(skip))));
+}
+
+// Blocks that came in, each drawn in, their words after; their own entrance (a rise, as the documents' parts have)
+// gives way to it.
+function buildBlocks(els: HTMLElement[]) {
+  const shown = els.filter((el) => el.offsetWidth > 0 && el.offsetHeight > 0);
+  if (!shown.length || still() || typeof shown[0].animate !== "function") return;
+  for (const el of shown) {
+    for (const run of el.getAnimations()) {
+      if ("animationName" in run && run.effect && run.effect.getComputedTiming().iterations !== Infinity) run.finish();
+    }
+  }
+  build(shown[0], shown, null, shown);
 }
 
 export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   const root = body ?? header;
   if (!root || still() || typeof root.animate !== "function") return;
+  build(root, [...(header ? [header] : []), ...(body ? blocks(body) : [])], header ?? null, body ? [body] : []);
+}
+
+// The building itself: the blocks drawn in one after another, then a list's rows, the colour cells and their drawings,
+// and the words, all within the scopes (the page's body, or the blocks that came).
+function build(root: HTMLElement, parts: HTMLElement[], header: HTMLElement | null, scopes: HTMLElement[]) {
   const rtl = getComputedStyle(root).direction === "rtl";
   // Hidden but for the side the page reads from, then opened to the other. The opening reaches a little over and under
   // the block, so the rules drawn just outside it (the cells' rules over and under them) draw in with it rather than
@@ -114,11 +175,10 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   const wipe = (el: Element, delay: number, duration = 700) =>
     el.animate([{ clipPath: closed }, { clipPath: open }], { duration, delay, easing: EASE, fill: "backwards" });
 
-  const parts = [...(header ? [header] : []), ...(body ? blocks(body) : [])];
   parts.forEach((el, i) => wipe(el, i * 80));
 
   // A list's rows after their block, each a moment after the one before.
-  for (const list of body ? rows(body) : []) list.slice(0, 14).forEach((row, i) => wipe(row, 220 + i * 55, 600));
+  for (const list of scopes.flatMap(rows)) list.slice(0, 14).forEach((row, i) => wipe(row, 220 + i * 55, 600));
 
   // Shut on the side the page reads from, for what opens sideways below.
   const shut = rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
@@ -132,7 +192,7 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
 
   // The flat colour cells fill in from the side the page reads from, as the rules draw (Sean 2026-11-27: sideways, not
   // up), one after another, and their drawings draw.
-  body?.querySelectorAll<HTMLElement>(".s-cell").forEach((cell, i) => {
+  scopes.flatMap((scope) => [...(scope.matches(".s-cell") ? [scope] : []), ...Array.from(scope.querySelectorAll<HTMLElement>(".s-cell"))]).forEach((cell, i) => {
     if (cell.closest(SKIP)) return;
     cell.animate([{ clipPath: shut }, { clipPath: "inset(0 0 0 0)" }], { duration: 650, delay: 300 + i * 90, easing: EASE, fill: "backwards" });
     cell.querySelectorAll<SVGPathElement>(".s-draw path").forEach((path) => {
@@ -148,7 +208,7 @@ export function buildIn(body: HTMLElement | null, header?: HTMLElement | null) {
   // The colour fades in from clear to whatever the word's colour is at each moment, never to the one it had as it
   // started (the second keyframe names no colour), so a word that changes colour on its way in (a row under the
   // pointer turning white) changes at once rather than once its entrance ends (Sean 2026-11-29).
-  [...(header ? wordy(header) : []), ...(body ? wordy(body) : [])].forEach((el, i) => {
+  [...(header ? wordy(header) : []), ...scopes.flatMap(wordy)].forEach((el, i) => {
     const style = getComputedStyle(el);
     // A translate seen now that comes from the element's own entrance (a CSS animation, which ends where it stands)
     // doesn't count as standing moved. A box with a frame or a ground of its own (a button, a tag) stays where it

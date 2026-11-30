@@ -1,36 +1,33 @@
 /* Navira: asking before something is done, a bubble beside what was pressed (Sean 2026-11-28, the popups board, "לשאול לפני" option ב). */
-/* The bubble (ui/ask.tsx): a sheet of the paper in a fine ink rule with a soft shadow under it, beside the control that
-   was pressed, its point at it, the page behind it left as it is. The question large and thin in the headings'
+/* The bubble (ui/ask.tsx): a sheet of the paper in a fine ink rule with a soft shadow under it, hanging from the
+   control that was pressed, the page behind it left as it is. The question large and thin in the headings'
    letters, what it is about under it, a quieter line on what follows, and two square buttons: the action, green, and
    Cancel in an ink rule, outlined again while it holds the focus. Something that can't be taken back has a red edge along the top
-   (and the point, when it is there) and its button red. It drops a little out of where it points from as it opens and
-   fades back that way, quicker, as it goes; it is a popover, so it stays shown while it goes (overlay, display). Rules start at :root so they beat a menu's rows (.more-menu button) when it opens out of one. */
+   and its button red. Attached to what it comes out of like every dropdown, no gap and no point (Sean 2026-11-30): it
+   unrolls out of the edge it touches as it opens (ui/ask.tsx), its rows coming after it from that side, and rolls back
+   into it, quicker, as it goes; it is a popover, so it stays shown while it goes (overlay, display). Rules start at :root so they beat a menu's rows (.more-menu button) when it opens out of one. */
 :root .ask-bubble {
-  --ask-paper: var(--paper, var(--surface)); --ask-go: var(--primary, var(--accent)); --ask-from: 0 -6px;
+  --ask-paper: var(--paper, var(--surface)); --ask-go: var(--primary, var(--accent)); --ask-shut: inset(0 0 100% 0); --ask-row: 0 -6px;
   position: fixed; inset: auto; z-index: auto; box-sizing: border-box; width: 330px; max-width: calc(100vw - 24px); margin: 0; padding: 18px 20px; overflow: visible;
   border: 1px solid var(--ink); border-radius: 0; background: var(--ask-paper); color: var(--ink); box-shadow: 0 30px 60px -34px rgb(27 25 23 / 50%);
   font-family: var(--s-sans, inherit); text-align: start;
-  opacity: 0; translate: var(--ask-from);
-  transition: opacity 0.14s ease-in, translate 0.14s ease-in, overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+  clip-path: var(--ask-shut);
+  transition: clip-path 0.18s cubic-bezier(0.5, 0, 0.75, 0), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
 }
 :root .ask-bubble:popover-open {
-  opacity: 1; translate: 0 0;
-  transition: opacity 0.3s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+  clip-path: inset(-40px -40px -70px -40px);
+  transition: overlay 0.3s allow-discrete, display 0.3s allow-discrete;
 }
-@starting-style { :root .ask-bubble:popover-open { opacity: 0; translate: var(--ask-from); } }
+:root .ask-bubble:popover-open > * { animation: ask-row 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 0.05s both; }
+:root .ask-bubble:popover-open > :nth-child(2) { animation-delay: 0.08s; }
+:root .ask-bubble:popover-open > :nth-child(3) { animation-delay: 0.11s; }
+:root .ask-bubble:popover-open > :nth-child(4) { animation-delay: 0.14s; }
+@keyframes ask-row { from { opacity: 0; translate: var(--ask-row); } }
 :root .ask-bubble::backdrop { background: none; }
-:root .ask-bubble.at-bottom { --ask-from: 0 6px; }
-:root .ask-bubble.at-left { --ask-from: -6px 0; }
-:root .ask-bubble.at-right { --ask-from: 6px 0; }
+:root .ask-bubble.at-bottom { --ask-shut: inset(100% 0 0 0); --ask-row: 0 6px; }
+:root .ask-bubble.at-left { --ask-shut: inset(0 100% 0 0); --ask-row: -6px 0; }
+:root .ask-bubble.at-right { --ask-shut: inset(0 0 0 100%); --ask-row: 6px 0; }
 :root .ask-bubble.danger { box-shadow: inset 0 3px 0 var(--bad), 0 30px 60px -34px rgb(27 25 23 / 50%); }
-
-/* The point: a small square of the paper turned on its corner, ruled on its two outer sides, at --point along the edge. */
-:root .ask-bubble::before { content: ""; position: absolute; width: 14px; height: 14px; background: var(--ask-paper); rotate: 45deg; }
-:root .ask-bubble.at-top::before { top: -8px; left: calc(var(--point) - 7px); border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); }
-:root .ask-bubble.at-top.danger::before { top: -9px; border-width: 2px 0 0 2px; border-color: var(--bad); }
-:root .ask-bubble.at-bottom::before { bottom: -8px; left: calc(var(--point) - 7px); border-bottom: 1px solid var(--ink); border-right: 1px solid var(--ink); }
-:root .ask-bubble.at-left::before { left: -8px; top: calc(var(--point) - 7px); border-bottom: 1px solid var(--ink); border-left: 1px solid var(--ink); }
-:root .ask-bubble.at-right::before { right: -8px; top: calc(var(--point) - 7px); border-top: 1px solid var(--ink); border-right: 1px solid var(--ink); }
 
 /* The words. */
 :root .ask-bubble .ask-q { margin: 0; color: var(--ink); font: 300 25px/1.2 var(--s-head, inherit); }
@@ -59,8 +56,9 @@
 /* Cancel holds the focus as it opens, so its outline says what Enter would do. */
 :root .ask-bubble .ask-acts > .ask-no:focus { outline-color: var(--ink); }
 
-/* A button that asked stays outlined while it asks, as the board's "run now" does. */
-:root[data-look="navira"] .s-pill[aria-haspopup="dialog"][aria-expanded="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* A button that asked fills with ink while it asks, as a button whose list is open does; an outline standing off it
+   crossed into the bubble hanging from it. */
+:root[data-look="navira"] .s-pill[aria-haspopup="dialog"][aria-expanded="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); outline: none; }
 
 /* What it would remove, struck through in red while it asks, the line drawing in. */
 [data-ask-struck] {
@@ -70,6 +68,7 @@
 @keyframes ask-strike { from { text-decoration-color: transparent; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :root .ask-bubble, :root .ask-bubble.at-bottom, :root .ask-bubble.at-left, :root .ask-bubble.at-right { --ask-from: 0 0; }
+  :root .ask-bubble, :root .ask-bubble:popover-open { clip-path: none; transition: none; }
+  :root .ask-bubble:popover-open > * { animation: none; }
   [data-ask-struck] { animation: none; }
 }

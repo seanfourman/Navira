@@ -238,9 +238,17 @@ export function resolveDocument(requested: string): string | null {
 const DOCUMENT_PATH = /(?:user\/)?(?:(?:cv|cover_letters|reports)\/[^\s"'`)\]/]+\.(?:pdf|html|tex)|documents\/applications\/[A-Za-z0-9_-]+\/[^\n"'`)\]/]+?\.pdf)/gi;
 export const documentPaths = (text: string) => (text.replaceAll("\\", "/").match(DOCUMENT_PATH) ?? []).map(inUserFolder);
 
+// The documents a step's output says it saved, from the CV build's own line (templates/cv/one-page-clean/build.py:
+// "Saved user/documents/applications/<name>/<file>.pdf"). Its command names only the application, so the CV that goes
+// to employers was known only when an answer spelled out its whole path, and was missing under the answer that said
+// it was there. Only that line counts: other output names files a step only looked at.
+const SAVED_LINE = /^Saved (user\/documents\/applications\/[A-Za-z0-9_-]+\/[^\n/"'`]+?\.pdf)\s*$/gm;
+export const savedFiles = (output: string) => [...output.replaceAll("\\", "/").matchAll(SAVED_LINE)].map((m) => m[1]);
+
 // The documents a conversation made or changed that are there now, newest first: those its tools wrote or a
-// command of its named, and those Navira's messages name; a CV's or letter's .tex stands for its PDF. Tool results
-// are left out, since a listing or a search names files the conversation only looked at.
+// command of its named or the CV build said it saved (savedFiles), and those Navira's messages name; a CV's or
+// letter's .tex stands for its PDF. Tool results are otherwise left out, since a listing or a search names files the
+// conversation only looked at.
 export function conversationFiles(events: Record<string, unknown>[]): { path: string; name: string; modified: number }[] {
   const named = events.flatMap((e) => [
     ...(Array.isArray(e.files) ? e.files.map(String) : []),

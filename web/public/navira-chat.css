@@ -568,10 +568,10 @@
 /* The model's panel: a square sheet of the paper, its rows turning to ink, leaving as it came (ModelMenu, closing). */
 :root[data-look="navira"] .model-panel {
   border-color: var(--line); border-radius: 0; background: var(--paper); box-shadow: 0 24px 48px -28px rgb(27 25 23 / 40%), 0 2px 8px rgb(27 25 23 / 5%);
-  top: 100%; inset-inline-end: 0; animation: sch-panel-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  top: calc(100% - 1px); inset-inline-end: 0; animation: sch-panel-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 :root[data-look="navira"] .model-panel.closing { pointer-events: none; animation: sch-panel-out 0.16s ease-in both; }
-/* Attached to its button (Sean 2026-11-29: "שזה תמיד יצא ליד הדבר"), it unrolls from the button's edge as the access menu does, its shadow left room at the sides and the foot. */
+/* Attached to its button (Sean 2026-11-29: "שזה תמיד יצא ליד הדבר"), its top rule on the button's bottom one so the two read as one line (2026-11-30), it unrolls from the button's edge as the access menu does, its shadow left room at the sides and the foot. */
 @keyframes sch-panel-in { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(0 -40px -60px -40px); } }
 @keyframes sch-panel-out { from { clip-path: inset(0 -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); } }
 :root[data-look="navira"] .model-panel-title { color: var(--ink-3); font: 400 11.5px/1.2 var(--s-mono); letter-spacing: 0.08em; }
@@ -622,20 +622,14 @@
 .tm-level { display: contents; }
 /* The row whose menu is open keeps its green line under its title, as under the pointer. */
 :root[data-look="navira"] .threads :is(.thread-row, .project-row):has(> .thread-end > .thread-more[aria-expanded="true"], > .thread-more[aria-expanded="true"]) .thread-title { background-size: 100% 1.5px; }
-/* The menu: a square sheet of the paper in an ink rule with a soft shadow, by its ⋯, dropping a little into place as it
-   opens and lifting away quicker as it goes. */
+/* The menu: a square sheet of the paper in an ink rule with a soft shadow, hanging from its ⋯ and unrolling out of it
+   as the other menus do (navira.css, Sean 2026-11-30), rolling back into it quicker as it goes. */
 :root[data-look="navira"] .more-menu.tm {
   --tm-deeper: 16px; --tm-back: -16px;
   width: 268px; min-width: 0; max-width: calc(100vw - 16px); padding: 6px 0; border: 1px solid var(--ink); border-radius: 0; background: var(--paper);
-  box-shadow: 0 24px 48px -30px rgb(27 25 23 / 40%); scale: 1; translate: 0 -6px;
-  transition: opacity 0.14s ease-in, translate 0.14s ease-in, overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+  box-shadow: 0 24px 48px -30px rgb(27 25 23 / 40%);
 }
 :root[data-look="navira"][dir="rtl"] .more-menu.tm { --tm-deeper: -16px; --tm-back: 16px; }
-:root[data-look="navira"] .more-menu.tm:popover-open {
-  opacity: 1; scale: 1; translate: 0 0;
-  transition: opacity 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete;
-}
-@starting-style { :root[data-look="navira"] .more-menu.tm:popover-open { opacity: 0; scale: 1; translate: 0 -6px; } }
 /* Each level comes in from the side in the place of the last, at the menu's width: a deeper one from the side its row's
    arrow points to, the way back from the other. */
 :root[data-look="navira"] .tm-level { display: flex; flex-direction: column; min-width: 0; }

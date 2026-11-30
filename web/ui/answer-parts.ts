@@ -1,7 +1,7 @@
 // What the AI's answers hold beyond their words (chat.tsx), read from the conversation itself, with no AI:
 // - a run of questions, each saying under it how to answer it, becomes cards that turn over;
-// - each document the conversation made shows after the answer that brought it, as what it is (a CV, a cover
-//   letter, a report), and while one is being written, a card for it is already there.
+// - each document the conversation made shows after the answer of each turn that brought it, as what it is (a CV, a
+//   cover letter, a report), and while one is being written, a card for it is already there.
 
 export type Card = { q: string; a: string };
 export type Part = { md: string } | { cards: Card[] };
@@ -94,24 +94,53 @@ export function docPath(raw: string) {
   return p.replace(/\.tex$/i, ".pdf");
 }
 
-// Where in the conversation a document first came up: the first step that wrote it, or the first message naming it.
-export function docOrigin(events: Ev[], doc: { path: string; name: string }) {
+// Whether a step or a message brings a document up: a step that wrote it, saved it or opened it, or an answer naming
+// it. also: another path that is the same document (a CV's working copy).
+function bringsUp(e: Ev, doc: { path: string; name: string }, also = "") {
   const bare = doc.path.replace(/^user\//, "");
-  return events.findIndex((e) =>
-    (Array.isArray(e.files) && e.files.some((f) => docPath(String(f)) === doc.path)) ||
-    (e.t === "text" && (String(e.text ?? "").includes(bare) || String(e.text ?? "").includes(doc.name))));
+  return (Array.isArray(e.files) && e.files.some((f) => docPath(String(f)) === doc.path || docPath(String(f)) === also)) ||
+    (e.t === "text" && (String(e.text ?? "").includes(bare) || String(e.text ?? "").includes(doc.name)));
 }
 
-// After which message each document shows: the first answer from where it came up on. One that came up after the
-// last answer (still being worked on), or nowhere, goes at the end.
+// Where in the conversation a document first came up: the first step that wrote it, or the first message naming it.
+export function docOrigin(events: Ev[], doc: { path: string; name: string }) {
+  return events.findIndex((e) => bringsUp(e, doc));
+}
+
+// After which messages each document shows: in every turn (from a message of yours to the next) that wrote it, saved
+// it or named it, after that turn's last answer from where it came up on, as a file sent with the reply that says it
+// is there. Shown only where it first came up, a CV changed again later stayed by the old answer, and the new one
+// said it was attached when nothing was under it (Sean 2026-11-30: "הרבה פעמים הוא מעדכן קובץ ולא מצרף אותו
+// להודעה"). A turn still being worked on with no answer after it yet has it at the end; an earlier turn with none
+// has it after its last answer. One that came up nowhere goes at the end.
+// A CV's working copy (cv/main_<name>.pdf) and the one saved for its application (documents/applications/<name>/)
+// are one CV, each turn that changed it touching both: where the saved one is known, it stands for both, as it is
+// the one sent to employers, so the same CV isn't shown twice.
 export function placeDocs<D extends { path: string; name: string }>(events: Ev[], docs: D[]) {
   const after = new Map<number, D[]>();
   const end: D[] = [];
-  for (const doc of docs) {
-    const from = docOrigin(events, doc);
-    const at = from < 0 ? -1 : events.findIndex((e, i) => i >= from && e.t === "text");
-    if (at < 0) end.push(doc);
-    else after.set(at, [...(after.get(at) ?? []), doc]);
+  const starts = [0, ...events.flatMap((e, i) => (e.t === "user" && i > 0 ? [i] : []))];
+  const isSaved = (d: D) => d.path.startsWith("user/documents/applications/") && docKind(d.path, d.name) === "cv";
+  const saved = new Set(docs.filter(isSaved).map((d) => docSlug(d.path)));
+  for (const doc of docs.filter((d) => !(d.path.startsWith("user/cv/main_") && saved.has(docSlug(d.path))))) {
+    const also = isSaved(doc) ? `user/cv/main_${docSlug(doc.path)}.pdf` : "";
+    let shown = false;
+    starts.forEach((from, k) => {
+      const to = starts[k + 1] ?? events.length;
+      let first = -1, answer = -1, last = -1;
+      for (let i = from; i < to; i++) {
+        if (first < 0 && bringsUp(events[i], doc, also)) first = i;
+        if (events[i].t !== "text") continue;
+        last = i;
+        if (first >= 0) answer = i;
+      }
+      if (first < 0) return;
+      const at = answer >= 0 ? answer : to < events.length ? last : -1;
+      if (at >= 0) after.set(at, [...(after.get(at) ?? []), doc]);
+      else if (to === events.length) end.push(doc);
+      shown ||= at >= 0 || to === events.length;
+    });
+    if (!shown) end.push(doc);
   }
   return { after, end };
 }

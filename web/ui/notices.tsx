@@ -226,11 +226,15 @@ const SWING: Keyframe[] = [
 // How many rows the panel shows; one more is kept folded under them, so a new one coming in at the top folds the
 // last one away rather than cutting it off.
 const PANEL_ROWS = 6;
+// The least the panel keeps from the window's sides, as the other menus do.
+const PAN_EDGE = 8;
 
 // The bell in the header, just before the account (Sean's pick, option א): a 40 pixel square with the bell, and on its
 // corner a green square with how many jobs are new; as one more is counted the bell swings and the number rolls up.
-// It opens the panel of the latest jobs under it, its end edge on the account's, unrolling from the header; a click
-// outside it, Escape or a page opened closes it. On the page of new jobs it stays pressed, as its page.
+// It opens the panel of the latest jobs hanging from it, its top rule on the bell's bottom one and its end edge on the
+// bell's, kept on the screen, unrolling out of the bell (Sean 2026-11-30: "צמוד לריבוע שזה יוצא ממנו"; it hung from
+// the header's line before, away from the bell); a click outside it, Escape or a page opened closes it. On the page of
+// new jobs it stays pressed, as its page.
 export function Bell() {
   const { t, view } = useApp();
   const st = useTold();
@@ -251,6 +255,21 @@ export function Bell() {
   }, [count, st.loaded]);
 
   useEffect(() => { setOpen(false); }, [view]);
+  // Placed under the bell as it opens, and again as the window changes size; it keeps its place as it closes.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const b = btn.current, el = pan.current, box = el?.offsetParent;
+      if (!b || !el || !box) return;
+      const at = b.getBoundingClientRect(), row = box.getBoundingClientRect(), w = el.offsetWidth;
+      const rtl = getComputedStyle(b).direction === "rtl";
+      const left = Math.max(PAN_EDGE, Math.min(innerWidth - w - PAN_EDGE, rtl ? at.left : at.right - w));
+      Object.assign(el.style, { left: `${Math.round(left - row.left)}px`, top: `${Math.round(at.bottom - 1 - row.top)}px` });
+    };
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {

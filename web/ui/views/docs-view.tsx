@@ -84,13 +84,15 @@ function Hero({ crumb, title, text, side }: { crumb: React.ReactNode[]; title: s
   );
 }
 
-// While something loads: the flower turning, leaf after leaf, and grey bars where its lines will be.
-function Waiting({ bars = [92, 76, 84, 40] }: { bars?: number[] }) {
+// While something loads: the flower alone, turning leaf after leaf in the middle of where it will be, as on the job
+// page; no words and no grey bars (Sean 2026-11-30, yes to "רק הפרח, כמו בדף המשרה"). Its word is for a screen
+// reader only. page: the whole of the page under its top, as the editor's, with the job page's large flower.
+function Waiting({ page = false }: { page?: boolean }) {
   const { t } = useApp();
   return (
-    <div className="sd-wait">
-      <FlowerLoader size={34} label={t("common.loading")} />
-      <div className="sd-bars" aria-hidden="true">{bars.map((width, i) => <i key={i} style={{ width: `${width}%` }} />)}</div>
+    <div className={`sd-wait${page ? " page" : ""}`} role="status">
+      <FlowerLoader size={page ? 112 : 56} />
+      <span className="sd-hide">{t("common.loading")}</span>
     </div>
   );
 }
@@ -364,7 +366,7 @@ export function RulesView() {
           <section id="sdr-limits" className="sdr-sec">
             <SecHead n={1} title={w("rules.index.limits")} />
             <p className="sd-text">{w("rules.limitsText")}</p>
-            {!draft ? (checks.error ? <p className="sd-error">{checks.error}</p> : <Waiting bars={[60, 60, 60, 60]} />) : (
+            {!draft ? (checks.error ? <p className="sd-error">{checks.error}</p> : <Waiting />) : (
               <div className="sdr-grid sd-in">
                 {LIMITS.map(([name, min, max]) => (
                   <LimitField key={name} name={name} min={min} max={max} value={draft.limits[name] ?? ""} onChange={(v) => checks.update((d) => { d.limits[name] = v; })} />
@@ -376,7 +378,7 @@ export function RulesView() {
           <section id="sdr-banned" className="sdr-sec">
             <SecHead n={2} title={w("rules.index.banned")} />
             <p className="sd-text">{w("rules.bannedText")}</p>
-            {!draft ? (!checks.error && <Waiting bars={[84, 62, 74]} />) : draft.banned.map((group, gi) => {
+            {!draft ? (!checks.error && <Waiting />) : draft.banned.map((group, gi) => {
               const typed = checks.adding[gi] ?? "";
               return (
                 <div key={gi} className="sdr-grp sd-in">
@@ -469,7 +471,7 @@ function FilePane({ file }: { file: string }) {
         <span className="sdf-path" dir="ltr"><i>{file.slice(0, cut + 1)}</i>{file.slice(cut + 1)}</span>
         {doc?.readOnly ? <span className="sdf-ro"><Lock />{w("files.readOnlyTag")}</span> : doc && <SaveNote state={saving} />}
       </div>
-      {!doc ? (error ? <p className="sd-note bad"><Warn /><span>{error}</span></p> : <Waiting bars={[70, 88, 54]} />) : (
+      {!doc ? (error ? <p className="sd-note bad"><Warn /><span>{error}</span></p> : <Waiting />) : (
         <div className="sd-in">
           {(doc.readOnly || code || instructions) && (
             <div className="sdf-notes">
@@ -508,7 +510,7 @@ export function FilesView() {
         <div className="sdf-th" role="row">
           {(["name", "cv", "letter", "pdf", "date"] as const).map((c) => <span key={c} role="columnheader">{w(`files.cols.${c}`)}</span>)}
         </div>
-        {!sources ? <Waiting bars={[88, 70, 80]} /> : !rows.length ? (
+        {!sources ? <Waiting /> : !rows.length ? (
           <div className="sdf-empty sd-in"><BlankPage /><p>{w("files.noDocs")}</p></div>
         ) : rows.map((row) => (
           <div key={row.name} className="sdf-tr sd-in" role="row">
@@ -531,7 +533,7 @@ export function FilesView() {
         <nav className="sdf-tree" aria-label={w("files.work")}>
           <div className="sdf-root"><Folder />{groups ? w("files.root", { n: fileCount }) : w("files.rootName")}</div>
           {error && <p className="sd-error">{error}</p>}
-          {!groups && !error && <Waiting bars={[70, 88, 54]} />}
+          {!groups && !error && <Waiting />}
           {groups?.map((g, gi) => {
             const isOpen = opened[g.title] ?? (gi === 0 || g.files.includes(open));
             return (
@@ -716,7 +718,7 @@ export function EditorView({ kind, name }: { kind: string; name: string }) {
           <p className="sd-note bad"><Warn /><span>{status[0]}</span></p>
           <a className="s-next sm" href="/files">{t("editor.back")}<Arrow /></a>
         </div>
-      ) : !doc ? <Waiting /> : (
+      ) : !doc ? <Waiting page /> : (
         <>
           <div className="sde-meta">
             <span className="sde-fname" dir="ltr">{name}</span>
