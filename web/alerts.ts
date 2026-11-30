@@ -203,6 +203,7 @@ const WORDS = {
     headline: (group: Group) => (group === "known" ? "Navira: משרה חדשה בהייטק או בחברה מוכרת" : "Navira: משרה חדשה"),
     headlineMany: (n: number) => `Navira: ${n} משרות חדשות`,
     open: "פתיחת המשרה",
+    apply: "הכנת קורות חיים והגשה",
     list: "כל המשרות באתר המקומי",
     footer: "נשלח מההתראות החיות של Navira. אפשר לכבות אותן בהגדרות.",
     kind: "התראה חיה",
@@ -218,6 +219,7 @@ const WORDS = {
     headline: (group: Group) => (group === "known" ? "Navira: a new job at a high-tech or known company" : "Navira: a new job"),
     headlineMany: (n: number) => `Navira: ${n} new jobs`,
     open: "Open the job",
+    apply: "Make a CV and apply",
     list: "All the jobs on the local site",
     footer: "Sent by Navira's live alerts. They can be turned off in the settings.",
     kind: "Live alert",
@@ -235,7 +237,7 @@ const short = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 
 // A job on Telegram as the job posts in the channels Sean follows look (Sean 2026-11-26, a Referally post): its title
 // in bold and the company after a slash; the place and the job's field in italics; three of what it asks, each after
 // a dot; and its link. Words in Telegram's HTML, escaped.
-const escTg = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escTg = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // A posting's line as one line, without a heading's # marks (some sources write their headings so).
 const oneLine = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim().replace(/^#+\s+/, "");
 // Where the posting's list of what it asks starts, in English or Hebrew, and where the next part starts after it.
@@ -288,7 +290,8 @@ function shortLink(url: string) {
   return id ? `https://www.linkedin.com/jobs/view/${id}` : url;
 }
 
-export function telegramCard(j: AlertJob) {
+// apply: the link that opens a new conversation making a CV for it (quickChat), under its own link, when there is one.
+export function telegramCard(j: AlertJob, apply?: { label: string; url: string }) {
   const title = escTg(short(oneLine(j.title), 120));
   const company = escTg(short(oneLine(j.company), 80));
   const place = oneLine(j.location).split(",")[0].trim();
@@ -299,32 +302,44 @@ export function telegramCard(j: AlertJob) {
     ...(about ? ["", `<i>${about}</i>`] : []),
     ...(asks.length ? ["", ...asks] : []),
     "", escTg(shortLink(j.url)),
+    ...(apply?.url ? ["", `<a href="${escTg(apply.url)}">${escTg(apply.label)}</a>`] : []),
   ].join("\n");
+}
+
+// The link under each job that opens a new conversation with its CV and application already asked for, ready to send
+// (ui/views/chat.tsx NewConversation, ?apply=), so a job told on the phone is applied to from there (Sean 2026-11-30:
+// "HYPERLINK לפתיחת צ'אט מהיר שכאילו יהיה אפשר להכין קוח בשביל המשרה הזאת ולהגיש מהטלפון"). base is where Navira opens:
+// the site when the computer is linked to it, which a phone reaches; with none there is no link.
+export function quickChat(base: string, url: string) {
+  return base && /^https?:\/\/[^\s"'<>]+$/i.test(url) ? `${base.replace(/\/+$/, "")}/chat/new?apply=${encodeURIComponent(url)}` : "";
 }
 const line = (j: AlertJob) => [j.title, j.company, j.location].map((s) => short(String(s ?? "").replace(/\s+/g, " ").trim(), 90)).filter(Boolean).join(" · ");
 
 // The email's subject and words, and the computer's notice, the high-tech and known group first. list is the local
-// site's job list, which a notice for several jobs opens.
-export function alertText(jobs: AlertJob[], lang: "he" | "en", list: string) {
+// site's job list, which a notice for several jobs opens. links: where each job's quick conversation opens
+// (quickChat): base for the email, the site when the computer is linked to it, else this computer; phone for
+// Telegram, read on a phone, so only the site.
+export function alertText(jobs: AlertJob[], lang: "he" | "en", list: string, links: { base?: string; phone?: string } = {}) {
   const w = WORDS[lang];
+  const quick = (j: AlertJob, base = links.base ?? "") => quickChat(base, j.url);
   const ordered = [...jobs.filter((j) => j.group === "known"), ...jobs.filter((j) => j.group === "other")];
   const known = ordered.filter((j) => j.group === "known").length;
   const first = ordered[0];
   const subject = short(ordered.length === 1 ? w.one(first.title, first.company) : w.many(ordered.length, known), 160);
   const sections = (["known", "other"] as const).flatMap((g) => {
     const these = ordered.filter((j) => j.group === g);
-    return these.length ? [`${w.groups[g]} (${these.length})`, ...these.map((j) => `• ${line(j)}\n  ${j.url}`), ""] : [];
+    return these.length ? [`${w.groups[g]} (${these.length})`, ...these.map((j) => `• ${line(j)}\n  ${j.url}${quick(j) ? `\n  ${w.apply}: ${quick(j)}` : ""}`), ""] : [];
   });
   const body = [...sections, `${w.list}: ${list}`, "", w.footer].join("\n");
   // The same on Telegram (telegram-bot.ts), read on a phone, and never the local site's list, which a phone can't open:
   // each job as a card (telegramCard), in Telegram's HTML, the watcher telling them one a message.
-  const chat = ordered.map(telegramCard).join("\n\n\n");
+  const chat = ordered.map((j) => telegramCard(j, { label: w.apply, url: quick(j, links.phone ?? "") })).join("\n\n\n");
   const headline = ordered.length === 1 ? w.headline(first.group) : w.headlineMany(ordered.length);
   const notice = ordered.slice(0, 3).map(line).join("\n");
   // The same as a page: the jobs as cards under their group's name, each with its day and a button to open it.
   const today = new Date().toLocaleDateString("en-CA");
   const card = (j: AlertJob) => jobCard({
-    title: j.title, company: j.company, location: j.location, url: j.url, lang, action: w.open,
+    title: j.title, company: j.company, location: j.location, url: j.url, lang, action: w.open, also: { label: w.apply, url: quick(j) },
     chips: j.posted ? [chip(j.posted === today ? w.today : j.posted, j.posted === today ? "green" : "plain")] : [],
   });
   const parts = (["known", "other"] as const).flatMap((g) => {

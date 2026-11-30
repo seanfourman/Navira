@@ -484,7 +484,8 @@ export function PortfolioView() {
   const count = projects.length === 1 ? t("navira.portfolio.countOne") : t("navira.portfolio.count", { n: projects.length });
 
   let body: React.ReactNode = null;
-  if (kind === "loading") body = <div className="pfs-wait"><FlowerLoader size={40} label={t("common.loading")} /></div>;
+  // Loading: the flower alone in the middle of the band, as on the job page; its word for a screen reader only.
+  if (kind === "loading") body = <div className="pfs-wait" role="status"><FlowerLoader size={112} /><span className="pfs-hide">{t("common.loading")}</span></div>;
   else if (kind === "error") body = <Errors site="" read={error} />;
   else if (kind === "empty") {
     body = <>

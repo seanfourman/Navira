@@ -301,6 +301,24 @@ describe("the live alerts", () => {
     expect(alertText([jobs[0]], "en", "http://localhost:4174/jobs").html).toContain('<html lang="en" dir="ltr">');
   });
 
+  // Sean (2026-11-30) wants each job told to carry a link that opens a quick conversation making its CV, from the phone.
+  test("each job told carries a link to a new conversation that makes its CV: the site's on Telegram, none without it", () => {
+    const one: AlertJob = { ...job("Junior Backend Developer", { company: "One Zero" }), url: "https://www.linkedin.com/jobs/view/4492196031?a=1&b=2", group: "known" };
+    const quick = "https://navira.example/chat/new?apply=https%3A%2F%2Fwww.linkedin.com%2Fjobs%2Fview%2F4492196031%3Fa%3D1%26b%3D2";
+    const linked = alertText([one], "he", "http://localhost:4174/jobs", { base: "https://navira.example/", phone: "https://navira.example" });
+    expect(linked.chat.split("\n").slice(-2)).toEqual(["", `<a href="${quick.replaceAll("&", "&amp;")}">הכנת קורות חיים והגשה</a>`]);
+    expect(linked.body).toContain(`  הכנת קורות חיים והגשה: ${quick}`);
+    expect(linked.html).toContain(`href="${quick.replaceAll("&", "&amp;")}"`);
+    expect(linked.html).toContain("הכנת קורות חיים והגשה");
+    // Not linked to the site: the email's opens on this computer, and Telegram, read on a phone, has none.
+    const local = alertText([one], "en", "http://localhost:4174/jobs", { base: "http://localhost:4174", phone: "" });
+    expect(local.chat).not.toContain("<a ");
+    expect(local.html).toContain('href="http://localhost:4174/chat/new?apply=');
+    expect(local.html).toContain("Make a CV and apply");
+    // A job whose link is no web page's gets none.
+    expect(alertText([{ ...one, url: "javascript:alert(1)" }], "en", "x", { base: "https://navira.example", phone: "https://navira.example" }).chat).not.toContain("<a ");
+  });
+
   test("the computer's notice keeps the job's words out of the command, and opens only a web address", async () => {
     const win = noticeCommand('Navira: <script>"', "line one\nline two\nline three", "https://jobs.example/1", "win32")!;
     expect(win.cmd.slice(0, 2)).toEqual(["powershell.exe", "-NoProfile"]);

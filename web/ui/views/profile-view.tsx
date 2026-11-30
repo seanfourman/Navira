@@ -184,7 +184,7 @@ export function ProfileView() {
         <section className="spf-hero">
           <div className="spf-topline"><span className="s-label">{t("docs.profileTitle")}</span></div>
           {error ? <p className="error-line spf-error" role="alert" data-kind={t("navira.parts.kind.profile")}>{error}</p>
-            : <div className="spf-wait"><FlowerLoader size={46} label={t("common.loading")} /></div>}
+            : <div className="spf-wait" role="status"><FlowerLoader size={112} /><span className="spf-hide">{t("common.loading")}</span></div>}
         </section>
       </div>
     );

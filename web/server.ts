@@ -1073,7 +1073,11 @@ async function tellAlerts(jobs: AlertJob[]) {
     return { ...j, lines: p?.read?.lines };
   }));
   recordTold(read);
-  const text = alertText(jobs, language(), `http://localhost:${PORT}/jobs`);
+  // Each job with a link that opens a conversation making its CV (alerts.ts quickChat): on the site when this computer
+  // is linked to it, which a phone reaches, else here for the email and none on Telegram.
+  const site = remote.status().linked ? remote.status().site : "";
+  const links = { base: site || `http://localhost:${PORT}`, phone: site };
+  const text = alertText(jobs, language(), `http://localhost:${PORT}/jobs`, links);
   // Not on the computer while a page of it is on screen with the site's band on: the band tells it there.
   // The bubble whenever the site isn't on screen to play it, by the program itself (Sean 2026-11-29: "אני רוצה לשמוע את
   // ההתראות על משרה חדשה תמיד"), with the computer's notice when that is on, or alone.
@@ -1084,7 +1088,7 @@ async function tellAlerts(jobs: AlertJob[]) {
   // On Telegram too, once the bot knows the user's chat (Sean 2026-11-23: "אני לא מקבל הודעות בטלגרם על משרות"), each
   // job as a card with what its posting asks.
   if (settings.alerts.telegram && readTgAccount()) {
-    const sent = await sendTelegram({ kind: "html", text: alertText(read, language(), `http://localhost:${PORT}/jobs`).chat }, language());
+    const sent = await sendTelegram({ kind: "html", text: alertText(read, language(), `http://localhost:${PORT}/jobs`, links).chat }, language());
     if (sent.status !== "sent") console.log(`live alert on Telegram: ${sent.status} ${sent.detail ?? ""}`);
   }
 }

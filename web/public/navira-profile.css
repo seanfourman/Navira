@@ -305,8 +305,10 @@ button.spf-w.on { text-decoration-color: transparent; }
 
 /* ---------- while it loads ---------- */
 /* Shown only once the wait has lasted a moment, so a quick load never flashes the flower. */
-.spf-wait { padding-top: 120px; animation: s-rise 0.4s var(--spf-ease) 0.25s both; }
-.spf-wait p { margin: 0 0 18px; color: var(--ink-2); font: 400 19px/1.5 var(--s-sans); }
+/* Loading: the flower alone in the middle of what is left of the screen, as on the job page; its word for a screen
+   reader only. */
+.spf-wait { display: grid; place-items: center; min-height: max(280px, calc(100dvh - 300px)); animation: s-rise 0.4s var(--spf-ease) 0.25s both; }
+.spf-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes spf-band { to { background-position: -200% 0; } }
 .spf-error { padding-top: 96px; }
 

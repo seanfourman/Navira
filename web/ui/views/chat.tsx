@@ -917,7 +917,18 @@ function keepPick(account: string, pick: { model: string; effort: string }) {
 // and a line under the box says so; the starts and any message that is a command still go to Claude.
 function NewConversation({ onList }: { onList: () => void }) {
   const { s, t, start, draft } = useApp();
-  const [text, setText] = useState(() => { const d = draft.current; draft.current = ""; return d; });
+  // Opened from a new job's alert (alerts.ts quickChat, ?apply=<the job's link>): its CV and application already
+  // asked for, ready to send with one press, from the phone too (Sean 2026-11-30). The ask leaves the address once
+  // read, so coming back to a new conversation later finds the box empty.
+  const [text, setText] = useState(() => {
+    const d = draft.current;
+    draft.current = "";
+    const job = new URLSearchParams(location.search).get("apply") ?? "";
+    return /^https?:\/\/[^\s"'<>]+$/i.test(job) ? `/apply ${job}` : d;
+  });
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("apply")) history.replaceState(history.state, "", location.pathname + location.hash);
+  }, []);
   const account = s.account ?? "";
   const [model, setModelState] = useState(() => lastPick(account).model);
   const [effort, setEffortState] = useState(() => lastPick(account).effort);

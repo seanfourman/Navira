@@ -36,12 +36,14 @@ const flow = (text: string, lang: Lang) => (isRtl(text, lang) ? `dir="rtl"` : `d
 const along = (text: string, lang: Lang) => `text-align:${isRtl(text, lang) ? "right" : "left"};`;
 
 // A round mint button, as the site's main buttons are, its words and arrow pointing on in the page's direction.
-export function button(label: string, url: string, lang: Lang) {
+// quiet: white with a green rule and green words, for a second button under the first.
+export function button(label: string, url: string, lang: Lang, quiet = false) {
   const href = webLink(url) || (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url) ? url : "");
   if (!href) return "";
   const arrow = lang === "he" ? "&larr;" : "&rarr;";
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td bgcolor="${MINT}" style="background:${MINT};border-radius:999px;">`
-    + `<a href="${esc(href)}" style="display:inline-block;padding:9px 18px;font-family:${FONT};font-size:14px;font-weight:700;color:${MINT_INK};text-decoration:none;border-radius:999px;">${esc(label)} ${arrow}</a>`
+  const [bg, ink, rule] = quiet ? ["#ffffff", ACCENT, `border:1px solid ${ACCENT};`] : [MINT, MINT_INK, ""];
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td bgcolor="${bg}" style="background:${bg};border-radius:999px;${rule}">`
+    + `<a href="${esc(href)}" style="display:inline-block;padding:9px 18px;font-family:${FONT};font-size:14px;font-weight:700;color:${ink};text-decoration:none;border-radius:999px;">${esc(label)} ${arrow}</a>`
     + `</td></tr></table>`;
 }
 
@@ -56,8 +58,9 @@ export function sectionHead(name: string, count: number | null, lang: Lang) {
   return `<tr><td style="padding:22px 28px 8px;text-align:${side(lang)};font-family:${FONT};font-size:13px;font-weight:700;color:${ACCENT};">${esc(name)}${count != null ? ` <span style="color:${INK_3};font-weight:500;">(${count})</span>` : ""}</td></tr>`;
 }
 
-// One job as a card: its title (a link to its page), the company and the place, its chips, more words, a button.
-export function jobCard(o: { title: string; company?: string; location?: string; url?: string; chips?: string[]; note?: { text: string; html: string }; action?: string; lang: Lang }) {
+// One job as a card: its title (a link to its page), the company and the place, its chips, more words, a button, and
+// under it a quieter second one when there is one (also).
+export function jobCard(o: { title: string; company?: string; location?: string; url?: string; chips?: string[]; note?: { text: string; html: string }; action?: string; also?: { label: string; url: string }; lang: Lang }) {
   const place = `${o.company ?? ""} ${o.location ?? ""}`;
   const href = webLink(o.url);
   const title = href ? `<a href="${esc(href)}" style="color:${INK};text-decoration:none;">${esc(o.title)}</a>` : esc(o.title);
@@ -69,6 +72,7 @@ export function jobCard(o: { title: string; company?: string; location?: string;
     + (o.chips?.length ? `<div style="margin-top:10px;">${o.chips.join("")}</div>` : "")
     + (o.note ? `<div ${flow(o.note.text, o.lang)} style="${along(o.note.text, o.lang)}margin-top:12px;padding:12px 14px;border-radius:10px;background:${SOFT};font-family:${FONT};font-size:13.5px;line-height:1.6;color:${INK_2};">${o.note.html}</div>` : "")
     + (o.action && href ? `<div style="margin-top:14px;">${button(o.action, href, o.lang)}</div>` : "")
+    + (o.also && button(o.also.label, o.also.url, o.lang, true) ? `<div style="margin-top:8px;">${button(o.also.label, o.also.url, o.lang, true)}</div>` : "")
     + `</td></tr></table></td></tr>`;
 }
 
