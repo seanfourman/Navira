@@ -78,6 +78,9 @@ function EntryLogo() {
 const CELL_COLOURS = ["#007354", "#1f8ac4", "#fab23a", "#f5571c", "#e8599e"];
 const CELL_START = [0, 1, 2, 3, 4, 2, 1, 3];
 const CELL_TURN_MS = 1300;
+// The middle cell's flower sways the header's sway this many times slower: big and always on, at the header's pace it
+// moved too fast (Sean 2026-11-30: "הסמל פה זז ממש מהר הייתי מאט את התזוזה שלו").
+const CELL_SWAY_SLOWER = 2.5;
 function EntryCells() {
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -116,7 +119,7 @@ function EntryCells() {
         <svg className="sc-fl" viewBox="0 0 100 100" fill="currentColor">
           {LEAVES.map(([x, y, a, s], i) => (
             <g key={a} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`}>
-              <path className="s-leaf" d={LEAF} style={{ animationDuration: `${SWAY[i][0]}s`, animationDelay: `${SWAY[i][1]}s` }} />
+              <path className="s-leaf" d={LEAF} style={{ animationDuration: `${SWAY[i][0] * CELL_SWAY_SLOWER}s`, animationDelay: `${SWAY[i][1] * CELL_SWAY_SLOWER}s` }} />
             </g>
           ))}
         </svg>

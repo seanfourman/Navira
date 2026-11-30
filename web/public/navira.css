@@ -154,7 +154,10 @@
    at its start, inside the site's thin rule; under the pointer the square opens out over the whole button, the rule
    turns green with it, the words turn white and the + turns a quarter. The same 40 pixels as the header's others. */
 .s-pill.s-new { position: relative; isolation: isolate; overflow: hidden; gap: 10px; padding-block: 5px; padding-inline: 5px 18px; transition: color 0.2s ease 0.22s, border-color 0.25s ease 0.2s; }
-.s-pill.s-new:hover:where(:not(:disabled)) { border-color: var(--primary); background: none; color: #fff; transition: color 0.22s ease 0.12s, border-color 0.2s ease; }
+/* Once the green has run over it, the button's own ground turns green under it too: the running green's edge falls on
+   a part of a pixel, which showed a dark line inside the frame along two sides (Sean 2026-11-30: "הירוק לא מתמלא על
+   הכל"). Off the pointer the ground goes at once, so the green runs back as before. */
+.s-pill.s-new:hover:where(:not(:disabled)) { border-color: var(--primary); background: var(--primary); color: #fff; transition: color 0.22s ease 0.12s, border-color 0.2s ease, background-color 0s linear 0.45s; }
 .s-new-tile { position: relative; display: grid; place-items: center; width: 28px; height: 28px; flex: none; color: #fff; }
 /* The green: the button's own ground, shut to the square round the + and opened over the whole button, so it spreads
    evenly across it however wide its words make it. */
