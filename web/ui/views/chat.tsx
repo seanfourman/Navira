@@ -504,6 +504,8 @@ function Threads({ id, onPick, onHide, atEdge = false }: {
 // line. The note keeps its place under the box while hidden, so turning full access
 // on or off moves nothing (Sean 2026-11-24); it fades in and out there.
 // temporary: a temporary conversation's box, whose attachments go where nothing syncs (uploads.ts TEMP_UPLOADS).
+// The message box's own bare parts, which a press puts the caret in its words from (Composer).
+const BARE_BOX = ".composer-box, .composer-tools, .composer-files, .seek-go-slot";
 function Composer({ text, setText, onSend, onStop, working = false, placeholder, tools, warn, warnOn = false, hint, input, autoFocus, temporary = false }: {
   text: string; setText: (v: string) => void; onSend: (files: string[]) => void; onStop?: () => void; working?: boolean; placeholder: string;
   tools?: React.ReactNode; warn?: React.ReactNode; warnOn?: boolean; hint?: React.ReactNode; input?: React.RefObject<HTMLTextAreaElement>; autoFocus?: boolean;
@@ -611,6 +613,17 @@ function Composer({ text, setText, onSend, onStop, working = false, placeholder,
         onDragOver={(e) => { if (hasFiles(e)) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e) => { if (!hasFiles(e)) return; e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
+        // The whole box takes a click into its words, not only the line they are on: a press on its bare parts (the row
+        // of buttons between them, its edges) puts the caret at the end of the words, where it went nowhere before
+        // (Sean 2026-11-30: "לפעמים כשאני לוחץ על התיבת לרשום בה... אי אפשר לכתוב"). Its buttons, menus and files keep
+        // their own clicks.
+        onMouseDown={(e) => {
+          const el = box.current;
+          if (!el || e.button !== 0 || !(e.target as Element).matches(BARE_BOX)) return;
+          e.preventDefault();
+          el.focus({ preventScroll: true });
+          el.setSelectionRange(el.value.length, el.value.length);
+        }}
       >
         {/* While it listens, a strip of lights rises out of the box's top edge (voice.tsx VoiceLights). */}
         <VoiceLights v={voice} />

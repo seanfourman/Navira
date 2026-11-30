@@ -604,7 +604,10 @@
 :root[data-look="navira"] .chat-start:nth-child(2) { --c: var(--c-blue); }
 :root[data-look="navira"] .chat-start:nth-child(3) { --c: var(--c-yellow); --on: #1b1917; }
 :root[data-look="navira"] .chat-start:nth-child(4) { --c: var(--c-orange); }
-:root[data-look="navira"] .chat-start-chip { display: grid; place-items: center; width: 34px; height: 34px; flex: none; background: var(--c); color: var(--on); }
+/* The square's colour is the band's own (::before, clipped to the square until hovered), never a second shape under the
+   icon: two shapes, each rounded to the screen's pixels on its own, left the band a pixel short of the square at its
+   foot (Sean 2026-11-30: "נראה כאילו חסר פיקסל אחד למטה"). */
+:root[data-look="navira"] .chat-start-chip { display: grid; place-items: center; width: 34px; height: 34px; flex: none; color: var(--on); }
 :root[data-look="navira"] .chat-start .chat-start-chip .icon { color: inherit; }
 :root[data-look="navira"] .chat-start-name { font-weight: 400; }
 :root[data-look="navira"] .chat-start-note { transition: color 0.3s ease; }

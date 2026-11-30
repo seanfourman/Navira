@@ -11,7 +11,7 @@
 // until it is opened, or all are marked read.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useApp } from "./app";
-import { api, goTo } from "./kit";
+import { ActLabel, api, goTo } from "./kit";
 import { jobId } from "./jobid";
 import { shortTitle } from "./job-title";
 import { placeShown } from "./places";
@@ -199,6 +199,8 @@ const BELL = (
 );
 export const ARROW = <svg className="snb-arrow" viewBox="0 0 22 12" aria-hidden="true"><path d="M21 6H1M6 1L1 6l5 5" /></svg>;
 export const CHECK = <svg className="snt-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+// Two ticks, the second ahead of the first: all of them read.
+const CHECK_ALL = <svg className="snb-all-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12l4.5 4.5 9-9" /><path d="M12.5 15l1.5 1.5 9-9" /></svg>;
 
 // ---------- the bell ----------
 
@@ -330,8 +332,9 @@ export function useSweep(): [boolean, () => void] {
   }];
 }
 
-// The panel (option ג's): its head says how many are new since the user last looked, with the way to mark them all
-// read; then the latest jobs, each its title in the serif and under it the company and place after its group's colour
+// The panel (option ג's): its head, small, just its name, with the way to mark them all read as two ticks at its other
+// side, named in the page's floating label (Sean 2026-11-30: "צריך לרשום פשוט התראות... או אייקון במקום זה גם
+// פשוט עם TOOLTIP"; the count is on the bell already); then the latest jobs, each its title in the serif and under it the company and place after its group's colour
 // square, how long ago at the other side, an unread one marked by a green line at its side (option ב's); and at its
 // foot, in ink, the way to the page of all of them. Opening it marks nothing read; a row opened, or all marked, does.
 function Panel({ id, open, panel, onClose }: { id: string; open: boolean; panel: React.RefObject<HTMLDivElement>; onClose: () => void }) {
@@ -341,13 +344,12 @@ function Panel({ id, open, panel, onClose }: { id: string; open: boolean; panel:
   const [sweep, readAll] = useSweep();
   const jobs = shownJobs(st);
   const count = jobs.filter((j) => isNew(j, st.told)).length;
-  const head = !jobs.length ? t("navira.notif.headNone") : count === 0 ? t("navira.notif.headRead") : count === 1 ? t("navira.notif.headOne") : t("navira.notif.headMany", { n: count });
   const off = st.told.alerts && !st.told.alerts.enabled;
   return (
     <div ref={panel} id={id} className={`snb-pan${open ? " open" : ""}`} role="dialog" aria-label={t("navira.notif.bell")} aria-hidden={!open} data-no-build="" {...{ inert: open ? undefined : "" }}>
       <div className="snb-ph">
-        <h4 key={head} className="snb-head">{head}</h4>
-        <button type="button" className="snb-all" disabled={count === 0} onClick={readAll}>{t("navira.notif.readAll")}</button>
+        <h4 className="snb-head">{t("navira.notif.bell")}</h4>
+        <button type="button" className="snb-all" aria-label={t("navira.notif.readAll")} disabled={count === 0} onClick={readAll}>{CHECK_ALL}<ActLabel>{t("navira.notif.readAll")}</ActLabel></button>
       </div>
       <ul className={`snb-list${sweep ? " sweep" : ""}`}>
         {jobs.slice(0, PANEL_ROWS + 1).map((j, i) => (

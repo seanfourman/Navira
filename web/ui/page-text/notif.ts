@@ -7,8 +7,6 @@ import type { PageText } from "../page-text";
 const text: PageText = {
   he: {
     bell: "התראות", bellNew: "התראות, {n} משרות חדשות", bellOne: "התראות, משרה חדשה אחת",
-    // The panel's head: how many are new since the user last looked, and the way to mark them read.
-    headNone: "עוד אין משרות חדשות", headRead: "הכל נקרא", headOne: "משרה חדשה אחת מאז הביקור האחרון", headMany: "{n} משרות חדשות מאז הביקור האחרון",
     readAll: "סימון הכל כנקרא", toPage: "לעמוד המשרות החדשות",
     empty: "כשההתראות החיות ימצאו משרה חדשה, היא תופיע כאן.", emptyOff: "ההתראות החיות כבויות. אפשר להפעיל אותן בהגדרות.",
     // A job's group, beside it, and the page's filters by them.
@@ -35,7 +33,6 @@ const text: PageText = {
   },
   en: {
     bell: "Notifications", bellNew: "Notifications, {n} new jobs", bellOne: "Notifications, one new job",
-    headNone: "No new jobs yet", headRead: "All read", headOne: "One new job since the last visit", headMany: "{n} new jobs since the last visit",
     readAll: "Mark all as read", toPage: "To the new jobs page",
     empty: "When the live alerts find a new job, it will show here.", emptyOff: "The live alerts are off. They can be turned on in the settings.",
     groups: { hitech: "High-tech company", known: "Known employer", other: "Other" },
