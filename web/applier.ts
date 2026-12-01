@@ -219,7 +219,7 @@ export function keywordsPrompt(missing: string, source: string) {
   return [
     "# Your task now",
     `The CV below is built, and the keyword check finds these terms of the posting missing from it: ${missing}.`,
-    "Add each one the candidate profile or the CV rules support, under the posting's exact word: a skill the profile shows goes in Technical Skills, and work the profile records may say it in its bullet. The CV rules name terms that always go on when the posting asks for them; follow them. Leave out every term the profile doesn't support, and count additions as the CV rules do.",
+    "Add a term only when the posting requires it or clearly values it, the candidate profile shows the candidate really has it, and it fits the CV rules and the limits, under the posting's exact word: a skill goes in Technical Skills, and work the profile records may say it in its bullet. The score is a guide, not a target, so leave out a term that would pad the skills list or push out something stronger, and every term the profile doesn't support.",
     "Keep everything else as it is, keep to one page and to the limits, bring the first line's comment up to date, and answer with the whole LaTeX source in one ```latex block and nothing else. If none of the terms can honestly go on, answer with the CV unchanged.",
     `\`\`\`latex\n${source}\`\`\``,
   ].join("\n\n");
@@ -491,10 +491,10 @@ export async function applyJob(o: {
       }
       let ats = await run([PYTHON, `${TEMPLATE}/ats.py`, name]);
       steps.done("record", true, "");
-      // 5. The posting's terms the keyword check didn't find: one more pass adds those the profile and the CV rules
-      // support, under the posting's own word, and the check runs again. The drafts kept leaving terms off that the
-      // profile has, AI and Microservices again and again, and the user asked for them each time (Sean 2026-11-23,
-      // "אמרתי לו 40 פעם"). A pass that changes nothing, or that the build refuses, leaves the CV as it was.
+      // 5. The posting's terms the keyword check didn't find: one more pass adds the ones the posting really wants
+      // and the profile supports, under the posting's own word, and the check runs again. It never pads the CV to
+      // raise the score (the rules became best practice on 2026-12-01). A pass that changes nothing, or that the
+      // build refuses, leaves the CV as it was.
       const missing = missingTerms(ats.out);
       if (missing && !signal.aborted) {
         steps.start("keywords", name, "AddKeywords");

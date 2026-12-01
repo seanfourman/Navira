@@ -1,8 +1,8 @@
 {
   "limits": {
     "summaryLines": 4,
-    "summaryFill": 85,
-    "skillLines": 6,
+    "summaryFill": 50,
+    "skillLines": 5,
     "skillItems": 20
   },
   "banned": [
