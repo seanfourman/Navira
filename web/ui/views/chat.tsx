@@ -873,11 +873,13 @@ function ModelMenu({ model, effort, onModel, onEffort }: { model: string; effort
 }
 
 // A conversation's title in its two parts where it has them, "kind: what" ("הגשה למשרה: linkedin.com"), so the kind
-// can be set as a small label over the rest (navira.css); read as one line, it is the same.
+// can be set as a small label over the rest (navira.css); read as one line, it is the same. The rest takes its own
+// direction: under the Hebrew kind, an English job title was laid out right to left, so its start was cut and the
+// ellipsis sat on the wrong side (Sean 2026-12-01, "…eering Platform Development Engineer, Nvidia").
 function TitleParts({ title }: { title: string }) {
   const at = title.indexOf(": ");
-  if (at < 1) return <span className="chat-title-main">{title}</span>;
-  return <><span className="chat-title-kind">{title.slice(0, at)}<span className="chat-title-colon">: </span></span><span className="chat-title-main">{title.slice(at + 2)}</span></>;
+  if (at < 1) return <span className="chat-title-main" dir="auto">{title}</span>;
+  return <><span className="chat-title-kind">{title.slice(0, at)}<span className="chat-title-colon">: </span></span><span className="chat-title-main" dir="auto">{title.slice(at + 2)}</span></>;
 }
 
 // The list button, for a window too narrow to show the list beside the conversation.
