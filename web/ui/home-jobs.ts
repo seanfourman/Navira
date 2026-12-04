@@ -32,8 +32,19 @@ export function placeShort(location: string) {
   return kept.join(", ") || String(location ?? "").trim();
 }
 
-type Job = { url: string; date?: string; status?: string; tier?: string; veto?: boolean };
+type Job = { url: string; company?: string; title?: string; date?: string; status?: string; tier?: string; veto?: boolean };
 const LEFT_OUT = new Set(["skipped", "expired", "filtered"]);
+
+// Whether the user applied to a job, by the applications: a row with its link, or, for a row that kept none (a posting
+// pasted as text), the same company and title, as a job's own page tells it (postings.ts appliedTo). Any status counts:
+// a job applied to is not offered again (Sean 2026-12-04: "משרות שכבר הגשתי אליהן לא הייתי מראה אותם בעמוד הראשי").
+type Application = { source?: string; company?: string; role?: string };
+const words = (s: unknown) => String(s ?? "").toLowerCase().replace(/\/[תה](?=[^\p{L}]|$)/gu, "").replace(/[^\p{L}\p{N}]+/gu, "");
+export function appliedCheck(applications: Application[]) {
+  const links = new Set(applications.map((a) => plainUrl(String(a.source ?? ""))).filter(Boolean));
+  const named = new Set(applications.map((a) => (words(a.company) && words(a.role) ? `${words(a.company)}|${words(a.role)}` : "")).filter(Boolean));
+  return (job: { url: string; company?: string; title?: string }) => links.has(plainUrl(job.url)) || named.has(`${words(job.company)}|${words(job.title)}`);
+}
 const DAY_MS = 86_400_000;
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -42,11 +53,11 @@ const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 // many days before today on. Kept: those with a firm score (score, the AI's or the automatic one from the posting),
 // not in an area out of reach, not left out by a check (veto), not skipped, closed or above the level, and not
 // already applied to. Ties go to the newer job, or, by date, to the better one.
-export function homeJobs<J extends Job>(jobs: J[], applications: { source?: string }[], choice: HomeJobs, score: (j: J) => number | null, now = new Date()) {
+export function homeJobs<J extends Job>(jobs: J[], applications: Application[], choice: HomeJobs, score: (j: J) => number | null, now = new Date()) {
   const since = choice.days ? localDay(new Date(now.getTime() - choice.days * DAY_MS)) : "";
-  const sent = new Set(applications.map((a) => plainUrl(String(a.source ?? ""))).filter(Boolean));
+  const sent = appliedCheck(applications);
   const kept = jobs.filter((j) => score(j) !== null && j.tier !== "far" && !j.veto && !LEFT_OUT.has(String(j.status ?? ""))
-    && !sent.has(plainUrl(j.url)) && (!since || String(j.date ?? "").slice(0, 10) >= since));
+    && !sent(j) && (!since || String(j.date ?? "").slice(0, 10) >= since));
   const best = (a: J, b: J) => score(b)! - score(a)!;
   const newest = (a: J, b: J) => String(b.date ?? "").localeCompare(String(a.date ?? ""));
   kept.sort(choice.order === "new" ? (a, b) => newest(a, b) || best(a, b) : (a, b) => best(a, b) || newest(a, b));

@@ -3,9 +3,9 @@
 // between thin rules, and the way so far as one row of numbers. Its look is in public/navira.css.
 import React, { useEffect, useState } from "react";
 import { friendlyTitle, useApp, type AppState } from "../app";
-import { HOME_DAYS, homeJobs, homeJobsFrom } from "../home-jobs";
+import { appliedCheck, HOME_DAYS, homeJobs, homeJobsFrom } from "../home-jobs";
 import { placeShown } from "../places";
-import { jobId, plainUrl } from "../jobid";
+import { jobId } from "../jobid";
 import { shortTitle } from "../job-title";
 import { api, goTo, Icon } from "../kit";
 import { HillsJourney } from "./home-hills";
@@ -37,7 +37,9 @@ function nextStep(s: AppState, t: ReturnType<typeof useApp>["t"], start: (p: str
   if (interview) return step("interview", () => start(`/interview ${interview.company} ${interview.role}`), { company: interview.company });
   const drafted = s.applications.find((a) => status(a) === "drafted");
   if (drafted) return step("drafted", go("/apps"), { company: drafted.company });
-  const top = s.jobs.filter((j) => (j.status === "ranked" || j.status === "new") && firmScore(j) !== null && j.tier !== "far" && !j.veto && j.url).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
+  // The best job not applied to yet: one applied to is never offered again.
+  const sent = appliedCheck(s.applications);
+  const top = s.jobs.filter((j) => (j.status === "ranked" || j.status === "new") && firmScore(j) !== null && j.tier !== "far" && !j.veto && j.url && !sent(j)).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
   if (top) return step("top", () => start(`/apply ${top.url}`), { title: shortTitle(top.title, top), company: top.company, score: firmScore(top)! });
   const fresh = s.jobs.filter((j) => j.status === "new" || j.status === "unreachable").length;
   if (fresh) return step("fresh", go("/saved/found"), { n: fresh });
@@ -136,8 +138,8 @@ function waitingCell(s: AppState, t: ReturnType<typeof useApp>["t"], start: (pro
     return String(a.status ?? "").toLowerCase() === "applied" && !Number.isNaN(sent) && sent <= since;
   });
   if (quiet.length) return { href: "/apps", run: () => start("/outcome followup"), label: t("navira.noReplyLabel"), title: quiet.length === 1 ? t("navira.noReplyOne") : t("navira.noReplyMany", { n: quiet.length }), meta: t("navira.noReplyMeta") };
-  const applied = new Set(s.applications.map((a) => plainUrl(String(a.source ?? ""))).filter(Boolean));
-  const unsent = s.saved.filter((j) => !applied.has(plainUrl(j.url)));
+  const applied = appliedCheck(s.applications);
+  const unsent = s.saved.filter((j) => !applied(j));
   if (unsent.length) return { href: "/saved/mine", label: t("navira.savedLabel"), title: unsent.length === 1 ? t("navira.savedOne") : t("navira.savedMany", { n: unsent.length }), meta: unsent.slice(0, 2).map((j, i) => <React.Fragment key={j.url}>{i ? ", " : ""}<bdi>{shortTitle(j.title, j)}</bdi></React.Fragment>) };
   const last = s.sessions.filter((x) => !x.auto && !x.temporary && !x.archived).sort((a, b) => b.createdAt - a.createdAt)[0];
   if (last) return { href: `/chat/${last.id}`, label: t("navira.lastLabel"), title: <bdi>{friendlyTitle(last.title, t)}</bdi>, meta: t("navira.lastMeta") };
@@ -165,7 +167,8 @@ export function HomeView() {
   type ShownJob = { url: string; title: string; company: string; location: string; date: string; status?: string; tier?: string; veto?: boolean; score?: number | null; auto?: number | null; autoBasis?: string };
   const { shown: top, total } = homeJobs(s.jobs as ShownJob[], s.applications, choice, firmScore);
   const scored = s.jobs.some((j) => firmScore(j) !== null);
-  const best = [...s.jobs].filter((j) => firmScore(j) !== null && j.tier !== "far" && !j.veto).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
+  const sent = appliedCheck(s.applications);
+  const best = [...s.jobs].filter((j) => firmScore(j) !== null && j.tier !== "far" && !j.veto && !sent(j)).sort((a, b) => firmScore(b)! - firmScore(a)!)[0];
   const fresh = s.jobs.filter((j) => j.status === "new").length;
   const wait = waitingCell(s, t, start);
   const today = new Date().toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" });

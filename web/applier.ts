@@ -14,7 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import { ChatbotError } from "./chatbots";
 import { cardLine, readCard } from "./data";
-import { buildSource, recordDraft } from "./edit";
+import { buildSource, markApplied, recordDraft } from "./edit";
 import { REPO } from "./policy";
 import { candidateContext, fetchPosting, guarded, PYTHON, runTool, type Ask, type Run, type Steps } from "./ranker";
 import { asksForTranscript, joinWithTranscript, transcriptInfo } from "./transcript";
@@ -364,12 +364,14 @@ function guardCounts(findings: Record<string, unknown> | null | undefined) {
 }
 
 // strict, for the daily run, where nobody is there to decide: a CV only for a strong or good fit, and none for a
-// posting the guard flags, as its old prompt to /apply had it.
+// posting the guard flags, as its old prompt to /apply had it. sent, for a conversation the user started: the job is
+// marked applied once its posting names the company and the role (edit.ts markApplied), while the daily run's drafts
+// stay drafts until the user sends them.
 export async function applyJob(o: {
-  input: string; ask: Ask; steps: Steps; signal: AbortSignal; lang: "he" | "en"; strict?: boolean; wolfPack?: boolean;
-  run?: Run; build?: (name: string) => Promise<{ ok: boolean; output: string }>; record?: typeof recordDraft; root?: string; r?: Read; context?: string[];
+  input: string; ask: Ask; steps: Steps; signal: AbortSignal; lang: "he" | "en"; strict?: boolean; wolfPack?: boolean; sent?: boolean;
+  run?: Run; build?: (name: string) => Promise<{ ok: boolean; output: string }>; record?: typeof recordDraft; mark?: typeof markApplied; root?: string; r?: Read; context?: string[];
 }) {
-  const { ask, steps, signal, lang, run = runTool, build = (name) => buildSource("cv", name), record = recordDraft, root = REPO, r = read } = o;
+  const { ask, steps, signal, lang, run = runTool, build = (name) => buildSource("cv", name), record = recordDraft, mark: markSent = markApplied, root = REPO, r = read } = o;
   const w = WORDS[lang];
   const by = new Set<string>();
   const input = o.input.trim();
@@ -400,6 +402,10 @@ export async function applyJob(o: {
     // the day for the role.
     const name = `${folderName(ev.company, "") || "job"}_${folderName(ev.role, "") || new Date().toISOString().slice(0, 10).replaceAll("-", "")}`;
     steps.named?.(`${ev.role}, ${ev.company}`);
+    if (o.sent) {
+      try { markSent({ company: ev.company, role: ev.role, source: isUrl ? input : "", fit_rating: ev.overall, channel: portal ? "portal" : isUrl ? "online" : "" }, root); }
+      catch (err) { console.error("The application was not marked applied:", err); }
+    }
     const head = report(w, ev, sourceHost(input, portal), got.guard);
     const veto = ev.location_verdict === "FAIL" ? w.locationFail : ev.language_gate === "FAIL" ? `${w.languageFail}${ev.language_note ? ` (${ev.language_note})` : ""}`
       : !o.strict ? ""

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import os from "node:os";
 import path from "node:path";
 import { addedFrom, allowedCommands, applyJob, checkSource, draftingSystem, evaluationSystem, folderName, parseEvaluation, portalFor, reviewPrompt, sourceFrom, sourceHost } from "./applier";
-import { recordDraft } from "./edit";
+import { markApplied, recordDraft } from "./edit";
 import type { Run } from "./ranker";
 import { PDFDocument } from "pdf-lib";
 import { saveTranscript } from "./transcript";
@@ -98,6 +98,42 @@ describe("applier", () => {
     text = readFileSync(file, "utf8");
     expect(text).toContain("2026-11-05,Acme,,Dev,,,drafted,,80,redrafted,user/cv/main_acme_dev.tex,,https://x,2026-12-01");
     expect(text.trim().split("\n")).toHaveLength(3);
+  });
+
+  test("a conversation marks its job applied at once, the posting's names replace the list's, and its CV keeps it applied", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "tracker-"));
+    const file = path.join(root, "user", "job_search_tracker.csv");
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, "date,company,sector,role,role_type,channel,status,contact_person,fit_rating,notes,cv_file,cover_letter_file,source,deadline\n");
+    const link = "https://il.linkedin.com/jobs/view/42/?trk=x";
+    expect(markApplied({ company: "Acme", role: "Junior Dev (Hybrid)", source: link }, root, "2026-12-04")).toBe("added");
+    expect(readFileSync(file, "utf8")).toContain("2026-12-04,Acme,,Junior Dev (Hybrid),,,applied,,,,,,https://il.linkedin.com/jobs/view/42/?trk=x,");
+    // The posting read: the same link, under its own names, with the fit.
+    expect(markApplied({ company: "Acme Ltd.", role: "Junior Developer", source: "https://www.linkedin.com/jobs/view/42", fit_rating: 73, channel: "portal" }, root, "2026-12-04")).toBe("updated");
+    expect(markApplied({ company: "Acme Ltd.", role: "Junior Developer", source: link, fit_rating: 73 }, root, "2026-12-04")).toBe("kept");
+    // The CV built: the row found by its link stays applied, and its first CV is no redraft.
+    expect(recordDraft({ company: "Acme Ltd.", role: "Junior Developer", fit_rating: 73, cv_file: "user/cv/main_acme_ltd_junior_developer.tex", source: link }, root, "2026-12-05")).toBe("updated");
+    const rows = readFileSync(file, "utf8").trim().split("\n");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toBe("2026-12-04,Acme Ltd.,,Junior Developer,,,applied,,73,,user/cv/main_acme_ltd_junior_developer.tex,,https://il.linkedin.com/jobs/view/42/?trk=x,");
+  });
+
+  test("a draft started again in a conversation moves to applied, and a row further along keeps its status", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "tracker-"));
+    const file = path.join(root, "user", "job_search_tracker.csv");
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, "date,company,sector,role,role_type,channel,status,contact_person,fit_rating,notes,cv_file,cover_letter_file,source,deadline\n"
+      + "2026-11-20,Acme,,Dev,,,drafted,,70,,user/cv/main_acme_dev.tex,,https://x.example/1,\n"
+      + "2026-11-21,Beta,,QA,,,interview,,60,applied 2026-11-21,user/cv/main_beta_qa.tex,,https://x.example/2,\n"
+      + "2026-10-01,Gamma,,Dev,,,rejected,,50,,user/cv/main_gamma_dev.tex,,https://x.example/3,\n");
+    expect(markApplied({ company: "Acme", role: "Dev", source: "https://x.example/1" }, root, "2026-12-04")).toBe("updated");
+    expect(markApplied({ company: "Beta", role: "QA", source: "https://x.example/2" }, root, "2026-12-04")).toBe("kept");
+    expect(markApplied({ company: "Gamma", role: "Dev", source: "https://x.example/3" }, root, "2026-12-04")).toBe("added");
+    const rows = readFileSync(file, "utf8").trim().split("\n");
+    expect(rows[1]).toBe("2026-12-04,Acme,,Dev,,,applied,,70,applied 2026-12-04,user/cv/main_acme_dev.tex,,https://x.example/1,");
+    expect(rows[2]).toContain(",interview,");
+    expect(rows[3]).toContain(",rejected,");
+    expect(rows[4]).toBe("2026-12-04,Gamma,,Dev,,,applied,,,,,,https://x.example/3,");
   });
 
   test("applies: opens, judges, drafts, reviews, fixes until the build passes, and records", async () => {
@@ -304,6 +340,21 @@ describe("applier", () => {
     });
     expect(text).toContain("No CV was written, because the location doesn't fit your settings.");
     expect(existsSync(path.join(root, "user", "cv"))).toBe(false);
+  });
+
+  test("the user's own conversation marks the job applied under the posting's names, the daily run's does not", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "apply-"));
+    const run: Run = async (argv) => (argv.some((a) => a.includes("posting_guard.py")) ? { code: 0, out: "posting_guard: clean\n--- text ---\nA job in Eilat, on site.", err: "" } : { code: 2, out: "", err: "" });
+    const marked: unknown[] = [];
+    const go = (sent: boolean) => applyJob({
+      input: "A job in Eilat, on site.", lang: "en", signal: never, run, root, context: [], r: () => "", sent,
+      ask: async () => JSON.stringify({ ...EVALUATION, location_verdict: "FAIL" }), build: async () => { throw new Error("no build"); },
+      mark: (job) => { marked.push(job); return "added"; }, steps: { start: () => {}, done: () => {} },
+    });
+    await go(false);
+    expect(marked).toEqual([]);
+    await go(true);
+    expect(marked).toEqual([{ company: "Acme Ltd.", role: "Junior Backend Developer", source: "", fit_rating: 73, channel: "" }]);
   });
 
   test("goes on when the company comes back in Hebrew, and names the conversation by the role and company", async () => {

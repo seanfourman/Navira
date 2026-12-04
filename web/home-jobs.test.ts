@@ -29,6 +29,12 @@ describe("the home page's jobs", () => {
     expect(homeJobs(jobs, applications, { days: 0, count: 5, order: "score" }, score, now).shown.length).toBe(4);
   });
 
+  test("a job applied to is left out by its link, or by its company and title when the row kept no link", () => {
+    const listed = [job("a", "2026-11-20", 80, { company: "Acme Ltd", title: "Junior Developer" }), job("b", "2026-11-20", 70, { company: "Beta", title: "QA" }), job("c", "2026-11-20", 60, { company: "Gamma", title: "QA" })];
+    const sent = [{ source: "", company: "acme ltd.", role: "Junior  Developer", status: "rejected" }, { source: "https://jobs.example.com/b", company: "Other", role: "Other" }];
+    expect(titles(homeJobs(listed, sent, { days: 0, count: 10, order: "score" }, score, now))).toEqual(["c"]);
+  });
+
   test("a place short enough for a square: no country, no district beside a city", () => {
     expect(placeShort("Tel Aviv District, Israel")).toBe("Tel Aviv");
     expect(placeShort("Yokneam Illit, North District, Israel")).toBe("Yokneam Illit");

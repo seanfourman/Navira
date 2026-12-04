@@ -24,7 +24,7 @@ import { INDUSTRIES, PORTALS, type Portal } from "./portals";
 import { rankJobs, runTool, type Steps } from "./ranker";
 import { applyThroughTool, createPostings, seenReader } from "./postings";
 import { applyJob } from "./applier";
-import { JOB_ID, jobId } from "./ui/jobid";
+import { JOB_ID, jobId, plainUrl } from "./ui/jobid";
 import { readPortalChecks, scanPortals, scrapeJobs, searchDaily } from "./scraper";
 import { alertText, createWatcher, desktopNotice, desktopWanted, postingAsks, siteTells, worthTelling, type AlertJob } from "./alerts";
 import { playNoticeSound } from "./notice-sound";
@@ -32,7 +32,7 @@ import { markToldOpened, markToldSeen, recordTold, toldJobs } from "./alerts-tol
 import { forgetKnown, jobGroup, siteGroup } from "./groups";
 import { classifyLocation, conversationFiles, loadState, parseCsv, resolveDocument, searchJobs } from "./data";
 import { createAutoScores } from "./match";
-import { atsTerms, buildSource, EditError, isSourceKind, listEditableFiles, listSources, readChecks, readDocument, readEditableFile, readSource, saveChecks, saveDocument, saveEditableFile, saveSource, setApplicationStatus } from "./edit";
+import { atsTerms, buildSource, EditError, isSourceKind, listEditableFiles, listSources, markApplied, readChecks, readDocument, readEditableFile, readSource, saveChecks, saveDocument, saveEditableFile, saveSource, setApplicationStatus } from "./edit";
 import { REPO } from "./policy";
 import { createRemote, RemoteError } from "./remote";
 import { byteRange, MEDIA_TYPES, mediaFile, PORTFOLIO_DIR, readPortfolio } from "./portfolio";
@@ -193,6 +193,18 @@ const closedPage = (url: unknown) => { const id = jobId(String(url ?? "")); retu
 const stillOpen = <T extends { url: string }>(saved: T[]) => saved.filter((j) => !closedPage(j.url));
 const openJobs = <T extends { jobs: { status?: unknown }[] }>(state: T) => ({ ...state, jobs: state.jobs.filter((j) => j.status !== "expired") });
 
+const seenList = seenReader(path.join(USER_DIR, "job_scraper", "seen_jobs.json"));
+// A job by its link, with the names Navira's list or its own page keeps for it: the list's, else the page's.
+function knownJob(url: string) {
+  const plain = plainUrl(url);
+  if (!plain) return null;
+  const listed = Object.values(seenList()).find((j) => plainUrl(String(j?.url ?? "")) === plain);
+  const id = jobId(url);
+  const kept = listed || !id ? null : postings.load(id);
+  const company = String(listed?.company ?? kept?.company ?? "").trim();
+  const title = String(listed?.title ?? kept?.title ?? "").trim();
+  return company && title ? { company, title } : null;
+}
 const postings = createPostings({
   dir: POSTINGS,
   run: runTool,
@@ -201,7 +213,7 @@ const postings = createPostings({
   lang: () => language(),
   seniority: () => loadSettings().seniority,
   profile: readProfile,
-  seen: seenReader(path.join(USER_DIR, "job_scraper", "seen_jobs.json")),
+  seen: seenList,
   tracker: () => (existsSync(TRACKER) ? parseCsv(readFileSync(TRACKER, "utf8")) : []),
   apply: (rows) => { if (listBusy) heldScores.push(...rows); else writeScores(rows); },
   auto: (p) => { const settings = loadSettings(); return autoScores.of(p, classifyLocation(p.location, settings.areas), settings); },
@@ -913,7 +925,15 @@ async function api(req: Request, url: URL): Promise<Response> {
     if (!cliSignedIn()[settings.aiPrimary === "openai" ? "openai" : "claude"]) await cliStatus(true).catch(() => {});
     if (applying && !uploads.length) {
       const lang = settings.language === "en" ? "en" : "he";
-      return json(createTaskSession(applying.slice(0, 300), (steps, signal) => applyJob({ input: applying, steps, signal, lang, ask: askFor(steps), wolfPack: loadSettings().wolfPack }), body.temporary === true, false, { model: body.model, effort: body.effort }).summary());
+      // The job is marked applied as the conversation opens, so it leaves the home page's jobs at once and its status
+      // needs no change by hand (edit.ts markApplied): under the names the list keeps for it, which the posting's own
+      // replace once it is read (sent). A link Navira doesn't know is marked then.
+      const known = knownJob(applying);
+      if (known) {
+        try { markApplied({ company: known.company, role: known.title, source: applying }); }
+        catch (err) { console.error("The application was not marked applied:", err); }
+      }
+      return json(createTaskSession(applying.slice(0, 300), (steps, signal) => applyJob({ input: applying, steps, signal, lang, ask: askFor(steps), wolfPack: loadSettings().wolfPack, sent: true }), body.temporary === true, false, { model: body.model, effort: body.effort }).summary());
     }
     return json(createSession(full ? `/apply ${full}` : prompt, body.model, { access: isAccess(body.access) ? body.access : "ask", uploads, temporary: body.temporary === true, effort: body.effort }).summary());
   }

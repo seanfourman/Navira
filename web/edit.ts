@@ -4,6 +4,7 @@ import path from "node:path";
 import { readAts } from "./data";
 import { REPO } from "./policy";
 import { clean } from "./settings";
+import { plainUrl } from "./ui/jobid";
 
 // The code names the problem, and the interface words it in the reader's language.
 export class EditError extends Error {
@@ -139,11 +140,10 @@ export type Draft = {
   sector?: string; role_type?: string; channel?: string; contact_person?: string; source?: string; deadline?: string;
 };
 
-// A drafted application in the tracker, as /apply's Step 6b records one: a new row, unless the same company and role
-// has an open one, which is refreshed and never moved backwards (its status stays; its date moves to today only
-// while it is a draft; "redrafted" joins its notes). A header without the deadline column gets it, and nothing else
-// in the file changes.
-export function recordDraft(draft: Draft, root = REPO, today = new Date().toLocaleDateString("en-CA")): "added" | "updated" {
+// The tracker as text, made if it isn't there and given the deadline column if its header lacks it, with its cells and
+// the open row for an application: the one with the same link, else the same company and role, never one whose
+// application is over.
+function trackerFor(root: string, find: { company: string; role: string; source?: string }) {
   const file = path.join(root, "user", "job_search_tracker.csv");
   let text = existsSync(file) ? readFileSync(file, "utf8") : `${TRACKER_HEADER}\n`;
   const crlf = /\r\n/.test(text);
@@ -155,30 +155,74 @@ export function recordDraft(draft: Draft, root = REPO, today = new Date().toLoca
   const columns = (records[0] ?? []).map((span) => value(span).replace(/^﻿/, "").trim());
   const at = (name: string) => columns.indexOf(name);
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const open = records.slice(1).find((cells) => same(value(cells[at("company")]), draft.company) && same(value(cells[at("role")]), draft.role)
-    && !FINAL_STATUSES.includes(value(cells[at("status")]).trim().toLowerCase().replace(" ", "_")));
-  if (!open) {
+  const rows = records.slice(1).filter((cells) => !FINAL_STATUSES.includes(value(cells[at("status")]).trim().toLowerCase().replace(" ", "_")));
+  const link = plainUrl(find.source ?? "");
+  const open = (link ? rows.find((cells) => plainUrl(value(cells[at("source")])) === link) : undefined)
+    ?? (find.company.trim() && find.role.trim() ? rows.find((cells) => same(value(cells[at("company")]), find.company) && same(value(cells[at("role")]), find.role)) : undefined);
+  // A new row's line, its cells in the header's order, at the end of the file; and changes to cells of the open row.
+  const add = (cells: Record<string, string>) => {
+    const eol = crlf ? "\r\n" : "\n";
+    writeFileSync(file, `${text.replace(/[\r\n]*$/, "")}${eol}${columns.map((name) => csvCell(cells[name] ?? "")).join(",")}${eol}`);
+  };
+  const change = (updates: [string, string][]) => {
+    const changes = updates.flatMap(([name, v]) => (open?.[at(name)] ? [[open[at(name)][0], open[at(name)][1], csvCell(v)] as [number, number, string]] : []));
+    writeFileSync(file, changes.sort((a, b) => b[0] - a[0]).reduce((out, [from, to, added]) => out.slice(0, from) + added + out.slice(to), text));
+  };
+  return { open, cell: (name: string) => value(open?.[at(name)]).trim(), add, change };
+}
+
+export type Started = { company: string; role: string; source?: string; fit_rating?: number; channel?: string };
+
+// An application the user started in a conversation, marked applied in the tracker at once, with no change of status
+// to make by hand (Sean 2026-12-04: "ברגע שהתחלתי שיחה על הגשה למשרה היא אוטומטית מסומנת כאילו עשיתי לה APPLY"): a new
+// row dated today, or the open one for the same job. A draft there moves to applied as the applications page moves
+// one (today's date, a dated note); a row further along keeps its status. A row with no CV yet takes the names given,
+// so the list's names, written as the conversation opens, give way to the posting's once it is read.
+export function markApplied(job: Started, root = REPO, today = new Date().toLocaleDateString("en-CA")): "added" | "updated" | "kept" {
+  const t = trackerFor(root, job);
+  const fit = typeof job.fit_rating === "number" ? String(job.fit_rating) : "";
+  if (!t.open) {
+    t.add({ date: today, company: job.company, role: job.role, channel: job.channel ?? "", status: "applied", fit_rating: fit, source: job.source ?? "" });
+    return "added";
+  }
+  const notes = t.cell("notes");
+  const updates: [string, string][] = [
+    ...(t.cell("status").toLowerCase() === "drafted" ? [["status", "applied"], ["date", today], ["notes", notes ? `${notes}; applied ${today}` : `applied ${today}`]] as [string, string][] : []),
+    ...(!t.cell("cv_file") && job.company.trim() && job.role.trim() ? [["company", job.company], ["role", job.role]] as [string, string][] : []),
+    ...(fit ? [["fit_rating", fit] as [string, string]] : []),
+    ...(job.source && !t.cell("source") ? [["source", job.source] as [string, string]] : []),
+  ].filter(([name, v]) => t.cell(name) !== v);
+  if (!updates.length) return "kept";
+  t.change(updates);
+  return "updated";
+}
+
+// A drafted application in the tracker, as /apply's Step 6b records one: a new row, unless the same job (its link,
+// else its company and role) has an open one, which is refreshed and never moved backwards (its status stays; its
+// date moves to today only while it is a draft; "redrafted" joins its notes when it had a CV before). A header
+// without the deadline column gets it, and nothing else in the file changes.
+export function recordDraft(draft: Draft, root = REPO, today = new Date().toLocaleDateString("en-CA")): "added" | "updated" {
+  const t = trackerFor(root, draft);
+  if (!t.open) {
     const cells: Record<string, string> = {
       date: today, company: draft.company, sector: draft.sector ?? "", role: draft.role, role_type: draft.role_type ?? "", channel: draft.channel ?? "",
       status: "drafted", contact_person: draft.contact_person ?? "", fit_rating: String(draft.fit_rating), notes: "", cv_file: draft.cv_file,
       cover_letter_file: "", source: draft.source ?? "", deadline: draft.deadline ?? "",
     };
-    const line = columns.map((name) => csvCell(cells[name] ?? "")).join(",");
-    const eol = crlf ? "\r\n" : "\n";
-    writeFileSync(file, `${text.replace(/[\r\n]*$/, "")}${eol}${line}${eol}`);
+    t.add(cells);
     return "added";
   }
-  const notes = value(open[at("notes")]).trim();
-  const updates: [string, string][] = [
+  const notes = t.cell("notes");
+  // A row marked applied as its conversation opened (markApplied) has no CV yet, and its first one is no redraft.
+  const redrafted = Boolean(t.cell("cv_file"));
+  t.change([
     ["cv_file", draft.cv_file], ["fit_rating", String(draft.fit_rating)],
     ...(draft.source ? [["source", draft.source] as [string, string]] : []),
     // Absence is not a correction: a deadline stays unless this draft found one.
     ...(draft.deadline ? [["deadline", draft.deadline] as [string, string]] : []),
-    ["notes", notes ? `${notes}; redrafted` : "redrafted"],
-    ...(same(value(open[at("status")]), "drafted") ? [["date", today] as [string, string]] : []),
-  ];
-  const changes = updates.flatMap(([name, v]) => (open[at(name)] ? [[open[at(name)][0], open[at(name)][1], csvCell(v)] as [number, number, string]] : []));
-  writeFileSync(file, changes.sort((a, b) => b[0] - a[0]).reduce((out, [from, to, added]) => out.slice(0, from) + added + out.slice(to), text));
+    ...(redrafted ? [["notes", notes ? `${notes}; redrafted` : "redrafted"] as [string, string]] : []),
+    ...(t.cell("status").toLowerCase() === "drafted" ? [["date", today] as [string, string]] : []),
+  ]);
   return "updated";
 }
 
