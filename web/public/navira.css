@@ -766,9 +766,8 @@
 @keyframes fl-turn { to { rotate: 360deg; } }
 .fl-leaf { transform-origin: 0 0; opacity: 0.22; animation: fl-leaf 1.6s ease-in-out infinite; animation-delay: calc(var(--k, 0) * 0.2s); }
 @keyframes fl-leaf { 0%, 100% { opacity: 0.22; scale: 0.86; } 30% { opacity: 1; scale: 1.08; } 60% { opacity: 0.5; scale: 0.95; } }
-.fl-label { font: 400 16px/1.4 var(--s-sans); }
-.sj-busy .fl-label { font-size: 19px; }
-.spo-busy .fl-label { color: var(--ink); font-size: 22px; }
+/* Only the flower is ever seen (Sean 2026-12-07: "שיהיה רק את הפרח תמיד"); its words are for a screen reader. */
+.fl-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Small, as a mark in a line or a button (the spinners, a conversation at work, a step running): the flower's outline
    filled with the AI's colours turning round it. */
 :root[data-look="navira"] :is(.spinner, .sch-st.run) {

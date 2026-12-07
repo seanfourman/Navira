@@ -1,6 +1,7 @@
 // The mark for something loading or at work (Sean 2026-11-27: "הייתי עושה משהו עם הפרח בכל
 // האנימציות טעינה של האתר"): Navira's flower, its eight leaves in the AI's colours lighting up one after another round
-// it as the flower turns slowly, each swelling a little from its base as its turn comes. Words beside it when given.
+// it as the flower turns slowly, each swelling a little from its base as its turn comes. Words, when given, are for a
+// screen reader only: only the flower is seen (Sean 2026-12-07).
 // Styles: navira.css ("the flower that loads"). With less motion asked for, it stands still, every leaf lit.
 import React from "react";
 

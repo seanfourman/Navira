@@ -317,7 +317,6 @@
 .sde-fname { font: 400 18px/1.2 var(--s-mono); }
 .sde-state { animation: sd-fade 0.3s ease backwards; }
 .sde .sd-state { font-size: 14px; }
-.sde-busy .fl-label { font-size: 15px; }
 /* The steps: thin uprights between, the number and a mark at each one's top, its name and what it did. A build's
    answer comes in as a run of marks, one after another, each tick drawing itself; the score counts up. */
 .sde-road { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); border-block: 1px solid var(--ink); transition: opacity 0.3s ease; }
