@@ -9,6 +9,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { MAKERS, useFirstAi } from "./chat";
 import { Turning } from "./chat-parts";
 import {
@@ -483,10 +484,10 @@ export function PortfolioView() {
     : "";
   const count = projects.length === 1 ? t("navira.portfolio.countOne") : t("navira.portfolio.count", { n: projects.length });
 
+  // Loading: the page's flower alone under the header (Sean 2026-12-07), its word for a screen reader only.
+  if (kind === "loading") return <PageSkeleton className="pfs-wait" label={t("common.loading")} />;
   let body: React.ReactNode = null;
-  // Loading: the flower alone in the middle of the band, as on the job page; its word for a screen reader only.
-  if (kind === "loading") body = <div className="pfs-wait" role="status"><FlowerLoader size={112} /><span className="pfs-hide">{t("common.loading")}</span></div>;
-  else if (kind === "error") body = <Errors site="" read={error} />;
+  if (kind === "error") body = <Errors site="" read={error} />;
   else if (kind === "empty") {
     body = <>
       <h1 className="pfs-state">{t("portfolio.emptyTitle")}</h1>

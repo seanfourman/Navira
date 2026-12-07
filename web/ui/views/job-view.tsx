@@ -10,7 +10,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../app";
 import { Icon, safeUrl, Words } from "../kit";
-import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { buildPart } from "../build-in";
 import { shortTitle } from "../job-title";
 import { placeShown } from "../places";
@@ -501,27 +501,6 @@ function StateHead({ view, basics, actions }: { view: View | null; basics?: Basi
   );
 }
 
-// While the page is opened: only the flower, large, in the middle of the space under the job's line (Sean 2026-11-30:
-// no words and no grey bars); what is happening is said to a screen reader only. While the AI reads it: its words in a
-// black cell, the flower turning in it.
-function Waiting({ stage }: { stage: "page" | "ai" }) {
-  const { t } = useApp();
-  if (stage === "ai") {
-    return (
-      <div className="sjb-frame"><div className="sjb-ai-wait" aria-live="polite">
-        <FlowerLoader size={104} />
-        <div><span className="s-label s-dot">{t("navira.job.aiLabel")}</span><strong>{t("job.reading.ai")}</strong><small>{t("job.reading.note")}</small></div>
-      </div></div>
-    );
-  }
-  return (
-    <div className="sjb-frame"><div className="sjb-wait" role="status">
-      <FlowerLoader size={112} />
-      <span className="sjb-hide">{t("job.reading.page")}</span>
-    </div></div>
-  );
-}
-
 // A state said in one colour cell: its label, a large thin line, the words under it, its actions, and its drawing.
 function StateCell({ tone, label, title, text, drawing, children }: { tone: string; label: string; title: string; text?: string; drawing: keyof typeof DRAWINGS; children?: React.ReactNode }) {
   return (
@@ -596,8 +575,8 @@ function Closed({ view }: { view: View }) {
 
 // The page goes from state to state as it is read: the first page after a wait that was seen (the flower) builds itself
 // in, its frame and then its words (build-in.ts), each of its parts drawn in whole with its lines (Sean 2026-11-30: the
-// lines stood there first), the way back and the job's line that stood through the wait left as they are; any other
-// change fades in quickly. The AI's black cell, asked for from
+// lines stood there first), the way back and the job's line with them, as the wait shows the flower alone; one wait
+// following another changes nothing to see; any other change fades in quickly. The AI's black cell, asked for from
 // far down the page, is brought into sight, as the page above it is all that is left.
 function useEntrance(root: React.RefObject<HTMLElement>, phase: string) {
   const was = useRef({ phase, since: performance.now() });
@@ -607,13 +586,14 @@ function useEntrance(root: React.RefObject<HTMLElement>, phase: string) {
     was.current = { phase, since: performance.now() };
     if (phase === "wait-ai") document.getElementById("main")?.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
     const el = root.current;
-    if (!el || still() || typeof el.animate !== "function") return;
-    if (before.phase.startsWith("wait") && performance.now() - before.since >= SEEN_WAIT) buildPart(el, ".sjb-back, .sjb-head");
+    if (!el || still() || typeof el.animate !== "function" || (before.phase.startsWith("wait") && phase.startsWith("wait"))) return;
+    if (before.phase.startsWith("wait") && performance.now() - before.since >= SEEN_WAIT) buildPart(el);
     else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
   }, [phase]);
 }
 
 function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
+  const { t } = useApp();
   const { view, error, outdated, again, analyze } = useJobView(id);
   const basics = basicsOf.get(id);
   const read = isRead(view);
@@ -623,8 +603,11 @@ function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   useEntrance(root, phase);
   const job = view ? { ...view.job, date: basics?.date ?? view.posting.facts.posted ?? "" } : null;
+  // While it is opened or the AI reads it: the page's flower alone under the header (Sean 2026-12-07), what is happening
+  // said to a screen reader only.
+  if (phase.startsWith("wait")) return <PageSkeleton label={t(view?.reading === "ai" ? "job.reading.ai" : "job.reading.page")} />;
   return (
-    <div className="sjb" ref={root} aria-busy={!view || Boolean(view.reading)}>
+    <div className="sjb" ref={root}>
       <Back onBack={onBack} />
       {missing ? <Missing />
         : read && view && job ? <>
@@ -637,8 +620,7 @@ function OneJob({ id, onBack }: { id: string; onBack: () => void }) {
           <About posting={view.posting} />
         </> : <>
           {(view || basics) && <StateHead view={view} basics={basics} actions={!closed} />}
-          {phase === "outdated" ? <Outdated url={basics?.url ?? ""} />
-            : !view || view.reading ? <Waiting stage={view?.reading ?? "page"} />
+          {phase === "outdated" || !view ? <Outdated url={basics?.url ?? ""} />
             : closed ? <Closed view={view} />
             : <NotRead view={view} onAgain={again} />}
         </>}

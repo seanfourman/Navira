@@ -971,7 +971,7 @@ export function App() {
               so the footer starts no higher than the window's foot. */}
           <main id="main" tabIndex={-1} ref={mainRef}>
             <Header />
-            <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton view={view} label={t("common.loading")} />}</div>
+            <div className={`main-body ${FILLS.has(view) ? "fills" : ""}`}>{loaded ? <Screen /> : <PageSkeleton label={t("common.loading")} />}</div>
             {/* Not while the page waits for its state, when it would stand in the middle of the empty page and then be
                 pushed away as the page comes. */}
             {!FILLS.has(view) && loaded && <Footer />}

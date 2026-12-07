@@ -4,7 +4,10 @@
 // "קו ואז צבע"): each leaf drawn as a fine line, one after another, then filled in the site's colours and let go, again
 // and again. While it shows, the header's own flower is away (data-page-loading on the page); when the page comes, the
 // flower in the middle fills with ink and flies up into the header, where it is the logo, which nods once ("הלוגו שם
-// זה הלוגו שבא מהאמצע"). A quick load never shows it, nor takes the logo away.
+// זה הלוגו שבא מהאמצע"). A quick load never shows it, nor takes the logo away. Every page that waits for its data
+// shows this and nothing else, under the header (Sean 2026-12-07: "בכל מסך טעינה אמור להיות רק ה NAVBAR והאנימציה של
+// הטעינה וזהו"): no title, no lines, no words; the word is for a screen reader only. className marks the page's own
+// wait for build-in.ts.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const LEAF = "M0 0 C-6.5 -4 -7.5 -15 0 -24 C7.5 -15 6.5 -4 0 0 Z";
@@ -50,13 +53,15 @@ function flyToLogo(from: DOMRect | null) {
   ).finished.then(() => { ghost.remove(); done(); }, () => { ghost.remove(); done(); });
 }
 
-export function PageSkeleton({ label }: { view: string; label: string }) {
+export function PageSkeleton({ label, className = "" }: { label: string; className?: string }) {
   const [shown, setShown] = useState(false);
   const flower = useRef<SVGSVGElement>(null);
   // Where the flower stands, kept as it shows, for its flight when the page comes.
   const at = useRef<DOMRect | null>(null);
+  // This one showed: another's flight still under way leaves data-page-loading set, so that can't tell.
+  const on = useRef(false);
   useEffect(() => {
-    const timer = setTimeout(() => { document.documentElement.dataset.pageLoading = ""; setShown(true); }, SHOW_AFTER_MS);
+    const timer = setTimeout(() => { on.current = true; document.documentElement.dataset.pageLoading = ""; setShown(true); }, SHOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, []);
   useLayoutEffect(() => {
@@ -68,18 +73,17 @@ export function PageSkeleton({ label }: { view: string; label: string }) {
   }, [shown]);
   // Gone (the page came): if it showed, its flower flies to the header.
   useLayoutEffect(() => () => {
-    if (!("pageLoading" in document.documentElement.dataset)) return;
+    if (!on.current) return;
     if (flower.current?.isConnected) at.current = flower.current.getBoundingClientRect();
     flyToLogo(at.current);
   }, []);
   return (
-    <div className={`sk-wait${shown ? " on" : ""}`} role="status" aria-label={label}>
+    <div className={`sk-wait${shown ? " on" : ""} ${className}`} role="status" aria-label={label}>
       <svg ref={flower} className="sk-fl" viewBox="0 0 100 100" aria-hidden="true">
         {COLOURS.map((colour, i) => (
           <path key={i} d={LEAF} pathLength={1} transform={place(i)} style={{ "--k": i, "--col": colour } as React.CSSProperties} />
         ))}
       </svg>
-      <p className="sk-say" aria-hidden="true">{label}</p>
     </div>
   );
 }

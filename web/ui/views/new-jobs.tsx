@@ -12,7 +12,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../app";
 import { goTo } from "../kit";
 import { jobId } from "../jobid";
-import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { CHECK, isNew, openTold, placeOf, shownJobs, tellOpened, titleOf, useEnter, useSweep, useTold, type SiteGroup, type ToldJob } from "../notices";
 import { useSave } from "./jobs";
 
@@ -84,7 +84,7 @@ export function NewJobs() {
   }, [jobs, now]);
 
   if (!st.loaded) {
-    return <div className="snp-wait" role="status" aria-label={t("navira.notif.loading")}><FlowerLoader size={46} /></div>;
+    return <PageSkeleton className="snp-wait" label={t("navira.notif.loading")} />;
   }
 
   const counts: Record<Filter, number> = { all: jobs.length, hitech: 0, known: 0, other: 0 };

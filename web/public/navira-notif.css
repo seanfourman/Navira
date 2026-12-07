@@ -134,8 +134,6 @@
 
 /* ---------- the page of new jobs (option ב, rows like the site's tables) ---------- */
 .snp { --line-soft: color-mix(in srgb, var(--ink) 15%, var(--bg)); max-width: calc(var(--s-max) + var(--s-gutter) * 2); margin-inline: auto; padding-inline: var(--s-gutter); }
-/* While the list is on its way, the flower in the page's middle, only once the wait is long enough to see. */
-.snp-wait { display: grid; place-items: center; min-height: 50vh; animation: s-rise 0.4s ease 0.7s backwards; }
 .snp-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 72px 0 40px; }
 .snp-title { min-width: 0; }
 .snp-title h1 { margin: 20px 0 0; font: 300 64px/1.08 var(--s-head); letter-spacing: -0.01em; color: var(--ink); animation: s-rise 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
@@ -245,5 +243,5 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.snb-ctl, .snb-cnt, .snb-pan, .snb-it, .snb-row, .snb-row::before, .snb-all, .snb-foot, .snb-arrow, .snt, .snt > *, .snt-b, .snt-ck, .snt-ck path, .snt-bar,
     .snp-chip, .snp-all, .snp-day, .snp-it, .snp-none, .snp-tm i, .snp-time, .snp-rw, .snp-b, .snp-chip b, .snp-unr) { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  :is(.snp-wait, .snb-roll i, .snb-empty, .snt-sw, .snt-live::after, .snp-live::after, .snp-title h1, .snp-it.fresh .snp-rw, .snp-unr, .snp-empty) { animation: none !important; }
+  :is(.snb-roll i, .snb-empty, .snt-sw, .snt-live::after, .snp-live::after, .snp-title h1, .snp-it.fresh .snp-rw, .snp-unr, .snp-empty) { animation: none !important; }
 }

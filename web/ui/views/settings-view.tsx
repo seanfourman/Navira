@@ -16,6 +16,7 @@ import { LANGUAGES_ON, THEMES_ON, useApp } from "../app";
 import type { SaveState } from "../autosave";
 import { api, External, goTo, HEBREW, Icon } from "../kit";
 import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { AskButton } from "../ask";
 import { HOME_COUNTS, HOME_DAYS, HOME_ORDERS, homeJobsFrom } from "../home-jobs";
 import { fromList, listedRole, matchListed, ROLE_FIELDS, roleLabel, roleQuery, type Role } from "../../roles";
@@ -1258,6 +1259,7 @@ function DisplayPara({ draft, set }: Props) {
 const HASH: Record<string, string> = { place: "place", roles: "roles", applying: "applying", daily: "daily", alerts: "alerts", connections: "connections", general: "general", "home-jobs": "home-jobs" };
 
 export function SettingsView() {
+  const { t } = useApp();
   const T = useT();
   const { draft, saving, update, set, setAuto } = useSettingsDraft();
   const [auto, setAutoInfo] = useAutomation();
@@ -1311,13 +1313,7 @@ export function SettingsView() {
       if (back) word?.focus({ preventScroll: true });
     },
   };
-  if (!draft) {
-    return (
-      <div className="sset" ref={root}>
-        <section className="sset-hero"><div className="sset-hero-top"><div className="sset-hero-label"><h1>{T("label")}</h1></div></div><FlowerLoader size={46} className="sset-loading" /></section>
-      </div>
-    );
-  }
+  if (!draft) return <PageSkeleton className="sset-loading" label={t("common.loading")} />;
   const props: Props = { draft, update, set, setAuto, auto, setAutoInfo };
   return (
     <PopsCtx.Provider value={pops}>

@@ -568,7 +568,7 @@
    load that takes longer than a moment shows the flower that loads in the middle until then. */
 /* The page loader (skeleton.tsx PageSkeleton, Sean 2026-11-29, "קו ואז צבע"): large in the middle of the page,
    each leaf drawn as a fine ink line, one after another, then filled in the site's colours and let go, over and over;
-   the word for loading small under it. It fades in only after a moment. While it shows the header's flower is away,
+   nothing else on the page (Sean 2026-12-07). It fades in only after a moment. While it shows the header's flower is away,
    and the copy of it that flies up as the page comes (sk-ghost) lands where the logo then shows again, with a nod. */
 .sk-wait { display: grid; place-content: center; justify-items: center; gap: 30px; min-height: calc(100vh - var(--s-head-h) - 40px); opacity: 0; transition: opacity 0.35s ease; }
 .sk-wait.on { opacity: 1; }
@@ -578,7 +578,6 @@
   0% { stroke-dashoffset: 1; fill-opacity: 0; } 18% { stroke-dashoffset: 0; fill-opacity: 0; } 32% { stroke-dashoffset: 0; fill-opacity: 0; }
   42% { stroke-dashoffset: 0; fill-opacity: 1; } 74% { stroke-dashoffset: 0; fill-opacity: 1; } 86% { stroke-dashoffset: 0; fill-opacity: 0; } 98%, 100% { stroke-dashoffset: 1; fill-opacity: 0; }
 }
-.sk-say { margin: 0; color: var(--ink-3); font: 400 12.5px/1 var(--s-mono); letter-spacing: 0.06em; }
 .sk-ghost { position: fixed; z-index: 100; overflow: visible; pointer-events: none; transform-origin: 0 0; }
 .sk-ghost path { fill: var(--ink); stroke: none; animation: sk-ink 0.25s ease both; }
 @keyframes sk-ink { from { fill-opacity: 0.25; } }
@@ -590,7 +589,7 @@
   :root[data-look="navira"] .s-go { transition: opacity 0.2s ease; transform: none; }
   :root[data-look="navira"] .s-cell .s-draw, :root[data-look="navira"] .s-cell .s-draw path { animation: none !important; }
   :root[data-look="navira"] .s-next svg { transition: none; animation: none !important; }
-  :root[data-look="navira"] :is(.s-mark path, .s-hero h1, .s-job, .peek, .peek-say, .sk-wait, .sset-loading) { animation: none; }
+  :root[data-look="navira"] :is(.s-mark path, .s-hero h1, .s-job, .peek, .peek-say, .sk-wait) { animation: none; }
   .sk-fl path { animation: none; stroke-dashoffset: 0; fill-opacity: 1; } .sk-wait { transition: none; } .s-top .s-logo-mark.nod { animation: none; }
   :root[data-look="navira"] .s-leaf { animation: none; }
   :root[data-look="navira"] .s-mark path { stroke-dashoffset: 0; }
@@ -770,7 +769,6 @@
 .fl-label { font: 400 16px/1.4 var(--s-sans); }
 .sj-busy .fl-label { font-size: 19px; }
 .spo-busy .fl-label { color: var(--ink); font-size: 22px; }
-.sset-loading { margin-top: 56px; animation: s-rise 0.4s ease 0.25s both; }
 /* Small, as a mark in a line or a button (the spinners, a conversation at work, a step running): the flower's outline
    filled with the AI's colours turning round it. */
 :root[data-look="navira"] :is(.spinner, .sch-st.run) {

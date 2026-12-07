@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { COMMANDS, useApp } from "../app";
 import { SaveNote } from "../autosave";
 import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { Markdown } from "../kit";
 import { type BuildResult, CODE_FILE, type EditorDoc, LIMITS, type Source, useAtsTerms, useChecks, useDocument, useEditor, useFileDoc, useFilesData, useTools, useViaChat } from "./docs";
 
@@ -84,14 +85,14 @@ function Hero({ crumb, title, text, side }: { crumb: React.ReactNode[]; title: s
   );
 }
 
-// While something loads: the flower alone, turning leaf after leaf in the middle of where it will be, as on the job
-// page; no words and no grey bars (Sean 2026-11-30, yes to "רק הפרח, כמו בדף המשרה"). Its word is for a screen
-// reader only. page: the whole of the page under its top, as the editor's, with the job page's large flower.
-function Waiting({ page = false }: { page?: boolean }) {
+// While a part loads: the flower alone, turning leaf after leaf in the middle of where it will be; no words and no grey
+// bars (Sean 2026-11-30, yes to "רק הפרח, כמו בדף המשרה"). Its word is for a screen reader only. A whole page loading
+// shows the page's flower instead (PageSkeleton).
+function Waiting() {
   const { t } = useApp();
   return (
-    <div className={`sd-wait${page ? " page" : ""}`} role="status">
-      <FlowerLoader size={page ? 112 : 56} />
+    <div className="sd-wait" role="status">
+      <FlowerLoader size={56} />
       <span className="sd-hide">{t("common.loading")}</span>
     </div>
   );
@@ -700,6 +701,8 @@ export function EditorView({ kind, name }: { kind: string; name: string }) {
   else if (result) state = <span className={`sd-state ${result.ok ? "on" : "bad"}`}>{result.ok ? (b?.ats ? w("editor.builtAts", { score: b.ats[1] }) : w("editor.built")) : w("editor.stopped")}</span>;
   else if (doc && status[1]) state = <span className="sd-state bad">{status[0]}</span>;
 
+  // Opening: the page's flower alone under the header (Sean 2026-12-07), until the document or why it won't open comes.
+  if (!doc && !(status[1] && !busy)) return <PageSkeleton className="sde-wait" label={t("common.loading")} />;
   return (
     <div className="sd sde">
       <Hero crumb={[<a key="f" href="/files">{w("editor.crumbFiles")}</a>, w(cv ? "editor.crumbCv" : "editor.crumbLetter"), <bdi key="n" dir="ltr">{name}</bdi>]}
@@ -718,7 +721,7 @@ export function EditorView({ kind, name }: { kind: string; name: string }) {
           <p className="sd-note bad"><Warn /><span>{status[0]}</span></p>
           <a className="s-next sm" href="/files">{t("editor.back")}<Arrow /></a>
         </div>
-      ) : !doc ? <Waiting page /> : (
+      ) : !doc ? null : (
         <>
           <div className="sde-meta">
             <span className="sde-fname" dir="ltr">{name}</span>

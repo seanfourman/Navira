@@ -56,9 +56,9 @@ function wordy(scope: HTMLElement) {
   return out;
 }
 
-// A page that waits for its own data shows the flower in its place meanwhile (the profile, the settings, the new jobs,
-// the portfolio): it builds in whole once its data is in.
-const PAGE_WAIT = ".spf-wait, .sset-loading, .snp-wait, .pfs-wait";
+// A page that waits for its own data shows the page's flower alone meanwhile (PageSkeleton: the profile, the settings,
+// the new jobs, the portfolio, a document in the editor): it builds in whole once its data is in.
+const PAGE_WAIT = ".spf-wait, .sset-loading, .snp-wait, .pfs-wait, .sde-wait";
 // A part of a page that waits for its own data with the flower in its place, the page around it already shown (the
 // documents' parts: the rules, the files and a file opened, a CV or letter in the editor): what takes the flower's
 // place builds in where it stands (watchParts). The job page does the same for itself (job-view.tsx).

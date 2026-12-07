@@ -10,7 +10,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { useApp } from "../app";
 import { shortTitle } from "../job-title";
 import { api, goTo, Icon, Markdown, safeUrl } from "../kit";
-import { FlowerLoader } from "../flower-loader";
+import { PageSkeleton } from "./skeleton";
 import { placeShown } from "../places";
 import { monthOf, parseProfile, profileDir, profileHealth, type Profile, type Role } from "../profile-parse";
 import { DocumentCard, type Doc } from "./docs";
@@ -178,13 +178,13 @@ export function ProfileView() {
     setEditing(part);
     if (place) requestAnimationFrame(() => document.getElementById(place)?.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "start" }));
   };
+  if ((!p || !doc || !health) && !error) return <PageSkeleton className="spf-wait" label={t("common.loading")} />;
   if (!p || !doc || !health) {
     return (
       <div className="spf">
         <section className="spf-hero">
           <div className="spf-topline"><span className="s-label">{t("docs.profileTitle")}</span></div>
-          {error ? <p className="error-line spf-error" role="alert" data-kind={t("navira.parts.kind.profile")}>{error}</p>
-            : <div className="spf-wait" role="status"><FlowerLoader size={112} /><span className="spf-hide">{t("common.loading")}</span></div>}
+          <p className="error-line spf-error" role="alert" data-kind={t("navira.parts.kind.profile")}>{error}</p>
         </section>
       </div>
     );
